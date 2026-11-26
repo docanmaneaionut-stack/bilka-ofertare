@@ -11,6 +11,7 @@ import { scrieIstoric } from "../istoric.js";
 import { ETICHETA_LIVRARE_BILKA, MESAJ_FARA_LIVRARE_BILKA } from "../livrareBilka.js";
 import { rezultatSauSalvat } from "../preturi.js";
 import { poateVedeaOferta } from "../vizibilitate.js";
+import { amprentaNecesar } from "./amprenta.js";
 import { EroareNumeLipsa, umpleFormulare, type FormularUmplut } from "./continut.js";
 import { citesteSablon, EroareSablon, type Sablon } from "./sablon.js";
 import { activeazaRecalcul, EroareScriere, golesteRandurileDeDate, scrieCelule } from "./scrie.js";
@@ -121,14 +122,16 @@ export async function genereazaFormulareBilka(ofertaId: string, u: Utilizator) {
   const marca = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(acum).replace(/[: ]/g, "-");
   const folder = path.join(env.dateDir, "oferte", o.id, "documente");
   await fs.mkdir(folder, { recursive: true });
-  const documente: Awaited<ReturnType<typeof prisma.ofertaDocument.create<{ data: { ofertaId: string; tip: "FORMULAR_BILKA"; versiune: number; nume: string; fisier: string; marime: number; generatDeId: string; formularNr: number; avertizari: string | null }; include: { generatDe: { select: { nume: true } } } }>>>[] = [];
+  // S30 (BUG-28): amprenta necesarului de acum, notata pe fiecare formular generat
+  const amprenta = amprentaNecesar(o);
+  const documente: Awaited<ReturnType<typeof prisma.ofertaDocument.create<{ data: { ofertaId: string; tip: "FORMULAR_BILKA"; versiune: number; nume: string; fisier: string; marime: number; generatDeId: string; formularNr: number; avertizari: string | null; amprentaNecesar: string }; include: { generatDe: { select: { nume: true } } } }>>>[] = [];
   for (const f of fisiere) {
     const nume = `${nrComplet}${o.versiune > 1 ? `-v${o.versiune}` : ""}-F${f.nr}.xlsm`;
     const peDisc = `${nrComplet}${o.versiune > 1 ? `-v${o.versiune}` : ""}-F${f.nr}-${marca}.xlsm`;
     await fs.writeFile(path.join(folder, peDisc), f.continut);
     documente.push(
       await prisma.ofertaDocument.create({
-        data: { ofertaId: o.id, tip: "FORMULAR_BILKA", versiune: o.versiune, nume, fisier: path.join("oferte", o.id, "documente", peDisc), marime: f.continut.length, generatDeId: u.id, formularNr: f.nr, avertizari: f.avertizari.length > 0 ? f.avertizari.join("\n") : null },
+        data: { ofertaId: o.id, tip: "FORMULAR_BILKA", versiune: o.versiune, nume, fisier: path.join("oferte", o.id, "documente", peDisc), marime: f.continut.length, generatDeId: u.id, formularNr: f.nr, avertizari: f.avertizari.length > 0 ? f.avertizari.join("\n") : null, amprentaNecesar: amprenta },
         include: { generatDe: { select: { nume: true } } },
       }),
     );
@@ -156,7 +159,7 @@ formulareBilkaRouter.post("/", async (req, res) => {
   try {
     const r = await genereazaFormulareBilka(o.id, u);
     res.status(201).json({
-      documente: r.documente.map((d) => ({ inainteDeSchimbareaLivrarii: false, id: d.id, tip: d.tip, eticheta: "Formular Bilka", versiune: d.versiune, nume: d.nume, marime: d.marime, pagini: null, generatLa: d.generatLa, generatDe: d.generatDe?.nume ?? null, transmisLa: d.transmisLa, canal: d.canal, formularNr: d.formularNr, avertizari: d.avertizari })),
+      documente: r.documente.map((d) => ({ inainteDeSchimbareaLivrarii: false, peNecesarulVechi: false, id: d.id, tip: d.tip, eticheta: "Formular Bilka", versiune: d.versiune, nume: d.nume, marime: d.marime, pagini: null, generatLa: d.generatLa, generatDe: d.generatDe?.nume ?? null, transmisLa: d.transmisLa, canal: d.canal, formularNr: d.formularNr, avertizari: d.avertizari })),
       avertizari: r.avertizari,
     });
   } catch (e) {

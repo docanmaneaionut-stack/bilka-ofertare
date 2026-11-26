@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiDocumente, type DocumentOferta, type OfertaDetaliu, type TipDocument, type TipDocumentOrice } from "../../api";
 import { Mesaj, textEroare } from "../../components/ui";
+import { cerereRegenerare } from "./formulareVechi";
 
 // Documentele ofertei (FISA-OFERTARE cap. 13.6, 14): generate pe server din
 // rezultatul motorului (la "Comandat" din cel salvat), pastrate cu tipul, varianta,
@@ -32,7 +33,8 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, inainteDeA
   useEffect(() => {
     void incarca();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [oferta.id, reincarca]);
+    // S30 (BUG-28): si dupa fiecare salvare a ofertei - marcajul „generat pe necesarul vechi” urmeaza produsele
+  }, [oferta.id, oferta.updatedAt, reincarca]);
 
   async function genereaza(tip: TipDocument) {
     // S29b: intai ce e nesalvat; refuz / rand incomplet = pagina se opreste si duce la rand
@@ -65,9 +67,9 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, inainteDeA
     }
   }
 
-  // S26a (M7): livrarea de la Bilka s-a schimbat dupa generare si nu exista inca un formular nou
-  const formulare = documente.filter((d) => d.tip === "FORMULAR_BILKA");
-  const deRegenerat = formulare.length > 0 && formulare.every((d) => d.inainteDeSchimbareaLivrarii);
+  // S26a (M7) / S30 (BUG-28): livrarea de la Bilka sau produsele ofertei s-au schimbat dupa generare si nu
+  // exista inca un formular la zi
+  const deRegenerat = cerereRegenerare(documente);
 
   const marime = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
@@ -75,7 +77,7 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, inainteDeA
     <section className="panou" id="documente">
       <h2>Documente (PDF și formulare Bilka)</h2>
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
-      {deRegenerat && <Mesaj tip="avertizare">Livrarea de la Bilka s-a schimbat după generarea formularelor: regenerează-le din „Formulare Bilka”, sus. Cele vechi rămân în listă, marcate.</Mesaj>}
+      {deRegenerat && <Mesaj tip="avertizare">{deRegenerat}</Mesaj>}
       <div className="actiuni" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
         {(["OFERTA", "REZUMAT", "DETALIATA", "TABEL_FACTURARE"] as TipDocument[]).map((tip) => {
           const permis = tipuri.includes(tip);
@@ -115,6 +117,11 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, inainteDeA
                       {d.nume} · {marime(d.marime)}
                       {d.pagini ? ` · ${d.pagini} pag.` : ""}
                     </div>
+                    {d.peNecesarulVechi && (
+                      <div className="mic marcaj-necesar-vechi" style={{ color: "var(--avertizare-text)" }}>
+                        ⚠ generat pe necesarul vechi
+                      </div>
+                    )}
                     {d.inainteDeSchimbareaLivrarii && (
                       <div className="mic" style={{ color: "var(--avertizare-text)" }}>
                         ⚠ generat înainte de schimbarea livrării

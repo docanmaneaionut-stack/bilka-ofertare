@@ -35,7 +35,9 @@ export type RezumatFila = { text: string; lipsa: string | null };
 // Sub numele fiecarei file: pe scurt ce e inauntru. "lipsa" (punctul rosu) = ceva din fila ar opri
 // "Comandat" sau e o eroare; atunci textul spune ce lipseste. Pe o oferta comandata punctul nu apare.
 // S29b: cat salvarea produselor e refuzata ("produseNesalvate"), fila Produse are punctul rosu si spune „nesalvat”.
-export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolean } = {}): Record<Fila, RezumatFila> {
+// S30 (BUG-29b): un rand incomplet (lungime fara bucati sau invers) opreste statusul si documentele, deci fila
+// Produse are punctul rosu si spune cate sunt ("randuriIncomplete").
+export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolean; randuriIncomplete?: number } = {}): Record<Fila, RezumatFila> {
   const comandata = o.status === "COMANDAT";
   const cu = (text: string, lipsa: string | null): RezumatFila => (lipsa && !comandata ? { text: lipsa, lipsa } : { text, lipsa: null });
 
@@ -43,7 +45,8 @@ export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolea
   const produse = (o.linii as { rubrica: string }[]).filter((l) => l.rubrica !== "Învelitori").length;
   const bucati = [invelitori > 0 ? `${invelitori} ${invelitori === 1 ? "învelitoare" : "învelitori"}` : null, produse > 0 ? `${produse} ${produse === 1 ? "produs" : "produse"}` : null].filter(Boolean);
   const s = o.structura ?? null;
-  const lipsaProduse = extra.produseNesalvate ? "nesalvat" : s?.eroare ? "eroare de calcul" : s?.rezultat && !s.rezultat.comandabil.da ? "nu se poate comanda" : null;
+  const incomplete = extra.randuriIncomplete ?? 0;
+  const lipsaProduse = extra.produseNesalvate ? "nesalvat" : incomplete === 1 ? "rând incomplet" : incomplete > 1 ? mentiuneIncomplete(incomplete) : s?.eroare ? "eroare de calcul" : s?.rezultat && !s.rezultat.comandabil.da ? "nu se poate comanda" : null;
 
   const p = o.preturi ?? null;
   const total = p?.rezultat ? lei(p.rezultat.totaluri.documentTotalLei) : "fără prețuri încă";
@@ -55,6 +58,9 @@ export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolea
     preturi: cu(total, lipsaPreturi),
   };
 }
+
+// S30 (BUG-29b): mentiunea de langa starea din randul ofertei, cu clic spre rand; null = niciun rand incomplet
+export const mentiuneIncomplete = (n: number): string | null => (n <= 0 ? null : n === 1 ? "1 rând incomplet" : `${n} rânduri incomplete`);
 
 export type StareSalvareProduse = "salvat" | "modificat" | "se-salveaza" | "eroare";
 

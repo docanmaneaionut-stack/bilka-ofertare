@@ -837,7 +837,7 @@ export const apiStatus = {
 export type TipDocument = "OFERTA" | "REZUMAT" | "DETALIATA" | "TABEL_FACTURARE";
 // S16b: formularul de comanda Bilka apare in lista documentelor, dar nu se genereaza din "PDF ▾"
 export type TipDocumentOrice = TipDocument | "FORMULAR_BILKA";
-export type DocumentOferta = { id: string; tip: TipDocumentOrice; eticheta: string; versiune: number; nume: string; marime: number; pagini: number | null; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; avertizari: string | null; inainteDeSchimbareaLivrarii?: boolean };
+export type DocumentOferta = { id: string; tip: TipDocumentOrice; eticheta: string; versiune: number; nume: string; marime: number; pagini: number | null; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; avertizari: string | null; inainteDeSchimbareaLivrarii?: boolean; /* S30 (BUG-28): produsele ofertei s-au schimbat dupa generare */ peNecesarulVechi?: boolean };
 
 export const apiDocumente = {
   lista: (id: string) => cerere<{ documente: DocumentOferta[]; tipuriPermise: TipDocument[] }>(`/api/oferte/${id}/documente`),
@@ -1198,6 +1198,8 @@ export type RandComanda = {
   retururi: { id: string; numar: number; sumaCuTvaLei: string; deRegularizat: boolean }[];
   // S23: linkul la locatia lucrarii
   locatieUrl: string | null;
+  // S30 (BUG-23): campurile comenzii manuale corectate dupa creare (asterisc rosu; istoricul e in detaliu)
+  corectat: string[];
   // S26a (M7): livrarea de la Bilka (textul doar la "direct in santier")
   livrareBilka: LivrareBilka | null;
 };
@@ -1257,9 +1259,9 @@ export type IncasareComanda = { id: string; sumaLei: string; data: string; ceRep
 export type IntrareIstoricComanda = { id: string; moment: string; numeUtilizatorLaMoment: string; tip: string; camp: string | null; valoareInainte: string | null; valoareDupa: string | null; mentiuni: string | null };
 export type ObservatieComanda = { id: string; moment: string; numeUtilizatorLaMoment: string; text: string };
 export type AtasamentComanda = { id: string; nume: string; tipMime: string | null; marime: number | null; moment: string; incarcatDe: string | null };
-export type DocumentComanda = { id: string; tip: string; eticheta: string; versiune: number; nume: string; marime: number; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; inainteDeSchimbareaLivrarii?: boolean };
+export type DocumentComanda = { id: string; tip: string; eticheta: string; versiune: number; nume: string; marime: number; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; inainteDeSchimbareaLivrarii?: boolean; peNecesarulVechi?: boolean };
 export type ComandaDetaliu = Omit<RandComanda, "retururi"> & {
-  drepturi: { logistic: boolean; detalii: boolean; livrare: boolean; alocare: boolean; bani: boolean; comision: boolean; retur: boolean; anuleazaRetur: boolean; notaPalet: boolean; statusPalet: boolean; aviz: boolean; documente: boolean; fisaSoferului: boolean; locatie: boolean; livrareBilka: boolean; ajustarePret: boolean; montator: boolean; recomandare: boolean };
+  drepturi: { logistic: boolean; detalii: boolean; livrare: boolean; alocare: boolean; bani: boolean; comision: boolean; retur: boolean; anuleazaRetur: boolean; notaPalet: boolean; statusPalet: boolean; aviz: boolean; documente: boolean; fisaSoferului: boolean; locatie: boolean; livrareBilka: boolean; ajustarePret: boolean; montator: boolean; recomandare: boolean; /* S30 (BUG-23) */ corectie: boolean };
   ajustariPret: AjustarePret[];
   incasari: IncasareComanda[];
   retururi: ReturComanda[];
@@ -1349,6 +1351,9 @@ export const apiComenzi = {
   aviz: (id: string) => cerere<StructuraAviz>(`${BAZA_COM}/${id}/aviz`),
   genereazaAviz: (id: string, corp: { dataLivrarii: string; linii?: { linieId: string; cantitate: string }[]; pozitii?: { pozitieId: string; bucati: number }[] }) => cerere<{ aviz: AvizComanda }>(`${BAZA_COM}/${id}/aviz`, { method: "POST", body: JSON.stringify(corp) }),
   genereazaDocument: (id: string, tip: "DETALIATA" | "TABEL_FACTURARE") => cerere<{ document: DocumentComanda }>(`${BAZA_COM}/${id}/documente`, { method: "POST", body: JSON.stringify({ tip }) }),
+  // S30 (BUG-23): corectarea comenzii manuale dupa creare; "avertizare" = pretul de vanzare scris a ramas neschimbat
+  corectie: (id: string, corp: { rezumat?: string; totalLei?: string; totalCuTvaEur?: string; localitateLucrarii?: string | null; adresaLucrarii?: string | null; mentiuni?: string }) =>
+    cerere<{ comanda: RandComanda; avertizare: string | null }>(`${BAZA_COM}/${id}/corectie`, { method: "PUT", body: JSON.stringify(corp) }),
   locatie: (id: string, url: string | null) => cerere<{ comanda: RandComanda }>(`${BAZA_COM}/${id}/locatie`, { method: "PUT", body: JSON.stringify({ url }) }),
   fisaSoferului: (corp: { comenzi: string[]; masina?: string | null; data?: string }) => cerere<{ fisa: FisaSoferului }>(`${BAZA_COM}/fisa-soferului`, { method: "POST", body: JSON.stringify(corp) }),
   // PDF-ul fisei (nereținut de soft): deschis in browser sau descarcat ("Descarca pentru WhatsApp")

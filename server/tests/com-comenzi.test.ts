@@ -227,7 +227,7 @@ describe("comenzile din oferta si lista comuna", () => {
     expect(d.body.comanda.notiteOferta.map((o: { text: string }) => o.text)).toEqual(["notiță de pe ofertă"]);
     expect(d.body.comanda.client.telefon).toBe("0730 000 499");
     // S22: Contabilitatea vede comanda, deci poate face retur (comanda din oferta); nimic altceva
-    expect(d.body.comanda.drepturi).toEqual({ logistic: false, detalii: false, livrare: false, alocare: false, bani: false, comision: false, retur: true, anuleazaRetur: false, notaPalet: false, livrareBilka: false, statusPalet: false, aviz: true, documente: true, fisaSoferului: false, locatie: false, ajustarePret: false, montator: false, recomandare: false });
+    expect(d.body.comanda.drepturi).toEqual({ logistic: false, detalii: false, livrare: false, alocare: false, bani: false, comision: false, retur: true, anuleazaRetur: false, notaPalet: false, livrareBilka: false, statusPalet: false, aviz: true, documente: true, fisaSoferului: false, locatie: false, ajustarePret: false, montator: false, recomandare: false, /* S30 (BUG-23): corectarea comenzii manuale */ corectie: false });
     expect(d.body.comanda.istoric.filter((i: { tip: string }) => i.tip === "contact").map((i: { camp: string }) => i.camp).sort()).toEqual(["clientTelefon", "montatorExecutie"]);
     expect(d.body.comanda.istoric.filter((i: { tip: string }) => i.tip === "facturare")).toHaveLength(3);
   });

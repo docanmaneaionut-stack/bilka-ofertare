@@ -39,7 +39,8 @@ type Props = {
   // S29b: trimite pe loc ce e nesalvat si intoarce ce opreste (refuzul salvarii sau un rand incomplet); null = totul e in oferta
   salvareAcum?: MutableRefObject<(() => Promise<Problema | null>) | null>;
   // S29b: ce e de corectat acum (refuzul salvarii, primul rand incomplet) - pentru randul ofertei si avertizarea la plecare
-  onProbleme?: (p: { refuz: Problema | null; incomplet: Problema | null }) => void;
+  // S30 (BUG-29b): si cate randuri incomplete sunt (punctul rosu al filei, mentiunea de langa stare)
+  onProbleme?: (p: { refuz: Problema | null; incomplet: Problema | null; nrIncomplete: number }) => void;
   // S29b: duce la randul cu problema (deschide rubrica daca era stransa, pune cursorul in casuta)
   duLaProblema?: MutableRefObject<((p: Problema) => void) | null>;
   onMergiLaPreturi?: () => void;
@@ -174,11 +175,12 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
   }, [salvare]);
 
   // S29b: ce e de corectat acum, spre randul ofertei (refuzul) si spre avertizarea la plecare (randul incomplet)
-  const incomplet = useMemo(() => (stare && oferta.poateModifica ? (problemeEditor(stare).find((x) => x.fel === "incomplet") ?? null) : null), [stare, oferta.poateModifica]);
+  const incomplete = useMemo(() => (stare && oferta.poateModifica ? problemeEditor(stare).filter((x) => x.fel === "incomplet") : []), [stare, oferta.poateModifica]);
+  const incomplet = incomplete[0] ?? null;
   useEffect(() => {
-    onProbleme?.({ refuz: salvare === "eroare" ? refuz : null, incomplet });
+    onProbleme?.({ refuz: salvare === "eroare" ? refuz : null, incomplet, nrIncomplete: incomplete.length });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [salvare, refuz, incomplet]);
+  }, [salvare, refuz, incomplet, incomplete.length]);
 
   // S29b: la parasirea paginii, ce astepta salvarea automata pleaca spre server (pana acum se pierdea)
   const poateCurent = useRef(oferta.poateModifica);

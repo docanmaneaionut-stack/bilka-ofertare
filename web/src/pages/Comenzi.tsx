@@ -22,6 +22,8 @@ import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { euro, lei, textRo } from "../lib/numere";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
+import { CorectieComanda } from "./comenzi/CorectieComanda";
+import { campuriCorectate } from "./comenzi/corectie";
 
 // Tabelul de comenzi (S19; FISA-COMENZI cap. 1, 3, 4b, 6; macheta docs/design/ecran-tabel-comenzi):
 // capul cu numaratorile, cautarea intr-o casuta, casuta de selectie pe rand (fisa
@@ -345,6 +347,8 @@ function Responsabil({ c }: { c: RandComanda }) {
 
 function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaza, onComuta, onSchimbat }: { comanda: RandComanda; vedeAgent: boolean; deschisa: boolean; selectata: boolean; onSelecteaza: () => void; onComuta: () => void; onSchimbat: () => void }) {
   void vedeAgent;
+  // S30 (BUG-23): ce s-a corectat dupa creare la comanda manuala - asterisc rosu
+  const corectat = campuriCorectate(c);
   return (
     <>
       <tr className={`selectabil ${deschisa ? "deschisa" : ""}`}>
@@ -361,11 +365,15 @@ function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaz
         </td>
         <td onClick={onComuta}>
           <strong>{c.client.nume}</strong>
-          <div className="mic text-secundar">{[c.completareLa ? `completare la ${c.completareLa.numarComplet}` : null, c.client.localitate, c.client.adresa].filter(Boolean).join(" · ")}</div>
+          <div className="mic text-secundar">
+            {[c.completareLa ? `completare la ${c.completareLa.numarComplet}` : null, c.client.localitate, c.client.adresa].filter(Boolean).join(" · ")}
+            {corectat.lucrare && <span className="asterisc" title="localitatea sau adresa lucrării: corectat după creare — valoarea inițială și schimbările sunt în rândul desfășurat, la „Vezi istoric”">*</span>}
+          </div>
           <div className="mic text-secundar">{c.client.telefon}</div>
         </td>
         <td className="rezumat-comanda" onClick={onComuta}>
           {textRo(c.rezumat)}
+          {corectat.rezumat && <span className="asterisc" title="rezumat corectat după creare — valoarea inițială și schimbările sunt în rândul desfășurat, la „Vezi istoric”">*</span>}
         </td>
         <td className="col-optional" onClick={onComuta}>
           {c.montator ? (
@@ -390,6 +398,7 @@ function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaz
               *
             </span>
           )}
+          {corectat.total && <span className="asterisc" title="total corectat după creare — valoarea inițială și schimbările sunt în rândul desfășurat, la „Vezi istoric”">*</span>}
           <div className="mic text-secundar">{euro(c.totalCuTvaEur)}</div>
         </td>
         <td className="col-optional" onClick={onComuta}>
@@ -506,6 +515,13 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
       <div style={{ gridColumn: "1 / -1" }}>
         <Responsabil c={c} />
       </div>
+      <CorectieComanda
+        c={c}
+        dupa={async () => {
+          await incarca();
+          onSchimbat();
+        }}
+      />
       {eroare && (
         <div style={{ gridColumn: "1 / -1" }}>
           <Mesaj tip="eroare">{eroare}</Mesaj>
@@ -750,6 +766,7 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
                     {" "}
                     · {dataRo(doc.generatLa)}
                     {doc.transmisLa ? ` · transmis ${dataRo(doc.transmisLa)}` : ""}
+                    {doc.peNecesarulVechi ? " · ⚠ generat pe necesarul vechi" : ""}
                     {doc.inainteDeSchimbareaLivrarii ? " · ⚠ generat înainte de schimbarea livrării" : ""}
                   </span>
                 </li>

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { apiStatus, dataRo, EroareCerere, ETICHETA_STATUS, STATUSURI_OFERTA, type AlegereLivrareBilka, type OfertaDetaliu, type StatusOferta } from "../../api";
+import { apiDocumente, apiStatus, dataRo, EroareCerere, ETICHETA_STATUS, STATUSURI_OFERTA, type AlegereLivrareBilka, type OfertaDetaliu, type StatusOferta } from "../../api";
 import { DialogLivrareBilka, textAlegereLivrare } from "../../components/DialogLivrareBilka";
 import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
 import { lei } from "../../lib/numere";
+import { formularePeNecesarulVechi } from "./formulareVechi";
 
 // Statusurile ofertei (FISA-OFERTARE cap. 14): cele 8, in orice ordine, cu
 // revenire, totul cu istoric; doar "Comandat" e ireversibil. "Avans luat" cere
@@ -27,11 +28,13 @@ type Props = {
   onEroareClient?: (e: unknown) => void;
   // „Comandat” oprit de produse (panotaj necompletat): pagina trece in fila Produse
   onBlocajProduse?: () => void;
+  // S30 (BUG-28): „Regenerează” din intrebarea de la „Comandat” - pagina genereaza formularele Bilka
+  onRegenereazaFormulare?: () => void;
   slotLivrare?: HTMLElement | null;
   slotComanda?: HTMLElement | null;
 };
 
-export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroareClient, onBlocajProduse, slotLivrare = null, slotComanda = null }: Props) {
+export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroareClient, onBlocajProduse, onRegenereazaFormulare, slotLivrare = null, slotComanda = null }: Props) {
   const [eroare, setEroare] = useState<string | null>(null);
   const [eroareCerere, setEroareCerere] = useState<unknown>(null);
   const [motive, setMotive] = useState<string[]>([]);
@@ -40,10 +43,13 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
   const [avans, setAvans] = useState(oferta.avansLei ?? "0");
   // dialogul livrarii: pentru statusul cerut sau pentru schimbarea alegerii deja facute
   const [dialogLivrare, setDialogLivrare] = useState<"DE_COMANDAT" | "COMANDAT" | "schimbare" | null>(null);
+  // S30 (BUG-28): la „Comandat”, cand formularele Bilka din lista sunt pe necesarul vechi, pagina intreaba intai
+  // („Regenerează” / „Continui așa”). E intrebare, nu oprire: regulile statusurilor raman cele de pe server.
+  const [intrebareFormulare, setIntrebareFormulare] = useState<{ avansLei?: string; livrare?: { alegere?: AlegereLivrareBilka; aleasa?: boolean } } | null>(null);
   const comandata = oferta.status === "COMANDAT";
   const poate = oferta.poateModificaSume ?? oferta.poateModifica;
 
-  async function schimba(status: StatusOferta, avansLei?: string, livrare?: { alegere?: AlegereLivrareBilka; aleasa?: boolean }) {
+  async function schimba(status: StatusOferta, avansLei?: string, livrare?: { alegere?: AlegereLivrareBilka; aleasa?: boolean }, formulareVazute = false) {
     setEroare(null);
     setEroareCerere(null);
     setMotive([]);
@@ -53,6 +59,18 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
     if ((status === "DE_COMANDAT" || status === "COMANDAT") && !oferta.livrareBilka && !livrare?.alegere && !livrare?.aleasa) {
       setDialogLivrare(status);
       return;
+    }
+    if (status === "COMANDAT" && !formulareVazute) {
+      let peVechi = false;
+      try {
+        peVechi = formularePeNecesarulVechi((await apiDocumente.lista(oferta.id)).documente);
+      } catch {
+        // lista nu se poate citi: intrebarea e doar un ajutor, statusul merge mai departe ca pana acum
+      }
+      if (peVechi) {
+        setIntrebareFormulare({ avansLei, livrare });
+        return;
+      }
     }
     if (status === "COMANDAT" && !window.confirm("„Comandat” e ireversibil: oferta se îngheață (produse, cantități, prețuri), rezultatul se salvează și se creează rândul de comandă. Continui?")) return;
     setLucru(true);
@@ -208,6 +226,43 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
           </section>,
           slotComanda,
         )}
+
+      {intrebareFormulare && (
+        <div className="fundal-dialog" role="dialog" aria-modal="true" aria-label="Formulare Bilka pe necesarul vechi">
+          <div className="dialog dialog-ingust dialog-plecare">
+            <h2>Formulare Bilka pe necesarul vechi</h2>
+            <p>Formularele Bilka sunt generate pe necesarul vechi. Le regenerezi întâi?</p>
+            <p className="mic text-secundar">Produsele ofertei s-au schimbat după generarea lor. „Regenerează” face formulare noi (cele vechi rămân în listă, marcate) și te lasă în „De comandat”; „Continui așa” merge mai departe spre „Comandat”.</p>
+            <div className="actiuni">
+              <button
+                className="buton"
+                type="button"
+                autoFocus
+                onClick={() => {
+                  setIntrebareFormulare(null);
+                  onRegenereazaFormulare?.();
+                }}
+              >
+                Regenerează
+              </button>
+              <button
+                className="buton secundar"
+                type="button"
+                onClick={() => {
+                  const p = intrebareFormulare;
+                  setIntrebareFormulare(null);
+                  void schimba("COMANDAT", p.avansLei, p.livrare ?? { aleasa: true }, true);
+                }}
+              >
+                Continui așa
+              </button>
+              <button className="buton secundar" type="button" onClick={() => setIntrebareFormulare(null)}>
+                Renunță
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {dialogLivrare && (
         <DialogLivrareBilka

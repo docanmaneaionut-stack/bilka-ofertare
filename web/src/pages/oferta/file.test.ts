@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OfertaDetaliu } from "../../api";
 import { stareGoala, type LinieUI, type StareEditor } from "./editor";
-import { ancoraFilei, FILE, filaDinAncora, filaDinTasta, motivPlecare, rezumatFile, stareaSalvarii } from "./file";
+import { ancoraFilei, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, rezumatFile, stareaSalvarii } from "./file";
 import { numarPeRubrici, rezumatRubrica, RUBRICI_BARA } from "./rubrici";
 
 // S29 (MODIFICAREA M12, docs/MODIFICARI-S29.md v1.3): pagina ofertei pe trei file - logica fara ecran:
@@ -100,6 +100,21 @@ describe("filele paginii ofertei (S29, M12)", () => {
     expect(motivPlecare({ ...nimic, antetModificat: true })).toContain("Date generale");
     // refuzul e cel mai grav: el se spune primul
     expect(motivPlecare({ produse: "eroare", antetModificat: true, randIncomplet: true })).toContain("NU e salvată");
+  });
+
+  it("S30 (BUG-29b): un rand incomplet = punctul rosu pe fila Produse (ar opri un status) si mentiunea de langa stare", () => {
+    // regula M12: punctul = ceva din fila ar opri un status; randul incomplet opreste statusul si documentele
+    expect(rezumatFile(oferta(), { randuriIncomplete: 1 }).produse).toEqual({ text: "rând incomplet", lipsa: "rând incomplet" });
+    expect(rezumatFile(oferta(), { randuriIncomplete: 3 }).produse).toEqual({ text: "3 rânduri incomplete", lipsa: "3 rânduri incomplete" });
+    // randul completat sau golit: punctul si mentiunea dispar
+    expect(rezumatFile(oferta(), { randuriIncomplete: 0 }).produse).toEqual({ text: "1 învelitoare · 3 produse", lipsa: null });
+    // salvarea refuzata e mai grava si se spune prima
+    expect(rezumatFile(oferta(), { produseNesalvate: true, randuriIncomplete: 2 }).produse.lipsa).toBe("nesalvat");
+    expect(rezumatFile(oferta({ status: "COMANDAT" }), { randuriIncomplete: 1 }).produse.lipsa).toBeNull();
+    // langa „salvat”, in randul ofertei
+    expect(mentiuneIncomplete(0)).toBeNull();
+    expect(mentiuneIncomplete(1)).toBe("1 rând incomplet");
+    expect(mentiuneIncomplete(2)).toBe("2 rânduri incomplete");
   });
 });
 

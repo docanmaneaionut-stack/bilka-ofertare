@@ -1,6 +1,6 @@
 # Fișa de modul — CONTURI (CON)
 
-Versiunea 1.4 · 25 noiembrie 2026 (M11 precizat de Ionuț: comisionul recomandării rămâne vizibil agentului pe **toate** comenzile, cum era în §2 din septembrie — restrângerea din v1.3 cade) · v1.3 · 23 noiembrie 2026 (MODIFICARE M11 — `MODIFICARI-S28.md`: lista de comenzi a agentului = toate comenzile, de la toate firmele; comisionul recomandării vizibil agentului doar pe comenzile lui) · v1.2 · 17 noiembrie 2026 (MODIFICARE M5 — `MODIFICARI-S26.md`: prețul de vânzare al unei comenzi îl ajustează **doar Administratorul firmei**, cu motiv obligatoriu, cât comanda nu e încasată integral; M8 — montatorul de execuție îl poate modifica și Gestiunea) · v1.1 · 4 septembrie 2026 · Status: **ÎNCHISĂ** (aprobată de Ionuț; nu se mai reia fără cerere explicită de tip MODIFICARE)
+Versiunea 1.5 · 26 noiembrie 2026 (MODIFICARE **M16** — metoda de plată a comenzii o scriu agentul și Administratorul firmei, §3; MODIFICARE **M15** — ciorna nu e ofertă și se poate șterge, regula din §6 rămâne întreagă pentru oferte) · v1.4 · 25 noiembrie 2026 (M11 precizat de Ionuț: comisionul recomandării rămâne vizibil agentului pe **toate** comenzile, cum era în §2 din septembrie — restrângerea din v1.3 cade) · v1.3 · 23 noiembrie 2026 (MODIFICARE M11 — `MODIFICARI-S28.md`: lista de comenzi a agentului = toate comenzile, de la toate firmele; comisionul recomandării vizibil agentului doar pe comenzile lui) · v1.2 · 17 noiembrie 2026 (MODIFICARE M5 — `MODIFICARI-S26.md`: prețul de vânzare al unei comenzi îl ajustează **doar Administratorul firmei**, cu motiv obligatoriu, cât comanda nu e încasată integral; M8 — montatorul de execuție îl poate modifica și Gestiunea) · v1.1 · 4 septembrie 2026 · Status: **ÎNCHISĂ** (aprobată de Ionuț; nu se mai reia fără cerere explicită de tip MODIFICARE)
 Sursa: descrierea lui Ionuț din 03.09.2026 și răspunsurile din 03–04.09.2026. Înlocuiește ARH §3 și punctele 1–4 din ARH §12.
 
 ---
@@ -40,6 +40,8 @@ Regula istoricului: **istoricul unei oferte sau comenzi e vizibil oricui poate v
 ---
 
 ## 3. Cine face ce
+
+> **MODIFICARE M16 (26.11.2026, `MODIFICARI-S31.md`)**: **metoda de plată a comenzii** (cum plătește clientul ce a rămas) o scriu agentul, pe comenzile lui, și Administratorul firmei, cu istoric; metoda de pe fiecare sumă o alege cine notează sau confirmă încasarea — Administratorul firmei. Restul tabelului rămâne neschimbat.
 
 | Acțiune | Cine |
 |---|---|
@@ -94,6 +96,7 @@ Gestiunea vede sumele și încasează fizic; bifele rămân ale Administratorulu
 
 - Un Administrator are exact o firmă; Agenții și Colaboratorii lui lucrează pe firma lui.
 - **Nimic nu se șterge și nicio ofertă nu se anulează**: toate rămân în istoric, cu ultimul lor status. Conturile se dezactivează.
+- **Ciorna** *(MODIFICARE M15, 26.11.2026, `MODIFICARI-S32.md`)*: calculul fără client și fără număr de dinaintea ofertei nu e ofertă — îl poate șterge cel care l-a făcut. Regula de mai sus rămâne întreagă pentru oferte: nici cele „În lucru” nu se șterg.
 - **Oferta devine comandă cu datele inițiale.** După comandă, modificările se fac numai în zona de comenzi.
 - **Predarea unui cont de agent**: ofertele lui rămân vizibile Administratorului și pot deveni comenzi. Noul agent preia telefonul și istoricul: contul rămâne același, se schimbă numele, telefonul și parola; în istoric, fiecare acțiune păstrează numele persoanei de la momentul acțiunii.
 - Prețul de achiziție afișat unui cont este o sumă, fără mențiunea „bază + X %". Administratorul decide dacă îi comunică procentul.

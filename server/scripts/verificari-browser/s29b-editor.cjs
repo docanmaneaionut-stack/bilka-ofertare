@@ -176,18 +176,14 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   await dinMeniu("Copiază oferta");
   v.verifica("decizia 2: „Copiază oferta” din „⋯” se opreste (dialogul de copiere nu se deschide)", await page.evaluate(() => ![...document.querySelectorAll("h2")].some((h) => h.textContent.trim().startsWith("Copiază "))));
 
-  // avertizarea la plecarea din pagina: „Nu” (renunt) -> raman in oferta
-  page.removeAllListeners("dialog");
-  let intrebare = "";
-  page.on("dialog", async (d) => {
-    intrebare = d.message();
-    await d.dismiss();
-  });
+  // avertizarea la plecarea din pagina: „Rămân” -> raman in oferta. De la S30 (BUG-29) intrebarea o pune pagina
+  // (fereastra „Modificări nesalvate”, cu „Rămân” / „Plec”), nu fereastra browserului - aceeasi pe orice drum
   await page.evaluate(() => document.querySelector('.rand-oferta a[href="/oferte"]')?.click());
   await pauza(800);
-  v.verifica("decizia 1: la plecarea din pagina cu salvarea refuzata apare avertizarea; renunt -> raman in oferta", /NU e salvată/.test(intrebare) && page.url().includes(o.id), `${intrebare} · ${page.url()}`);
-  page.removeAllListeners("dialog");
-  page.on("dialog", (d) => d.accept());
+  const intrebare = await page.evaluate(() => document.querySelector('[role="dialog"][aria-label="Modificări nesalvate"]')?.textContent ?? "");
+  await page.evaluate(() => [...document.querySelectorAll('[role="dialog"][aria-label="Modificări nesalvate"] button')].find((b) => b.textContent.trim() === "Rămân")?.click());
+  await pauza(400);
+  v.verifica("decizia 1: la plecarea din pagina cu salvarea refuzata apare avertizarea; renunt -> raman in oferta", /NU e salvată/.test(intrebare) && page.url().includes(o.id) && !(await page.$('[role="dialog"][aria-label="Modificări nesalvate"]')), `${intrebare} · ${page.url()}`);
 
   // corectarea randului: tot ce s-a scris intre timp ajunge in oferta
   await scrieIn(page, await casuta(LUNGIMI, 1, "Lungime poziția 2"), "5,7");

@@ -2028,3 +2028,45 @@ td.mesaj-rand {
     min-width: 0;
   }
 }
+
+/* ---------------------------------------------------------------- S30 (BUG-29) */
+/* mentiunea „1 rând incomplet” de langa starea din randul ofertei: buton, cu clic spre rand */
+.mentiune-incomplet {
+  border: 0;
+  font: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* fereastra pazei de navigare: „Rămân” / „Plec” */
+.dialog-plecare p {
+  margin: 0;
+}
+
+.dialog-plecare .actiuni {
+  justify-content: flex-end;
+}
+
+/* ---------------------------------------------------------------- S30 (BUG-23) */
+/* caseta „Datele comenzii manuale”: formularul de corectare incape si pe telefon */
+.corectie-comanda .formular-corectie input,
+.corectie-comanda .formular-corectie textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.corectie-comanda .formular-corectie textarea {
+  font: inherit;
+  padding: 4px 6px;
+  border: 1px solid var(--bordura, #d1d5db);
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.corectie-comanda .lista-istoric ul {
+  margin: 2px 0 4px;
+  padding-left: 18px;
+}

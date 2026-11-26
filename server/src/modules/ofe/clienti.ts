@@ -2,7 +2,7 @@ import { Prisma, type Client, type Utilizator } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
-import { idsCuTextul } from "../../lib/normalizare.js";
+import { idsCuTextul, normalizeazaText } from "../../lib/normalizare.js";
 import type { CampInvalid } from "../../middleware/erori.js";
 import { cereAutentificare } from "../accounts/middleware.js";
 import { filtruVizibilitateOferte, ROLURI_CU_OFERTE } from "./vizibilitate.js";
@@ -161,6 +161,25 @@ async function actualizeazaClient(tx: Prisma.TransactionClient, existent: Client
     throw e;
   }
   await scrieModificariTx(tx, utilizator, "Client", existent.id, campuri, existent, dupa);
+}
+
+// S30 (BUG-22): adresa unei LUCRARI se scrie in fisa clientului doar cand localitatea lucrarii e aceeasi cu a
+// clientului (comparate fara diacritice si majuscule) sau nu e scrisa. Cand difera - si cand lucrarea are
+// localitate, iar clientul nu are (nu se poate spune ca e aceeasi) - fisa nu primeste adresa: altfel ar iesi
+// adresa lucrarii langa localitatea clientului, o adresa care nu exista.
+export function adresaLucrariiIntraInFisa(localitateLucrarii: string | null | undefined, localitateClient: string | null | undefined): boolean {
+  const lucrare = normalizeazaText(localitateLucrarii ?? "");
+  if (!lucrare) return true;
+  const client = normalizeazaText(localitateClient ?? "");
+  return client !== "" && client === lucrare;
+}
+
+// S30 (BUG-23): adresa scrisa pe o comanda deja creata ajunge in fisa clientului ei (cu jurnal), prin acelasi
+// loc care scrie orice fisa existenta; un text gol nu atinge nimic (BUG-17)
+export async function scrieAdresaInFisa(tx: Prisma.TransactionClient, clientId: string, adresa: string, utilizator: Utilizator): Promise<void> {
+  const existent = await tx.client.findUnique({ where: { id: clientId } });
+  if (!existent) return;
+  await actualizeazaClient(tx, existent, { nume: existent.nume, telefon: null, telefonNormalizat: null, adresa: adresa.trim() || null, localitate: null, email: null, observatii: null }, utilizator);
 }
 
 // clientii pe care contul ii poate primi ca sugestie pe nume / alege din lista: cei cu oferte vizibile lui

@@ -245,7 +245,7 @@ describe("BUG-18 - comanda manuala tine localitatea si adresa lucrarii", () => {
   const rand = async (cine: Agent, id: string) => (await detaliu(cine, id)).client as Rand;
   const fisaSoferului = async (cine: Agent, id: string) => ((await cine.post("/api/comenzi/fisa-soferului").send({ comenzi: [id] }).expect(200)).body.fisa.blocuri[0] as Rand).adresa as string | null;
 
-  it("client cu L1 si adresa A in fisa + comanda manuala cu L2 si B: randul si fisa soferului arata L2 · B; fisa clientului primeste ce s-a scris, cu jurnal", async () => {
+  it("client cu L1 si adresa A in fisa + comanda manuala cu L2 si B: randul si fisa soferului arata L2 · B; fisa clientului ramane cum era (S30, BUG-22: lucrarea e in alta localitate)", async () => {
     clientId = (await ofertaNoua(await autentificaAgent(app, EMAIL.agentA), A)).clientId;
     const gestiune = await autentificaAgent(app, EMAIL.gestiune);
     const r = await manuala(gestiune, { client: { nume: A.nume, telefon: A.telefon, localitate: "Golești" }, localitateLucrarii: "Vulturu", adresaLucrarii: "Str. Șantierului nr. 9" });
@@ -254,9 +254,10 @@ describe("BUG-18 - comanda manuala tine localitatea si adresa lucrarii", () => {
     const c = await prisma.comanda.findUniqueOrThrow({ where: { id: r.body.comanda.id } });
     expect(c).toMatchObject({ clientId, clientLocalitate: "Golești", localitateLucrarii: "Vulturu", adresaLucrarii: "Str. Șantierului nr. 9" });
     expect(await fisaSoferului(gestiune, c.id)).toBe("Str. Șantierului nr. 9, Vulturu");
-    // fisa clientului: adresa scrisa o actualizeaza (ca la oferta), cu jurnal; localitatea clientului ramane a lui
-    expect(await fisa(clientId)).toEqual({ ...A, adresa: "Str. Șantierului nr. 9" });
-    expect(await jurnal(clientId)).toEqual([["adresa", "Str. Fișei nr. 1", "Str. Șantierului nr. 9", "Gestiune S28"]]);
+    // S30 (BUG-22): lucrarea e in alta localitate decat clientul (Vulturu / Golești) - fisa clientului NU primeste
+    // adresa lucrarii (ar iesi „Str. Șantierului nr. 9, Golești”, o adresa care nu exista); ramane cum era, fara jurnal
+    expect(await fisa(clientId)).toEqual(A);
+    expect(await jurnal(clientId)).toEqual([]);
     // cautarea gaseste comanda dupa adresa si dupa localitatea lucrarii, fara diacritice
     expect((await lista(gestiune, { q: "santierului nr. 9" })).comenzi.map((x) => x.id)).toEqual([c.id]);
     expect((await lista(gestiune, { q: "vulturu santierului" })).comenzi.map((x) => x.id)).toEqual([c.id]);

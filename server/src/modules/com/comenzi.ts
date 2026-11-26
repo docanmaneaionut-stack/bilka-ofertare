@@ -8,8 +8,10 @@ import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
 import { env } from "../../env.js";
 import { idsCuTextul } from "../../lib/normalizare.js";
-import { gasesteSauCreeazaClient, normalizeazaTelefon, numarComplet, schemaClientCuTelefon } from "../ofe/clienti.js";
+import { adresaLucrariiIntraInFisa, gasesteSauCreeazaClient, normalizeazaTelefon, numarComplet, schemaClientCuTelefon, scrieAdresaInFisa } from "../ofe/clienti.js";
+import { ro } from "../ofe/documente/sablon.js";
 import { EroareDocument, ETICHETA_ORICE_DOCUMENT, genereazaDocument, inainteDeSchimbareaLivrarii } from "../ofe/documente/index.js";
+import { amprentaPentruLista, peNecesarulVechi } from "../ofe/formularBilka/amprenta.js";
 import { aceeasiLivrareBilka, descriereLivrareBilka, livrareBilkaPublic, schemaSchimbareLivrareBilka, valoriLivrareBilka } from "../ofe/livrareBilka.js";
 import { retineMontatorul, schemaMontatorExecutie, textPersoana } from "../ofe/montatori.js";
 import { ajustareRouter } from "./ajustarePret.js";
@@ -137,6 +139,19 @@ const schemaMontatorComanda = z.object({ montator: schemaMontatorExecutie.nullab
 const schemaRecomandareComanda = z.object({ recomandare: z.object({ nume: z.string().trim().min(1, "numele e obligatoriu").max(200), telefon: z.string().trim().max(50).nullish() }).nullable(), mentiuni: textOptional });
 const schemaNotaPalet = z.object({ text: z.string().trim().max(1000).nullable() });
 const schemaPaletRecuperat = z.object({ recuperat: z.boolean() });
+// S30 (BUG-23): corectarea comenzii manuale dupa creare - doar campurile de mai jos (numele si localitatea
+// clientului tin de fisa clientului si nu se corecteaza de aici); orice alt camp = 400
+const schemaCorectie = z
+  .object({
+    rezumat: z.string().trim().min(1, "rezumatul comenzii lipsește").max(2000).optional(),
+    totalLei: suma.optional(),
+    totalCuTvaEur: suma.optional(),
+    localitateLucrarii: z.string().trim().max(200).nullish(),
+    adresaLucrarii: z.string().trim().max(300).nullish(),
+    mentiuni: textOptional,
+  })
+  .strict();
+export const CAMPURI_CORECTIE = ["rezumat", "totalLei", "totalCuTvaEur", "localitateLucrarii", "adresaLucrarii"] as const;
 const schemaFiltrePaleti = z.object({ recuperati: z.enum(["da", "nu", "toti"]).default("nu"), q: z.string().trim().max(100).optional() });
 const schemaAlocare = z.object({ contAlocatId: z.string().trim().min(1).nullable(), mentiuni: textOptional });
 const schemaObservatie = z.object({ text: z.string().trim().min(1, "observația e goală").max(4000) });
@@ -194,6 +209,8 @@ export const includeRand = {
   retururi: { where: { stare: "ACTIV" as const }, select: { id: true, numar: true, sumaCuTvaLei: true, deRegularizat: true }, orderBy: { numar: "asc" as const } },
   // S26b (M5): ajustarile pretului de vanzare, fara rezultatul motorului
   ajustariPret: { select: selectAjustare, orderBy: { versiune: "asc" as const } },
+  // S30 (BUG-23): campurile comenzii manuale corectate dupa creare (asterisc rosu in rand)
+  istoric: { where: { tip: "corectie" }, select: { camp: true } },
 } satisfies Prisma.ComandaInclude;
 
 export type ComandaCuRelatii = Prisma.ComandaGetPayload<{ include: typeof includeRand }>;
@@ -256,6 +273,8 @@ export function spreRand(c: ComandaCuRelatii) {
     retururi: c.retururi.map((x) => ({ id: x.id, numar: x.numar, sumaCuTvaLei: x.sumaCuTvaLei.toFixed(2), deRegularizat: x.deRegularizat })),
     // S23: linkul la locatia lucrarii (cap. 4c)
     locatieUrl: c.locatieUrl,
+    // S30 (BUG-23): ce s-a corectat dupa creare la comanda manuala (valoarea initiala si schimbarile sunt in istoric)
+    corectat: CAMPURI_CORECTIE.filter((camp) => c.istoric.some((i) => i.camp === camp)),
     // S26a (M7): livrarea de la Bilka - textul apare doar la "direct in santier"; null = fara alegere
     livrareBilka: livrareBilkaPublic(c),
   };
@@ -398,6 +417,9 @@ export async function comandaVizibila(u: Utilizator, id: string) {
   return c && (await poateVedeaComanda(u, c)) ? c : null;
 }
 
+// "inchisa" = Livrat si incasat integral (cap. 1)
+const comandaInchisa = (c: ComandaCuRelatii): boolean => c.statusLogistic === "LIVRAT" && rezumatIncasari(c).status === "INCASAT";
+
 function drepturi(u: Utilizator, c: ComandaCuRelatii) {
   return {
     logistic: poateOperaLogistic(u),
@@ -429,6 +451,8 @@ function drepturi(u: Utilizator, c: ComandaCuRelatii) {
     ajustarePret: poateScrieBani(u, c) && c.tip === "DIN_OFERTA",
     montator: poateModificaDetalii(u, c),
     recomandare: poateModificaComision(u, c),
+    // S30 (BUG-23): corectarea comenzii manuale - cine introduce comenzi manuale, cat nu e livrata si incasata integral
+    corectie: poateCreaComandaManuala(u) && c.tip === "MANUALA" && !comandaInchisa(c),
   };
 }
 
@@ -468,6 +492,8 @@ comenziRouter.get("/:id", async (req, res) => {
     prisma.comandaAviz.findMany({ where: { comandaId: c.id }, include: includeAviz, orderBy: { numar: "asc" } }),
   ]);
   const formulare = documente.filter((d) => d.tip === "FORMULAR_BILKA");
+  // S30 (BUG-28): amprenta necesarului de acum (produsele comenzii sunt cele inghetate la „Comandat”)
+  const amprenta = await amprentaPentruLista(c.ofertaId, documente);
   res.json({
     comanda: {
       ...spreRand(c),
@@ -483,7 +509,7 @@ comenziRouter.get("/:id", async (req, res) => {
       // documentele ofertei (cap. 6) - doar cele pe care rolul le poate vedea
       documente: documente
         .filter((d) => vedeDocumentulComenzii(u, d.tip))
-        .map((d) => ({ id: d.id, tip: d.tip, eticheta: ETICHETA_ORICE_DOCUMENT[d.tip], versiune: d.versiune, nume: d.nume, marime: d.marime, generatLa: d.generatLa, generatDe: d.generatDe?.nume ?? null, transmisLa: d.transmisLa, canal: d.canal, formularNr: d.formularNr, inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, c.livrareBilkaLa) })),
+        .map((d) => ({ id: d.id, tip: d.tip, eticheta: ETICHETA_ORICE_DOCUMENT[d.tip], versiune: d.versiune, nume: d.nume, marime: d.marime, generatLa: d.generatLa, generatDe: d.generatDe?.nume ?? null, transmisLa: d.transmisLa, canal: d.canal, formularNr: d.formularNr, inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, c.livrareBilkaLa), peNecesarulVechi: peNecesarulVechi(d, amprenta) })),
       // "formular Bilka: N formulare, trimise la ..." (cap. 16): din documentele marcate ca transmise
       formulareBilka: { generate: formulare.length, transmise: formulare.filter((d) => d.transmisLa).length, ultimaTrimitere: formulare.map((d) => d.transmisLa).filter((d): d is Date => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? null },
       // notitele si atasamentele ofertei raman accesibile din comanda (cap. 14), in citire
@@ -520,8 +546,12 @@ export async function creeazaComandaManuala(date: z.infer<typeof schemaComandaMa
   return prisma.$transaction(async (tx) => {
     // S28 (BUG-18): adresa lucrarii scrisa efectiv ajunge si in fisa clientului (ca la oferta), cu jurnal;
     // lasata goala nu atinge fisa (BUG-17). Localitatea din fisa ramane cea scrisa la client.
+    // S30 (BUG-22): doar cand localitatea lucrarii e aceeasi cu a clientului sau nu e scrisa; localitatea
+    // clientului = cea scrisa acum, altfel cea din fisa lui (clientul se recunoaste dupa telefon, ca mai jos)
     const adresaLucrarii = date.adresaLucrarii?.trim() || null;
-    const { client } = await gasesteSauCreeazaClient(tx, { ...date.client, adresa: adresaLucrarii }, u);
+    const existent = adresaLucrarii ? await tx.client.findFirst({ where: { telefonNormalizat: normalizeazaTelefon(date.client.telefon), telefonDublat: false }, select: { localitate: true } }) : null;
+    const inFisa = adresaLucrarii && adresaLucrariiIntraInFisa(date.localitateLucrarii, date.client.localitate?.trim() || existent?.localitate) ? adresaLucrarii : null;
+    const { client } = await gasesteSauCreeazaClient(tx, { ...date.client, adresa: inFisa }, u);
     const numar = await urmatorulNumar(tx, SERIE_MANUALA);
     const c = await tx.comanda.create({
       data: {
@@ -580,6 +610,93 @@ comenziRouter.post("/", async (req, res) => {
       return;
     }
     throw e;
+  }
+});
+
+// ------------------------------------------------------------------ corectarea comenzii manuale (S30, BUG-23)
+
+// Rezumatul, totalul (lei si euro), localitatea si adresa lucrarii se pot corecta dupa creare, cu istoric
+// (tip "corectie": valoarea dinainte, cea noua, cine, cand), de catre cei care introduc comenzi manuale, cat
+// comanda nu e livrata si incasata integral. Totalul nu coboara sub ce s-a incasat; restul se recalculeaza.
+// Pretul de vanzare din tabelul de vanzari NU se schimba odata cu totalul (raspunsul o spune). Adresa corectata
+// urmeaza regula BUG-22 fata de fisa clientului.
+export async function corecteazaComandaManuala(c: ComandaCuRelatii, date: z.infer<typeof schemaCorectie>, u: Utilizator): Promise<{ comanda: ComandaCuRelatii; avertizare: string | null }> {
+  if (c.tip !== "MANUALA") throw new EroareComanda("Doar comenzile manuale se corectează de aici; comanda din ofertă își ia datele din ofertă", 409);
+  if (comandaInchisa(c)) throw new EroareComanda("Comanda e livrată și încasată integral — nu se mai corectează", 409);
+  if (!CAMPURI_CORECTIE.some((camp) => date[camp] !== undefined)) throw new EroareComanda("Nimic de corectat: trimite rezumatul, totalul, localitatea sau adresa lucrării", 400);
+
+  const data: Prisma.ComandaUpdateInput = {};
+  const intrari: IntrareIstoricComanda[] = [];
+  const noteaza = (camp: (typeof CAMPURI_CORECTIE)[number], inainte: string | null, dupa: string | null) => intrari.push({ tip: "corectie", camp, inainte, dupa, mentiuni: date.mentiuni });
+
+  if (date.rezumat !== undefined && date.rezumat !== c.rezumat) {
+    data.rezumat = date.rezumat;
+    noteaza("rezumat", c.rezumat, date.rezumat);
+  }
+  const incasat = new Prisma.Decimal(rezumatIncasari(c).incasatLei);
+  let totalSchimbat = false;
+  if (date.totalLei !== undefined) {
+    const total = new Prisma.Decimal(date.totalLei);
+    if (total.lt(0)) throw new EroareComanda("Totalul nu poate fi negativ", 400);
+    if (!total.eq(c.totalLei)) {
+      if (total.lt(incasat)) throw new EroareComanda(`Totalul nu poate coborî sub ce s-a încasat deja (${ro(incasat.toFixed(2))} lei)`, 409);
+      data.totalLei = total;
+      data.restLei = total.minus(incasat);
+      totalSchimbat = true;
+      noteaza("totalLei", c.totalLei.toFixed(2), total.toFixed(2));
+    }
+  }
+  if (date.totalCuTvaEur !== undefined) {
+    const eur = new Prisma.Decimal(date.totalCuTvaEur);
+    if (eur.lt(0)) throw new EroareComanda("Totalul în euro nu poate fi negativ", 400);
+    if (!eur.eq(c.totalCuTvaEur)) {
+      data.totalCuTvaEur = eur;
+      noteaza("totalCuTvaEur", c.totalCuTvaEur.toFixed(2), eur.toFixed(2));
+    }
+  }
+  let localitate = c.localitateLucrarii;
+  if (date.localitateLucrarii !== undefined) {
+    const noua = date.localitateLucrarii?.trim() || null;
+    if (noua !== (c.localitateLucrarii ?? null)) {
+      data.localitateLucrarii = noua;
+      localitate = noua;
+      noteaza("localitateLucrarii", c.localitateLucrarii, noua);
+    }
+  }
+  let adresaNoua: string | null | undefined;
+  if (date.adresaLucrarii !== undefined) {
+    const noua = date.adresaLucrarii?.trim() || null;
+    if (noua !== (c.adresaLucrarii ?? null)) {
+      data.adresaLucrarii = noua;
+      adresaNoua = noua;
+      noteaza("adresaLucrarii", c.adresaLucrarii, noua);
+    }
+  }
+  const avertizare = totalSchimbat && c.vanzarePretLei !== null ? `Prețul de vânzare din tabelul de vânzări (${ro(c.vanzarePretLei.toFixed(2))} lei) a rămas neschimbat — se corectează separat, din Vânzări.` : null;
+  if (intrari.length === 0) return { comanda: c, avertizare: null };
+
+  const comanda = await prisma.$transaction(async (tx) => {
+    await tx.comanda.update({ where: { id: c.id }, data });
+    await scrieIstoricComanda(tx, c.id, u, intrari);
+    // BUG-22: adresa scrisa efectiv ajunge in fisa clientului doar cand lucrarea e in localitatea lui (sau fara localitate)
+    if (adresaNoua && c.clientId) {
+      const client = await tx.client.findUnique({ where: { id: c.clientId }, select: { localitate: true } });
+      if (client && adresaLucrariiIntraInFisa(localitate, client.localitate)) await scrieAdresaInFisa(tx, c.clientId, adresaNoua, u);
+    }
+    return tx.comanda.findUniqueOrThrow({ where: { id: c.id }, include: includeRand });
+  });
+  return { comanda, avertizare };
+}
+
+comenziRouter.put("/:id/corectie", async (req, res) => {
+  const u = req.utilizator!;
+  const date = schemaCorectie.parse(req.body);
+  try {
+    const c = await cuDrepturi(req, u, () => poateCreaComandaManuala(u), "Comanda manuală o corectează cei care introduc comenzi manuale: Administratorii și Gestiunea");
+    const r = await corecteazaComandaManuala(c, date, u);
+    res.json({ comanda: spreRand(r.comanda), avertizare: r.avertizare });
+  } catch (e) {
+    raspunde(res, e);
   }
 });
 

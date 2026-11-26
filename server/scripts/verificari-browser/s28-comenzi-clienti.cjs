@@ -220,7 +220,9 @@ const valoare = async (page, eticheta) => (await campDialog(page, eticheta)).eva
   const fara = ((await G.api("/api/comenzi?pageSize=100")).comenzi ?? []).find((c) => c.rezumat === "probă BUG-18: fără adresă proprie");
   const fisaClientului = ((await A.api("/api/clienti?telefon=0730132001")).clienti ?? [])[0];
   verifica("BUG-18: fără adresă, rândul arată doar localitatea — nu adresa din fișa clientului", fara && fara.client.localitate === "Golești" && fara.client.adresa === null && Boolean(fisaClientului?.adresa) && fisaClientului.adresa !== "-", `rând: ${JSON.stringify(fara?.client)} · fișa clientului: ${fisaClientului?.adresa}`);
-  verifica("BUG-18: adresa scrisă pe comandă a ajuns și în fișa clientului; localitatea din fișă a rămas", fisaClientului.adresa === "Str. Probei nr. 4" && fisaClientului.localitate === "Golești", `${fisaClientului.adresa}, ${fisaClientului.localitate}`);
+  // S30 (BUG-22): lucrarea e in Mărășești, clientul in Golești - adresa lucrarii NU mai intra in fisa clientului
+  // (pana la S30 intra, si fisa arata „Str. Probei nr. 4, Golești”, o adresa care nu exista)
+  verifica("BUG-18 + BUG-22: lucrare în altă localitate — fișa clientului rămâne cum era (adresa lui, localitatea lui)", fisaClientului.adresa === "Str. Fișei nr. 1" && fisaClientului.localitate === "Golești", `${fisaClientului.adresa}, ${fisaClientului.localitate}`);
   // fisa soferului pentru cele doua
   const fisa = (await G.api("/api/comenzi/fisa-soferului", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ comenzi: [idCuAdresa, fara.id] }) })).fisa;
   verifica("BUG-18: fișa șoferului arată localitatea și adresa comenzii („Str. Probei nr. 4, Mărășești”; la a doua doar „Golești”)", fisa && fisa.blocuri[0].adresa === "Str. Probei nr. 4, Mărășești" && fisa.blocuri[1].adresa === "Golești", fisa ? fisa.blocuri.map((b) => b.adresa).join(" || ") : "fără fișă");

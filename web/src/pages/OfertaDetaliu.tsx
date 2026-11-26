@@ -7,7 +7,8 @@ import { MeniuActiuni, type ActiuneMeniu } from "../components/MeniuActiuni";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
-import { ancoraFilei, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, motivPlecare, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
+import { ancoraFilei, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
+import { PazaPlecarii } from "../lib/pazaPlecarii";
 import { Istoric, NotiteAtasamente } from "./oferta/IstoricNotite";
 import { Montator } from "./oferta/Montator";
 import { Preturi } from "./oferta/Preturi";
@@ -79,7 +80,7 @@ export function OfertaDetaliu() {
   // S29b: „Salvează” / poarta dinaintea actiunilor primesc inapoi ce opreste (refuzul salvarii, un rand incomplet)
   const salvareAcum = useRef<(() => Promise<Problema | null>) | null>(null);
   const duLaProblema = useRef<((p: Problema) => void) | null>(null);
-  const [problemeProduse, setProblemeProduse] = useState<{ refuz: Problema | null; incomplet: Problema | null }>({ refuz: null, incomplet: null });
+  const [problemeProduse, setProblemeProduse] = useState<{ refuz: Problema | null; incomplet: Problema | null; nrIncomplete: number }>({ refuz: null, incomplet: null, nrIncomplete: 0 });
 
   const laTinta = () => {
     const t = tinta.current;
@@ -310,32 +311,9 @@ export function OfertaDetaliu() {
 
   // S29b (decizia 1): avertizarea la plecarea din pagina cu ceva nesalvat pe care pagina nu-l poate salva singura
   const motivDePlecare = oferta?.poateModifica ? motivPlecare({ produse: salvareProduse, antetModificat: antetNesalvat(), randIncomplet: problemeProduse.incomplet !== null }) : null;
-  const motivCurent = useRef<string | null>(null);
-  motivCurent.current = motivDePlecare;
-  useEffect(() => {
-    // inchiderea / reincarcarea filei de browser
-    const laInchidere = (e: BeforeUnloadEvent) => {
-      if (!motivCurent.current) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    // legaturile din aplicatie (meniul de sus, „← Oferte”, linkurile din pagina)
-    const laClic = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || a.target === "_blank" || a.origin !== window.location.origin || a.hasAttribute("download")) return;
-      if (a.pathname === window.location.pathname) return;
-      if (motivCurent.current && !window.confirm(motivCurent.current)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-    window.addEventListener("beforeunload", laInchidere);
-    document.addEventListener("click", laClic, true);
-    return () => {
-      window.removeEventListener("beforeunload", laInchidere);
-      document.removeEventListener("click", laClic, true);
-    };
-  }, []);
+  // S30 (BUG-29a): intrebarea o pune paza de navigare (<PazaPlecarii>), aceeasi pe orice drum - legaturile, meniul,
+  // „← Oferte”, butonul si gestul „Înapoi”; inchiderea / reincarcarea filei raman la avertizarea browserului
+  const paza = <PazaPlecarii motiv={motivDePlecare} />;
 
   if (eroare && !oferta) return <Mesaj tip="eroare">{eroare}</Mesaj>;
   if (!oferta) return null;
@@ -355,13 +333,14 @@ export function OfertaDetaliu() {
     await salvareAcum.current?.();
     if (antetModificat) await salveaza(null);
   };
-  // plecarea din pagina din butoanele ei (pe telefon „← Oferte” e in „⋯”): aceeasi intrebare ca la legaturi
-  const pleaca = (cale: string) => {
-    if (!motivDePlecare || window.confirm(motivDePlecare)) navigate(cale);
-  };
+  // plecarea din pagina din butoanele ei (pe telefon „← Oferte” e in „⋯”): intrebarea o pune paza de navigare
+  const pleaca = (cale: string) => navigate(cale);
 
   const refuzProduse = salvareProduse === "eroare" ? problemeProduse.refuz : null;
-  const rezumate = rezumatFile(oferta, { produseNesalvate: salvareProduse === "eroare" });
+  // S30 (BUG-29b): randul incomplet - punctul rosu pe fila Produse si mentiunea de langa stare, cu clic spre rand
+  const incomplete = oferta.poateModifica ? problemeProduse.nrIncomplete : 0;
+  const mentiuneRand = refuzProduse ? null : mentiuneIncomplete(incomplete);
+  const rezumate = rezumatFile(oferta, { produseNesalvate: salvareProduse === "eroare", randuriIncomplete: incomplete });
   const total = oferta.preturi?.rezultat ? lei(oferta.preturi.rezultat.totaluri.documentTotalLei) : null;
   const pretAjustat = comandata && Boolean(oferta.comanda?.pretAjustat);
   const formulareLaVedere = oferta.status === "DE_COMANDAT" || comandata;
@@ -390,6 +369,7 @@ export function OfertaDetaliu() {
 
   return (
     <>
+      {paza}
       {/* ------------------------------------------------ cele trei randuri fixe (+ bara de rubrici, in fila Produse) */}
       <div className="oferta-fix" ref={refFix}>
         <div className="rand-oferta">
@@ -432,6 +412,11 @@ export function OfertaDetaliu() {
             <span className={`eticheta stare-salvare ${stare.fel}`} aria-live="polite">
               {stare.text}
             </span>
+            {mentiuneRand && problemeProduse.incomplet && (
+              <button type="button" className="eticheta stare-salvare eroare mentiune-incomplet" onClick={() => mergiLa("produse", { problema: problemeProduse.incomplet! })} title="Un rând incomplet (lungime fără bucăți sau invers) nu e în ofertă și oprește statusul și documentele — du-mă la rând">
+                {mentiuneRand}
+              </button>
+            )}
             <Link className="buton secundar doar-lat" to="/oferte">
               ← Oferte
             </Link>
@@ -482,6 +467,7 @@ export function OfertaDetaliu() {
             mergiLa("generale", { id: "client", focus: '#client input[type="tel"]' });
           }}
           onBlocajProduse={() => mergiLa("produse", { id: idRubricaPeEcran("invelitori") })}
+          onRegenereazaFormulare={() => void formulareBilka()}
         />
 
         <div className="rand-file" role="tablist" aria-label="Filele ofertei">

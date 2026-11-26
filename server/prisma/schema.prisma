@@ -1460,6 +1460,10 @@ model OfertaDocument {
   // ("Nu au loc in formularul Bilka: ..."), una pe rand
   formularNr  Int?
   avertizari  String?
+  // S30 (BUG-28, migrarea 25): "amprenta" necesarului ofertei la generarea formularului Bilka (produse, culori,
+  // cantitati, lungimi x bucati, panotaj, tronsoane) - ofe/formularBilka/amprenta.ts. Comparata la afisare cu
+  // cea de acum: difera = "generat pe necesarul vechi". NULL = formular dinainte de S30 (nu se marcheaza) sau PDF.
+  amprentaNecesar String?
 
   @@index([ofertaId, generatLa])
   @@map("oferta_document")

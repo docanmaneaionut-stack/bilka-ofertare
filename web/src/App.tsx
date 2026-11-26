@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
+import { createContext, useContext, useEffect, useState } from "react";
+import { createBrowserRouter, Link, Navigate, Route, RouterProvider, Routes } from "react-router-dom";
 import { logout, obtineUtilizatorCurent, type Utilizator } from "./api";
 import { Login } from "./pages/Login";
 import { ZonaTehnica } from "./pages/ZonaTehnica";
@@ -28,7 +28,13 @@ import { AflaPret } from "./pages/AflaPret";
 import { OfertaDetaliu } from "./pages/OfertaDetaliu";
 import { ClientFisa } from "./pages/ClientFisa";
 import { ContulMeu, ETICHETA_ROL, SchimbaParolaObligatoriu } from "./pages/ContulMeu";
-import { UtilizatorContext } from "./contextUtilizator";
+import { UtilizatorContext, useUtilizator } from "./contextUtilizator";
+
+// S30 (BUG-29a): navigarea porneste dintr-un router „cu date”, ca paginile sa poata folosi paza de navigare a
+// bibliotecii (useBlocker - prinde si „Înapoi”). Tabelul de pagini e acelasi, neschimbat: o singura ruta-umbrela
+// il randeaza pe tot (<Pagini>).
+const IesireContext = createContext<() => void>(() => {});
+const router = createBrowserRouter([{ path: "*", element: <Pagini /> }]);
 
 export default function App() {
   const [utilizator, setUtilizator] = useState<Utilizator | null>(null);
@@ -59,6 +65,19 @@ export default function App() {
     return <SchimbaParolaObligatoriu utilizator={utilizator} onGata={() => setUtilizator({ ...utilizator, parolaTrebuieSchimbata: false })} onLogout={iesiDinCont} />;
   }
 
+  return (
+    <UtilizatorContext.Provider value={utilizator}>
+      <IesireContext.Provider value={iesiDinCont}>
+        <RouterProvider router={router} />
+      </IesireContext.Provider>
+    </UtilizatorContext.Provider>
+  );
+}
+
+// tabelul de pagini al aplicatiei (dupa rolul contului conectat)
+function Pagini() {
+  const utilizator = useUtilizator();
+  const iesiDinCont = useContext(IesireContext);
   const adminGeneral = utilizator.rol === "ADMIN_GENERAL";
   const administrator = utilizator.rol === "ADMINISTRATOR";
   // conturile care lucreaza in zona de ofertare (FISA-CONTURI §2): Admin general vede tot
@@ -68,8 +87,6 @@ export default function App() {
   const lucreazaComenzi = utilizator.rol === "CONTABILITATE" || utilizator.rol === "GESTIUNE";
 
   return (
-    <UtilizatorContext.Provider value={utilizator}>
-    <BrowserRouter>
       <Routes>
         {(adminGeneral || administrator) && (
           <Route path="/zona-tehnica" element={<ZonaTehnica utilizator={utilizator} onLogout={iesiDinCont} />}>
@@ -134,8 +151,6 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to={adminGeneral ? "/zona-tehnica" : faceOferte ? "/oferte" : lucreazaComenzi ? "/comenzi" : "/cont"} replace />} />
       </Routes>
-    </BrowserRouter>
-    </UtilizatorContext.Provider>
   );
 }
 

@@ -7,6 +7,7 @@ import { prisma } from "../../../db/prisma.js";
 import { env } from "../../../env.js";
 import type { CampInvalid } from "../../../middleware/erori.js";
 import { numarComplet } from "../clienti.js";
+import { amprentaPentruLista, peNecesarulVechi } from "../formularBilka/amprenta.js";
 import { includeProduse } from "../intrareMot.js";
 import { rangDeAfisare } from "../ordineAfisare.js";
 import { scrieIstoric } from "../istoric.js";
@@ -153,7 +154,9 @@ documenteRouter.get("/", async (req, res) => {
   }
   const documente = await prisma.ofertaDocument.findMany({ where: { ofertaId: o.id }, orderBy: { generatLa: "desc" }, include: { generatDe: { select: { nume: true } } } });
   const moment = await momentulLivrariiBilka(o.id);
-  res.json({ documente: documente.filter((d) => poateVedeaDocument(u, o, d.tip)).map((d) => ({ ...spreRaspuns(d), inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, moment) })), tipuriPermise: TIPURI.filter((t) => poateVedeaDocument(u, o, t)) });
+  // S30 (BUG-28): formularele generate pe alt necesar decat cel de acum - "generat pe necesarul vechi"
+  const amprenta = await amprentaPentruLista(o.id, documente);
+  res.json({ documente: documente.filter((d) => poateVedeaDocument(u, o, d.tip)).map((d) => ({ ...spreRaspuns(d), inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, moment), peNecesarulVechi: peNecesarulVechi(d, amprenta) })), tipuriPermise: TIPURI.filter((t) => poateVedeaDocument(u, o, t)) });
 });
 
 documenteRouter.post("/", async (req, res) => {
