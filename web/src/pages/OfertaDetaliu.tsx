@@ -9,6 +9,7 @@ import { lei, nr } from "../lib/numere";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
 import { ancoraFilei, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
 import { PazaPlecarii } from "../lib/pazaPlecarii";
+import { LocatieLucrare } from "./oferta/LocatieLucrare";
 import { Istoric, NotiteAtasamente } from "./oferta/IstoricNotite";
 import { Montator } from "./oferta/Montator";
 import { Preturi } from "./oferta/Preturi";
@@ -646,6 +647,7 @@ export function OfertaDetaliu() {
                     eroare={eroareFormular}
                     prefix=""
                     clientLegatId={oferta.client.id}
+                    etichetaAdresa="Adresa clientului"
                   />
                 ) : (
                   <p>
@@ -672,6 +674,28 @@ export function OfertaDetaliu() {
                 )}
               </section>
 
+              {/* S30 (M13, V13): lucrarea are caseta ei - localitatea, adresa si locatia; un client poate avea mai multe lucrari */}
+              <section className="panou" id="lucrarea">
+                <h2>Lucrarea</h2>
+                <div className="rand-campuri">
+                  <Camp eticheta="Localitatea lucrării" eroare={eroareCamp(eroareFormular, "localitate")}>
+                    <input type="text" value={localitate} onChange={(e) => setLocalitate(e.target.value)} disabled={!oferta.poateModifica} />
+                  </Camp>
+                  <Camp eticheta="Adresa lucrării" eroare={eroareCamp(eroareFormular, "adresaLucrarii")}>
+                    <input type="text" value={adresaLucrarii} onChange={(e) => setAdresaLucrarii(e.target.value)} disabled={!oferta.poateModifica} />
+                  </Camp>
+                </div>
+                <LocatieLucrare
+                  oferta={oferta}
+                  mentiuni={mentiuni}
+                  onOferta={(o) => {
+                    // doar oferta: campurile nesalvate din fila (client, antet) raman cum sunt scrise
+                    setOferta(o);
+                    setReincarcaIstoric((n) => n + 1);
+                  }}
+                />
+              </section>
+
               <section className="panou" id="antet">
                 <h2>Antet</h2>
                 <div className="rand-campuri">
@@ -683,12 +707,6 @@ export function OfertaDetaliu() {
                   </Camp>
                   <Camp eticheta="Curs de achiziție (BNR × 1,01)">
                     <input type="text" value={nr(c.cursAchizitie, 4)} readOnly />
-                  </Camp>
-                  <Camp eticheta="Adresa lucrării" eroare={eroareCamp(eroareFormular, "adresaLucrarii")}>
-                    <input type="text" value={adresaLucrarii} onChange={(e) => setAdresaLucrarii(e.target.value)} disabled={!oferta.poateModifica} />
-                  </Camp>
-                  <Camp eticheta="Localitatea lucrării" eroare={eroareCamp(eroareFormular, "localitate")}>
-                    <input type="text" value={localitate} onChange={(e) => setLocalitate(e.target.value)} disabled={!oferta.poateModifica} />
                   </Camp>
                   <Camp eticheta="Sursa clientului" eroare={eroareCamp(eroareFormular, "sursaClient")}>
                     <input type="text" list="surse-client" value={sursaClient} onChange={(e) => setSursaClient(e.target.value)} disabled={!oferta.poateModifica} />
@@ -714,12 +732,12 @@ export function OfertaDetaliu() {
                     Salvează antetul și clientul
                   </button>
                   <p className="explicatie-buton" style={{ marginBottom: 16 }}>
-                    Antetul și clientul se salvează cu „Salvează” din rândul de sus (sau cu Enter într-un câmp).
+                    Clientul, localitatea și adresa lucrării și antetul se salvează cu „Salvează” din rândul de sus (sau cu Enter într-un câmp). Locația lucrării se salvează pe loc, cu butonul ei.
                   </p>
                 </>
               ) : (
                 <p className="explicatie-buton" style={{ marginBottom: 16 }}>
-                  {comandata ? "Oferta e comandată: antetul și clientul sunt înghețate." : "Antetul și clientul le modifică cine a făcut oferta și Administratorul firmei."}
+                  {comandata ? "Oferta e comandată: clientul, lucrarea și antetul sunt înghețate." : "Clientul, lucrarea și antetul le modifică cine a făcut oferta și Administratorul firmei."}
                 </p>
               )}
             </form>

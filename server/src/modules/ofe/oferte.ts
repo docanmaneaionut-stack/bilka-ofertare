@@ -10,6 +10,7 @@ import { cursulZilei, EroareCurs } from "../curs/serviciu.js";
 import { clientPublic, clientulOfertei, gasesteSauCreeazaClient, normalizeazaTelefon, numarComplet, schemaClient } from "./clienti.js";
 import { pretAjustat, selectAjustare } from "../com/pretAjustat.js";
 import { aceeasiLivrareBilka, descriereLivrareBilka, livrareBilkaPublic, schemaSchimbareLivrareBilka, valoriLivrareBilka } from "./livrareBilka.js";
+import { descriereLocatie, FARA_LOCATIE, interpreteazaLocatia, PRAG_PRECIZIE_M, verificaPozitia } from "./locatie.js";
 import { LISTE_OPTIUNI, optiunileListei } from "../adm/optiuniListe.js";
 import { finisajScurt, numarRal, numeModel } from "../mot/pachete.js";
 import { campuriCuIstoric, diferenteCampuri, diferenteProduse, istoricRouter, produsePentruIstoric, scrieIstoric } from "./istoric.js";
@@ -379,7 +380,7 @@ async function detaliu(id: string, u: Utilizator) {
       completareLa: { select: { id: true, serie: true, numar: true } },
       preluataDin: { select: { id: true, serie: true, numar: true } },
       montator: true,
-      comanda: { select: { id: true, rezumat: true, totalCuTvaEur: true, totalLei: true, avansLei: true, restLei: true, statusLogistic: true, data: true, responsabil: { select: { nume: true } }, livrareBilka: true, livrareBilkaLocalitate: true, livrareBilkaTelefon: true, livrareBilkaLa: true, montatorExecutieNume: true, montatorExecutieTelefon: true, ajustariPret: { select: selectAjustare } } },
+      comanda: { select: { id: true, rezumat: true, totalCuTvaEur: true, totalLei: true, avansLei: true, restLei: true, statusLogistic: true, data: true, responsabil: { select: { nume: true } }, livrareBilka: true, livrareBilkaLocalitate: true, livrareBilkaTelefon: true, livrareBilkaLa: true, montatorExecutieNume: true, montatorExecutieTelefon: true, locatieUrl: true, ajustariPret: { select: selectAjustare } } },
       _count: { select: { notite: true, atasamente: true, istoric: true, documente: true } },
       completari: { where: { curenta: true }, select: { id: true, serie: true, numar: true, motivCompletare: true, status: true } },
       listaPret: { select: { id: true, denumire: true, status: true } },
@@ -392,6 +393,19 @@ async function detaliu(id: string, u: Utilizator) {
   });
   const cuPreturi = vedePreturiDeBaza(u);
   const preturiVechi = await suntPreturiVechi([...o.invelitori, ...o.linii]);
+  // S30 (M13): locatia lucrarii - a ofertei pana la "Comandat"; apoi cea de pe comanda (acolo se corecteaza):
+  // neschimbata = cu tot ce stia oferta (coordonate, de unde vine); corectata pe comanda = doar linkul de acolo
+  const locatiaOfertei = o.locatieUrl ? { url: o.locatieUrl, lat: o.locatieLat?.toString() ?? null, lng: o.locatieLng?.toString() ?? null, sursa: o.locatieSursa, precizieM: o.locatiePrecizieM, de: o.locatieDeNume, la: o.locatieLa } : null;
+  const locatieDinComanda = o.status === "COMANDAT" && o.comanda !== null;
+  let locatie: typeof locatiaOfertei = locatiaOfertei;
+  if (locatieDinComanda) {
+    const peComanda = o.comanda!.locatieUrl;
+    if (!peComanda) locatie = null;
+    else if (peComanda !== o.locatieUrl) {
+      const ultima = await prisma.comandaIstoric.findFirst({ where: { comandaId: o.comanda!.id, tip: "locatie" }, orderBy: { moment: "desc" }, select: { numeUtilizatorLaMoment: true, moment: true } });
+      locatie = { url: peComanda, lat: null, lng: null, sursa: "COMANDA", precizieM: null, de: ultima?.numeUtilizatorLaMoment ?? null, la: ultima?.moment ?? null };
+    }
+  }
   // S29b (BUG-24 c, BUG-26, BUG-27): produsele din catalog ale liniilor si ale randurilor goale, in forma
   // editorului (fara preturi) - de aici isi ia editorul treapta, sistemul pluvial si culorile fiecarei linii
   // salvate, ca la redeschidere sa arate exact produsul salvat si sa nu-l schimbe pe tacute. Si cele inactive.
@@ -450,6 +464,10 @@ async function detaliu(id: string, u: Utilizator) {
     rezultatSalvatLa: o.rezultatSalvatLa,
     areIstoric: o.status !== "IN_LUCRU",
     sumeModificate: await campuriCuIstoric(o.id),
+    // S30 (M13): locatia lucrarii si pragul de precizie al pozitiei luate cu „Ia locația de aici” (un singur loc)
+    locatie,
+    locatieDinComanda,
+    pragLocatieM: PRAG_PRECIZIE_M,
     numaratori: { notite: o._count.notite, atasamente: o._count.atasamente, istoric: o._count.istoric, documente: o._count.documente },
     versiuni: await versiunile(o.serie, o.numar),
     grupaPct: o.grupaPct.toString(),
@@ -836,6 +854,77 @@ oferteRouter.post("/:id/copie", cereRol(...ROLURI_CU_OFERTE), async (req, res) =
   }
   await scrieCreare(u, "Oferta", id);
   res.status(201).json({ oferta: await detaliu(id, u) });
+});
+
+// S30 (MODIFICAREA M13; FISA-NOTITE-SCHITA §3): locatia lucrarii, pe oferta - un link de harta lipit sau
+// coordonate scrise ("text"), pozitia aparatului ("gps", cu precizia ei; peste prag nu se salveaza) ori
+// stergerea ("sterge"). O scrie cine poate modifica oferta, pana la "Comandat"; apoi e a comenzii. Cine si
+// cand raman pe oferta; istoricul ofertei o noteaza dupa regula generala (de la "Transmisă").
+const schemaLocatieOferta = z
+  .object({
+    text: z.string().trim().min(1).max(2100).optional(),
+    gps: z.object({ lat: z.number(), lng: z.number(), precizieM: z.number() }).optional(),
+    sterge: z.literal(true).optional(),
+    mentiuni: z.string().trim().max(2000).nullish(),
+  })
+  .strict();
+
+oferteRouter.put("/:id/locatie", async (req, res) => {
+  const u = req.utilizator!;
+  const o = await prisma.oferta.findUnique({ where: { id: String(req.params.id ?? "") }, select: { id: true, utilizatorId: true, firmaId: true, status: true, locatieUrl: true, locatieLat: true, locatieLng: true, locatieSursa: true, locatiePrecizieM: true } });
+  if (!o) {
+    res.status(404).json({ eroare: "Oferta nu există" });
+    return;
+  }
+  if (!poateVedeaOferta(u, o)) {
+    res.status(403).json({ eroare: "Nu ai acces la această ofertă" });
+    return;
+  }
+  if (!poateModificaOferta(u, o)) {
+    res.status(403).json({ eroare: "Locația lucrării o scrie cine a făcut oferta și Administratorul firmei" });
+    return;
+  }
+  if (o.status === "COMANDAT") {
+    res.status(409).json({ eroare: "Oferta e comandată: locația lucrării e a comenzii și se corectează din comandă (caseta „Livrare și facturare”)" });
+    return;
+  }
+  const date = schemaLocatieOferta.parse(req.body);
+  const refuz = (mesaj: string) => res.status(400).json({ eroare: mesaj, campuri: [{ camp: "locatie", eticheta: "Locația lucrării", mesaj }] });
+  if ([date.text, date.gps, date.sterge].filter((x) => x !== undefined).length !== 1) {
+    refuz("Locația: trimite un link de hartă sau coordonate, poziția aparatului ori ștergerea — una singură");
+    return;
+  }
+  let noua: { locatieUrl: string | null; locatieLat: number | null; locatieLng: number | null; locatieSursa: string | null; locatiePrecizieM: number | null } = FARA_LOCATIE;
+  let avertizare: string | null = null;
+  if (date.text !== undefined) {
+    const citit = interpreteazaLocatia(date.text);
+    if (citit.fel === "refuz") {
+      refuz(citit.mesaj);
+      return;
+    }
+    if (citit.fel === "link") noua = { locatieUrl: citit.url, locatieLat: null, locatieLng: null, locatieSursa: "LINK", locatiePrecizieM: null };
+    else {
+      noua = { locatieUrl: citit.url, locatieLat: citit.lat, locatieLng: citit.lng, locatieSursa: "COORDONATE", locatiePrecizieM: null };
+      avertizare = citit.avertizare;
+    }
+  } else if (date.gps !== undefined) {
+    const p = verificaPozitia(date.gps);
+    if (!p.ok) {
+      refuz(p.mesaj);
+      return;
+    }
+    noua = { locatieUrl: p.url, locatieLat: p.lat, locatieLng: p.lng, locatieSursa: "GPS", locatiePrecizieM: p.precizieM };
+    avertizare = p.avertizare;
+  }
+  const descrie = (l: typeof noua | typeof o) => descriereLocatie({ url: l.locatieUrl, lat: l.locatieLat, lng: l.locatieLng, sursa: l.locatieSursa, precizieM: l.locatiePrecizieM });
+  const [inainte, dupa] = [descrie(o), descrie(noua)];
+  // aceeasi locatie trimisa din nou: nimic de scris (nici cine / cand, nici istoric)
+  if (inainte !== dupa) {
+    await prisma.oferta.update({ where: { id: o.id }, data: { ...noua, locatieDeNume: noua.locatieUrl ? u.nume : null, locatieLa: noua.locatieUrl ? new Date() : null, modificatDeId: u.id } });
+    await scrieModificari(u, "Oferta", o.id, ["locatieUrl", "locatieLat", "locatieLng", "locatieSursa", "locatiePrecizieM"], o, noua);
+    await scrieIstoric(prisma, o, u, [{ tip: "locatie", camp: "locatie", inainte, dupa }], date.mentiuni);
+  }
+  res.json({ oferta: await detaliu(o.id, u), avertizare });
 });
 
 // zona produselor (cap. 3-10): salvare automata cu snapshot, apoi structura din motor

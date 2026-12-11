@@ -14,6 +14,7 @@ import { gasesteSauCreeazaClient, numarComplet, type DateClient } from "./client
 import { scrieIstoric } from "./istoric.js";
 import { includeProduse, intrareMot, type OfertaCuProduse } from "./intrareMot.js";
 import { inOrdineaDeAfisare, rangDeAfisare } from "./ordineAfisare.js";
+import { locatiaDe, locatiaPentruCompletare } from "./locatie.js";
 import { urmatorulNumar } from "./numerotare.js";
 import { filtruVizibilitateOferte, poateVedeaOferta, vedePreturiDeBaza } from "./vizibilitate.js";
 
@@ -250,6 +251,8 @@ export async function creeazaVarianta(ofertaId: string, u: Utilizator): Promise<
         clientId: baza.clientId,
         sursaClient: baza.sursaClient,
         adresaLucrarii: baza.adresaLucrarii,
+        // S30 (M13): varianta e aceeasi lucrare - locatia merge cu adresa
+        ...locatiaDe(baza),
         localitate: baza.localitate,
         precizariZonaB: baza.precizariZonaB,
         cursBnr: baza.cursBnr,
@@ -342,6 +345,8 @@ export async function copiazaOferta(ofertaId: string, u: Utilizator, client: Dat
         clientId,
         sursaClient: baza.sursaClient,
         adresaLucrarii: client?.adresa ?? baza.adresaLucrarii,
+        // S30 (M13): locatia merge cu adresa lucrarii - copia o ia doar cand pastreaza clientul
+        ...(client ? {} : locatiaDe(baza)),
         localitate: client?.localitate ?? baza.localitate,
         precizariZonaB: baza.precizariZonaB,
         cursBnr: curs.cursBnr,
@@ -512,7 +517,7 @@ export const schemaCompletare = z.object({
 // adresa lucrarii, localitatea si sursa; garda nu se aplica (motorul stie din
 // completareLa), preturile pot fi 0
 export async function creeazaCompletare(ofertaId: string, date: z.infer<typeof schemaCompletare>, u: Utilizator): Promise<string> {
-  const initiala = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId } });
+  const initiala = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: { comanda: { select: { locatieUrl: true } } } });
   if (!u.serieOferta || !u.firmaId) throw new EroarePreturi("Contul nu are serie de ofertă sau firmă");
   const curs = await cursulZilei();
   const listaActiva = await prisma.listaPret.findFirst({ where: { status: "ACTIVA" }, orderBy: { activataLa: "desc" }, select: { id: true } });
@@ -530,6 +535,8 @@ export async function creeazaCompletare(ofertaId: string, date: z.infer<typeof s
         clientId: initiala.clientId,
         sursaClient: initiala.sursaClient,
         adresaLucrarii: initiala.adresaLucrarii,
+        // S30 (M13): completarea e la aceeasi lucrare - ia locatia ei (de pe comanda, daca oferta e deja comandata)
+        ...locatiaPentruCompletare(initiala, initiala.comanda, u.nume),
         localitate: initiala.localitate,
         cursBnr: curs.cursBnr,
         cursAchizitie: curs.cursAchizitie,

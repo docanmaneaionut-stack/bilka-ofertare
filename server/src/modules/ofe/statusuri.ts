@@ -181,6 +181,8 @@ export async function schimbaStatus(ofertaId: string, date: z.infer<typeof schem
           restLei: new Prisma.Decimal(total).minus(avans),
           // S26a (M7): alegerea livrarii de la Bilka trece pe comanda
           ...livrareNoua,
+          // S30 (M13): locatia lucrarii trece pe comanda, in campul din S23 (de acum se corecteaza din comanda)
+          locatieUrl: o.locatieUrl,
           livrareBilkaLa: livrareSchimbata ? acum : o.livrareBilkaLa,
         },
       });

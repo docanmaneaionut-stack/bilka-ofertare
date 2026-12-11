@@ -676,6 +676,18 @@ model Oferta {
   localitate     String?
   // campul liber de precizari al zonei B (cap. 9)
   precizariZonaB String?
+  // S30 (MODIFICAREA M13, migrarea 26; FISA-NOTITE-SCHITA §3): locatia lucrarii, langa adresa lucrarii - linkul
+  // de harta (lipit, sau facut de soft din coordonate), coordonatele cand se cunosc (5 zecimale), de unde vine
+  // (LINK / COORDONATE / GPS), precizia pozitiei luate cu „Ia locația de aici” (metri), cine si cand a pus-o.
+  // Optionala; nu blocheaza niciun status si nu apare pe documentele pentru client. La "Comandat" linkul trece
+  // pe comanda (Comanda.locatieUrl, S23); de atunci se corecteaza din comanda, iar oferta o arata pe aceea.
+  locatieUrl       String?
+  locatieLat       Decimal?  @db.Decimal(8, 5)
+  locatieLng       Decimal?  @db.Decimal(8, 5)
+  locatieSursa     String?
+  locatiePrecizieM Int?
+  locatieDeNume    String?
+  locatieLa        DateTime?
 
   // S26a (MODIFICAREA M7, migrarea 20; OFERTARE cap. 16): livrarea de la Bilka, aleasa la "De comandat" -
   // la depozitul nostru (in formular celulele de localitate si telefon raman goale) sau direct in santier

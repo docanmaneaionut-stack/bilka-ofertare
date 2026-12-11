@@ -798,3 +798,39 @@ Fiecare intrare: data, obiectivul sesiunii, rezultatul, următorul pas propus.
 - **Documentele lui Claude chat** intrate în commit: `CERERI-BUG-S25.md`, `FISA-COMENZI.md`, `FISA-CONTURI.md`, `FISA-OFERTARE.md`, `MODIFICARI-S30.md`, `MODIFICARI-S31.md`, `MODIFICARI-S32.md` (nou), `PLAN.md` și simularea `design/simulari/S32-simulare-ciorna*`.
 
 **Următorul pas propus:** a doua oprire a S30 — **M13**, locația lucrării pe ofertă, cu fila Date generale pe trei casete (V13, de hotărât de Ionuț pe capturi). Pornește când spune Ionuț.
+
+## 2026-12-11 — S30, a doua oprire: locația lucrării pe ofertă (M13) și fila Date generale pe trei casete (V13)
+
+**Obiectiv:** a doua oprire a S30 (`docs/MODIFICARI-S30.md` v1.5 — M13 și „Decizii la planul S30”, punctele 6 și 7), pornită de Ionuț după ce a urcat pe GitHub commit-ul primei opriri.
+
+**Rezultat:**
+- **Fila Date generale are trei casete**: **Client** (câmpul de adresă se numește acum „Adresa clientului”), **Lucrarea** (localitatea lucrării, adresa lucrării, locația lucrării) și **Antet** (data, cursurile, sursa clientului, note, lista de preț). La „Ofertă nouă” câmpul rămâne „Adresa lucrării”: acolo adresa scrisă e și a clientului, și a lucrării. **Așezarea o hotărăște Ionuț pe capturi (V13).**
+- **Locația lucrării** se pune în trei feluri, cu același rezultat:
+  - *link de hartă lipit* — doar http / https; altceva e refuzat cu mesaj;
+  - *coordonate scrise* — `45.69612, 27.18446`, `45,69612 27,18446` sau cu grade, minute și secunde; softul face el linkul de hartă; valorile imposibile sunt refuzate; în afara României se salvează, cu avertizare;
+  - *„Ia locația de aici”* — poziția aparatului apare întâi cu precizia ei („± 6 m”), apoi se salvează; peste 100 m nu se salvează și ecranul spune de ce. Butonul e stins pe adresă nesecurizată, cu explicația dedesubt; permisiunea refuzată are mesajul ei.
+- **După salvare** se văd coordonatele (sau linkul), de unde vine („lipită”, „scrisă”, „GPS ± 6 m”), cine și când, „Deschide pe hartă” și coșul. Se salvează pe loc, cu butonul ei; câmpurile nesalvate din filă rămân cum sunt scrise.
+- **Istoric**: de la „Transmisă”, fiecare schimbare a locației intră în istoricul ofertei; cât e „În lucru” se văd doar cine și când.
+- **La „Comandat”** locația trece pe comandă, în câmpul din S23: apare în „Livrare și facturare” și pe fișa șoferului. De atunci se corectează din comandă, iar pagina ofertei o arată pe aceea, fără coș.
+- **Locația merge cu adresa lucrării**: o preiau varianta și completarea; copia doar când păstrează clientul; completarea la o ofertă deja comandată o ia de pe comandă.
+- Nu apare pe niciun document pentru client. Motorul e neatins.
+
+**Verificare:** server `npm test` **48 de fișiere, 474 de teste** (15 noi, în `tests/ofe-s30-m13.test.ts`; înainte: 47 / 459, rulare curată la începutul opririi); **13 oferte-model la zero, 14 teste** în suita de etaloane; web `npm test` **83 de teste** (13 noi; înainte 70), `tsc` și build curate; `git diff v0.4-comenzi -- server/src/modules/mot` gol, fișierele etalon neatinse. Testele de server au fost scrise înaintea codului și rulate întâi roșii (13 din 15; cele două rămase verificau doar citirea coordonatelor, scrisă între timp — unul dintre ele a prins o greșeală la emisfera sudică, corectată). Testele de ecran au fost scrise înaintea componentei, dar nu au fost rulate separat roșii. **În browser, pe instanța de test**, desktop și 390 px: scenariul M13 30 din 30 (`s30-m13-locatie.cjs` — cele trei casete; linkul lipit și refuzul a ce nu e http / https; coordonatele cu virgulă zecimală, salvate cu Enter, cu linkul făcut de soft; avertizarea „în afara României”; valorile imposibile; poziția simulată a aparatului, afișată cu precizia ei și apoi salvată; poziția prea aproximativă, refuzată și de ecran, și de server; permisiunea refuzată; butonul stins pe adresa din rețea a calculatorului, nesecurizată pentru browser; coșul; câmpurile nesalvate ale filei, care rămân; locația ajunsă pe comandă și pe fișa șoferului; pagina ofertei comandate cu locația comenzii, și după corectarea ei din comandă). Capturile sunt în `docs/verificari/S30-capturi/` (17 noi, `d-01` … `d-17`). Baza de lucru: singura scriere e migrarea 26 (șapte coloane goale pe ofertă), aplicată înaintea codului.
+
+**Scripturile de browser dinainte, rulate din nou** (se schimbă fila Date generale):
+- `s25-s27-pagina-ofertei.cjs` 26 din 26 · `s29-bug20-21.cjs` 18 din 18 · `s29-m12.cjs` 49 din 49 · `s26a-comenzi-livrare.cjs` 11 din 11 · `s26b-ajustare-montator.cjs` 24 din 24 · `s27-tabel-comenzi.cjs` 11 din 11 · `s27b-comanda-manuala.cjs` 15 din 15 · `s28-comenzi-clienti.cjs` 28 din 28 · `s29b-m14-finisaje.cjs` 12 din 12 · `s30-toate-paginile.cjs` 59 din 59 · `s30-corectii.cjs` 46 din 46 — toate neschimbate.
+- `s29b-editor.cjs`: la prima rulare **s-a oprit cu o eroare** la sistemul pluvial din fila Produse (lista de piese nu apăruse încă atunci când scriptul a vrut să scrie în ea) — o zonă pe care M13 nu o atinge. Rulat din nou, singur: **45 din 45**. E o întârziere a scriptului, nu o regresie; scriptul nu a fost modificat.
+
+**De știut:**
+- **V13 e construită, nu hotărâtă**: așezarea pe trei casete o decide Ionuț pe capturile `d-01` (desktop) și `d-09` (telefon). Dacă rămâne varianta veche, mutarea câmpurilor înapoi în Antet e mică.
+- **„Ia locația de aici” lucrează doar pe adresă securizată**: pe adresa din rețeaua biroului (`http://…`) butonul e stins, cu explicația dedesubt; va lucra de când softul e pe `roofdata.ro`. Pe `localhost` lucrează (browserul îl socotește securizat) — acolo a fost verificat, cu poziția simulată.
+- **Linkul făcut din coordonate** e de Google Maps (`https://www.google.com/maps?q=…`); pe telefon deschide aplicația de hărți. Coordonatele se țin cu 5 zecimale (cam un metru).
+- **Dintr-un link lipit nu se scot coordonate**, nici când se văd în el: rămâne link.
+- **Avertizarea „în afara României”** nu oprește salvarea; când perechea inversată ar pica în țară, avertizarea spune și „poate latitudinea și longitudinea sunt inversate”.
+- **După „Comandat”**, dacă locația e corectată din comandă, pagina ofertei arată linkul de acolo, cu „de pe comandă” și cine a corectat-o; coordonatele și sursa inițială rămân în datele ofertei, dar nu se mai afișează.
+- **Completarea la o ofertă comandată a cărei comandă nu mai are locație** pornește fără locație.
+- **„Leagă ca completare la…”** (o ofertă existentă legată ulterior) nu preia locația, cum nu preia nici adresa lucrării.
+- **Migrarea 26 a fost aplicată pe baza de lucru înaintea codului**, cum s-a cerut; serverul de lucru a preluat singur codul nou.
+- **Documentele lui Claude chat** intrate în commit (țin de S31 și de mai târziu; nimic construit din ele): `PLAN.md` (v0.51), `CERERI-BUG-S25.md` (v2.17, BUG-33), `MODIFICARI-S31.md` (v1.3), `INTREBARI-BILKA.md`.
+
+**Următorul pas propus:** hotărârea lui Ionuț pe capturile V13 (cele trei casete); apoi S31 (`docs/MODIFICARI-S31.md`).

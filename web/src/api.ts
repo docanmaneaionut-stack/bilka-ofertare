@@ -679,6 +679,11 @@ export type OfertaDetaliu = {
   rezultatSalvatLa?: string | null;
   areIstoric?: boolean;
   sumeModificate?: string[];
+  // S30 (M13): locatia lucrarii - a ofertei pana la „Comandat”, apoi cea de pe comanda ("locatieDinComanda");
+  // pragul de precizie al pozitiei luate cu „Ia locația de aici” vine de la server (un singur loc)
+  locatie?: { url: string; lat: string | null; lng: string | null; sursa: "LINK" | "COORDONATE" | "GPS" | "COMANDA" | null; precizieM: number | null; de: string | null; la: string | null } | null;
+  locatieDinComanda?: boolean;
+  pragLocatieM?: number;
   numaratori?: { notite: number; atasamente: number; istoric: number; documente: number };
   poateModificaSume?: boolean;
   poateModifica: boolean;
@@ -889,6 +894,9 @@ export const apiOferte = {
   creeaza: (client: ClientDate, antet?: AntetOferta, clientExistentId?: string | null) => cerere<{ oferta: OfertaDetaliu }>(BAZA_OFE, { method: "POST", body: JSON.stringify({ client, antet, ...(clientExistentId ? { clientExistentId } : {}) }) }),
   detaliu: (id: string) => cerere<{ oferta: OfertaDetaliu }>(`${BAZA_OFE}/${id}`),
   antet: (id: string, antet: AntetOferta) => cerere<{ oferta: OfertaDetaliu }>(`${BAZA_OFE}/${id}/antet`, { method: "PUT", body: JSON.stringify(antet) }),
+  // S30 (M13): locatia lucrarii - text (link de harta sau coordonate), pozitia aparatului sau stergerea; "avertizare" = in afara Romaniei
+  locatie: (id: string, corp: { text?: string; gps?: { lat: number; lng: number; precizieM: number }; sterge?: true; mentiuni?: string | null }) =>
+    cerere<{ oferta: OfertaDetaliu; avertizare: string | null }>(`${BAZA_OFE}/${id}/locatie`, { method: "PUT", body: JSON.stringify(corp) }),
   // "legare" = raspunsul la propunerea de legare (S26a, M6): acelasi client / client nou cu telefonul dublat
   client: (id: string, client: ClientDate & { mentiuni?: string | null; legare?: "leaga" | "pastreaza"; clientExistentId?: string | null }) => cerere<{ oferta: OfertaDetaliu }>(`${BAZA_OFE}/${id}/client`, { method: "PUT", body: JSON.stringify(client) }),
   contor: (serie: string) => cerere<{ serie: string; ultimulNumar: number }>(`${BAZA_OFE}/contor/${serie}`),

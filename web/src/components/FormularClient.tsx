@@ -25,7 +25,9 @@ function cifreTelefon(t: string): string {
 // `eroare`: eroarea cererii de salvare (BUG-4) - motivele apar sub campurile lor;
 // `prefix`: calea campurilor clientului in corpul cererii ("client." la "Oferta noua")
 // `clientLegatId` (S29): clientul de care oferta e deja legata - nu se propune in sugestiile pe nume
-export function FormularClient({ client, onSchimba, onAlegeExistent, eroare, prefix = "client.", clientLegatId }: { client: ClientDate; onSchimba: (c: ClientDate) => void; onAlegeExistent: (c: Client) => void; eroare?: unknown; prefix?: string; clientLegatId?: string }) {
+// `etichetaAdresa` (S30, V13): pe pagina ofertei campul e „Adresa clientului” (adresa lucrarii are caseta ei);
+// la „Ofertă nouă” ramane „Adresa lucrării” - acolo adresa scrisa e si a clientului, si a lucrarii
+export function FormularClient({ client, onSchimba, onAlegeExistent, eroare, prefix = "client.", clientLegatId, etichetaAdresa = "Adresa lucrării" }: { etichetaAdresa?: string; client: ClientDate; onSchimba: (c: ClientDate) => void; onAlegeExistent: (c: Client) => void; eroare?: unknown; prefix?: string; clientLegatId?: string }) {
   const [sugestii, setSugestii] = useState<Client[]>([]);
   // sugestiile pe nume; dupa o alegere nu mai apar pana cand numele se schimba
   const [sugestiiNume, setSugestiiNume] = useState<Client[]>([]);
@@ -114,7 +116,7 @@ export function FormularClient({ client, onSchimba, onAlegeExistent, eroare, pre
             </ul>
           )}
         </Camp>
-        <Camp eticheta="Adresa lucrării" obligatoriu eroare={la("adresa")}>
+        <Camp eticheta={etichetaAdresa} obligatoriu eroare={la("adresa")}>
           <input type="text" value={client.adresa} onChange={(e) => set("adresa", e.target.value)} required />
         </Camp>
         <Camp eticheta="Localitate" eroare={la("localitate")}>

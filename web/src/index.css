@@ -2070,3 +2070,64 @@ td.mesaj-rand {
   margin: 2px 0 4px;
   padding-left: 18px;
 }
+
+/* ---------------------------------------------------------------- S30 (M13) */
+/* caseta „Lucrarea”: campul „Locația lucrării”, sub localitate si adresa */
+.locatie-lucrare {
+  margin-top: var(--spatiu-categorie);
+  padding-top: var(--spatiu-categorie);
+  border-top: 1px solid var(--bordura, #e5e7eb);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.locatie-titlu {
+  font-weight: 600;
+}
+
+.locatie-salvata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.locatie-text {
+  overflow-wrap: anywhere;
+}
+
+.locatie-actiuni {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.locatie-formular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 10px;
+}
+
+.locatie-formular .camp {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.locatie-formular .actiuni {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.locatie-pozitie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.locatie-lucrare p {
+  margin: 0;
+}

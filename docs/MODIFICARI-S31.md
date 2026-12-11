@@ -1,6 +1,6 @@
 # MODIFICĂRI S31 — întrebările la culori și finisaje, metoda de plată, felul încasării
 
-Versiunea 1.2 · 26 noiembrie 2026 (**M19** aprobat de Ionuț: „da, este ok”) · v1.1 · 26 noiembrie 2026 (se adaugă **BUG-32** — PDF-urile vechi marcate, aprobat de Ionuț — și **M19**, propus: după transmitere, softul îndreaptă spre o variantă) · v1.0 · 26 noiembrie 2026 (**BUG-30** aprobat de Ionuț — „să rămână toate pe alege”; lotul S31 e hotărât în întregime) · v0.3 · 26 noiembrie 2026 (răspunsurile lui Ionuț din 26.11, 14:32: se adaugă **M18** — întrebarea la culori diferite — și **BUG-31**, aprobat; **M16** — metoda se alege pe fiecare sumă, lista e cea propusă, apare pe fișa șoferului; **M15** pleacă de aici: în locul ștergerii ofertelor „În lucru” se face **ciorna**, în S32 — `MODIFICARI-S32.md`) · v0.2 · 26 noiembrie 2026 (la M15 se adăugase varianta „Ciornă”, în analiză) · v0.1 · 26 noiembrie 2026 · Scris de Claude (chat) din cererile lui Ionuț (26.11.2026). Format ca la celelalte `MODIFICARI-Sxx.md`: *Acum · Corect ar fi · Exemplu · Cum se verifică · Nu se atinge*. Precizările marcate *[propunere]* sunt ale lui Claude chat: Ionuț le vede pe capturi și le poate refuza. Lotul S31 = **BUG-31 + M18 + BUG-30 + BUG-32 + M19 + M16 + M17**, după S30. Lotul e mare: la plan, Code spune dacă îl face în două opriri — întâi oferta (BUG-30, BUG-31, BUG-32, M18, M19), apoi plățile (M16, M17). Motorul nu se atinge.
+Versiunea 1.3 · 8 decembrie 2026 (se adaugă **BUG-33** — învelitoarea zincată rămasă fără culoare, șuruburile plecate pe al doilea formular — și **M20** — la învelitoarea zincată, holțșuruburile sunt cele zincate —, cerute de Ionuț pe IDM-0047; detaliile, de confirmat) · v1.2 · 26 noiembrie 2026 (**M19** aprobat de Ionuț: „da, este ok”) · v1.1 · 26 noiembrie 2026 (se adaugă **BUG-32** — PDF-urile vechi marcate, aprobat de Ionuț — și **M19**, propus: după transmitere, softul îndreaptă spre o variantă) · v1.0 · 26 noiembrie 2026 (**BUG-30** aprobat de Ionuț — „să rămână toate pe alege”; lotul S31 e hotărât în întregime) · v0.3 · 26 noiembrie 2026 (răspunsurile lui Ionuț din 26.11, 14:32: se adaugă **M18** — întrebarea la culori diferite — și **BUG-31**, aprobat; **M16** — metoda se alege pe fiecare sumă, lista e cea propusă, apare pe fișa șoferului; **M15** pleacă de aici: în locul ștergerii ofertelor „În lucru” se face **ciorna**, în S32 — `MODIFICARI-S32.md`) · v0.2 · 26 noiembrie 2026 (la M15 se adăugase varianta „Ciornă”, în analiză) · v0.1 · 26 noiembrie 2026 · Scris de Claude (chat) din cererile lui Ionuț (26.11.2026). Format ca la celelalte `MODIFICARI-Sxx.md`: *Acum · Corect ar fi · Exemplu · Cum se verifică · Nu se atinge*. Precizările marcate *[propunere]* sunt ale lui Claude chat: Ionuț le vede pe capturi și le poate refuza. Lotul S31 = **BUG-31 + M18 + BUG-33 + M20 + BUG-30 + BUG-32 + M19 + M16 + M17**, după S30. Lotul e mare: la plan, Code spune în câte opriri îl face — de pildă întâi cheile și culorile (BUG-31, M18, BUG-33, M20, BUG-30), apoi documentele (BUG-32, M19), apoi plățile (M16, M17). Motorul nu se atinge.
 
 ---
 
@@ -46,6 +46,12 @@ Textul complet e în `CERERI-BUG-S25.md`, rândul BUG-32. Pe scurt: același mec
 
 ---
 
+## BUG-33 — Învelitoarea cu o singură culoare posibilă o primește singură; fără culoare nu se comandă — CERUT de Ionuț (8.12.2026, pe IDM-0047); soluția, de confirmat
+
+Textul complet e în `CERERI-BUG-S25.md`, rândul BUG-33. Pe scurt: pe IDM-0047 (T18 zincat 0,50 mm + 5 cutii de holțșuruburi) șuruburile au plecat singure pe al doilea formular Bilka. Cauza, găsită pe documente: la zincat lista de culori are o singură valoare („ZINC”), softul nu o pune singur și nici nu o cere; învelitoarea a rămas fără culoare, rubricile legate de ea nu s-au deschis, iar fixarea a ajuns într-o secțiune de sine stătătoare — care pleacă pe formular separat chiar și cu cheia învelitorii. Corect: (a) culoarea unică se completează singură, oriunde se alege o culoare; (b) o învelitoare fără culoare e marcată și oprește „Comandat” și formularul Bilka; (c) *[propunere]* secțiunea de sine stătătoare cu cheia învelitorii principale nu se deschide, iar una salvată așa e semnalată, cu „Mută la învelitoare”; (d) *[propunere]* pe documente, „RAL” doar în fața numerelor RAL, iar ZINC și MAGNELIS nu se mai repetă lângă finisaj. Se face împreună cu BUG-31 și M18 (aceeași zonă a editorului: cheia învelitorii și rubricile ei) și cu M20.
+
+---
+
 ## M19 — După transmitere, softul te îndreaptă spre o variantă — APROBAT (Ionuț, 26.11.2026: „da, este ok”; pornit din observația lui: „ar fi indicat să se folosească o variantă a ofertei, nu să se modifice oferta inițială, că altfel nu mai știm istoricul”)
 
 **Acum.** O ofertă transmisă se poate modifica direct. Nu se pierde nimic — istoricul notează fiecare schimbare de la „Transmisă” încolo, iar PDF-ul trimis rămâne în lista de documente —, dar oferta „așa cum a fost trimisă” nu mai există ca întreg. „Creează variantă” (FISA-OFERTARE 11.7) face exact ce trebuie — o versiune nouă sub același număr, cu cea veche neatinsă —, însă nimic nu îndeamnă spre ea.
@@ -55,6 +61,28 @@ Textul complet e în `CERERI-BUG-S25.md`, rândul BUG-32. Pe scurt: același mec
 **Cum se verifică.** Test de ecran: ofertă „Transmisă”, prima modificare de cantitate → întrebarea; „Creează variantă” → versiune nouă, cea veche neschimbată; „Modific aici” → modificarea se face, fără a doua întrebare în aceeași deschidere; ofertă „În lucru”, netransmisă → nicio întrebare.
 
 **Nu se atinge.** Regulile statusurilor; variantele (11.7); istoricul.
+
+---
+
+## M20 — La învelitoarea zincată, holțșuruburile sunt cele zincate — CERUT de Ionuț (8.12.2026); detaliile, de confirmat
+
+Cererea, în cuvintele lui (pe IDM-0047, T18 zincat + șuruburi): „Șuruburile au același preț, deci practic și ele intră la regula învelitorii principale.”
+
+**Acum.** La „Fixare și etanșare”, lista arată la orice învelitoare holțșuruburile **în culoare** (FISA-OFERTARE cap. 7, hotărât la 30.10.2026: cele zincate stau sub „+ Adaugă…”). La o învelitoare zincată, oferta scrie „Holțșuruburi în culoare, metal – 4,8 × 19 mm” sub o bandă zincată. Cine le caută și le adaugă de mână pe cele zincate le pierde la formular: tabela de corespondență nu are rânduri pentru codurile `SUZLE…` / `SUZME…`, deci ies la „Nu au loc în formularul Bilka”. În formularul Bilka nu există rânduri separate pentru zincate: sunt aceleași șase rânduri „HOLTS. PT LEMN / METAL …”, iar zincat sau colorat îl dă culoarea formularului (în șablon, clasa acestor rânduri e „nume + culoare”).
+
+**Corect ar fi.**
+- Holțșuruburile **urmează învelitoarea**: într-o secțiune cu finisajul **zincat** (învelitoare principală, secundară sau secțiune de sine stătătoare), rândurile de holțșuruburi ale listei sunt cele **zincate** — aceleași dimensiuni, aceeași ordine (lemn 35 · 20 · 55 · 70, apoi metal 19 · 35). La celelalte finisaje rămân cele în culoare, ca azi. Prețul e același: cele șase perechi au prețuri identice în catalog.
+- Pe documente apare numele din catalog: „Holțșuruburi zincate, metal – 4,8 × 19 mm”.
+- La formular, cele zincate merg pe **aceleași rânduri** ca cele în culoare — tabela de corespondență primește cele șase coduri `SUZ…` (rândurile le adaugă Code, e fișierul lui) —, dar **numai pe un formular zincat**; pe un formular colorat rămân fără loc, cu avertizarea de azi (`FORMULAR-BILKA-HARTA.md` §6).
+- Regula stă în **date**, nu în cod. *[Propunere]* O coloană `finisaj` în `liste-implicite-oferta.csv`: rândul cu finisajul completat ia locul rândului cu același număr de ordine atunci când secțiunea are finisajul acela (șase rânduri noi, „Holțșuruburi zincate, …”, cu `zincat`). La plan, Code spune dacă merge așa sau altfel; fișierul îl scrie Claude chat.
+- La schimbarea finisajului învelitorii din sau în zincat (BUG-31), holțșuruburile completate trec pe perechea lor, cu aceeași cantitate — în aceeași întrebare.
+- **Magnelis** rămâne ca azi (holțșuruburi în culoare în listă) până hotărăște Ionuț.
+
+**Exemplu.** T18 zincat 0,50 mm (culoarea ZINC pusă de soft — BUG-33). „Fixare și etanșare — pentru T18 · ZINC · zincat · 0,50”: lista începe cu „Holțșuruburi zincate, lemn 4,8 × 35”; se scrie 5 la metal 4,8 × 19 → oferta: „Holțșuruburi zincate, metal – 4,8 × 19 mm · 5 cutii”; un singur formular: T 18 A · ZINCAT · ZINC, cu 5 pe rândul „HOLTS. PT METAL 250 BUC 4.8*19”.
+
+**Cum se verifică.** Teste: lista pe o cheie zincată → cele șase zincate, în ordine; pe mat sau lucios → cele în culoare, ca azi; formular zincat cu holțșuruburi zincate → cantitatea pe rândul lor, fără avertizare; holțșuruburi zincate pe formular colorat → „Nu au loc”; schimbarea finisajului învelitorii în zincat → perechea, cu aceeași cantitate; ofertele-model E01–E13 la zero. În browser pe instanța de test: IDM-0047 refăcută → o ofertă, un formular.
+
+**Nu se atinge.** Motorul; prețurile; ofertele salvate (rămân cu produsele lor); lista la celelalte finisaje; „+ Adaugă…” (arată în continuare tot catalogul rubricii).
 
 ---
 
