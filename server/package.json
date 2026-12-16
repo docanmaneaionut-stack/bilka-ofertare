@@ -17,6 +17,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "seed": "tsx prisma/seed.ts",
     "optiuni-liste": "tsx scripts/incarca-optiuni-liste.ts",
+    "liste-implicite": "tsx scripts/incarca-liste-implicite.ts",
+    "corespondenta-formular": "tsx scripts/incarca-corespondenta-formular.ts",
     "restore": "tsx scripts/restore.ts",
     "verifica:catalog": "tsx scripts/verifica-catalog.ts",
     "verifica:formular": "tsx scripts/verifica-formular/index.ts",

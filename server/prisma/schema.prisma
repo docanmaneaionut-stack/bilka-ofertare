@@ -500,6 +500,10 @@ model ListaImplicitaOferta {
   categorieInvelitoare String
   ordine               Int
   produs               String
+  // S31 (MODIFICAREA M20, migrarea 27): randul cu finisajul completat ia locul randului cu acelasi numar de
+  // ordine (aceeasi rubrica si categorie) cand sectiunea are finisajul acela - holtsuruburile zincate la
+  // invelitoarea zincata; NULL = la orice finisaj
+  finisaj              String?
   activ                Boolean  @default(true)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
@@ -541,6 +545,9 @@ model CorespondentaFormularBilka {
   observatie   String?
   // S17d: avertizare pe produs la trimiterea formularului (ex. cod compus gresit de macro-ul Bilka)
   atentie      String?
+  // S31 (MODIFICAREA M20, migrarea 27): produsul are loc pe formular DOAR cand formularul are finisajul acesta
+  // (holtsuruburile zincate - doar pe un formular zincat); NULL = pe orice formular
+  doarFinisaj  String?
   activ        Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

@@ -2131,3 +2131,14 @@ td.mesaj-rand {
 .locatie-lucrare p {
   margin: 0;
 }
+
+/* ---------------------------------------------------------------- S31 (BUG-33) */
+/* invelitoarea fara culoare: campul Culoare marcat (se poate oferta, nu se poate comanda) */
+.fara-culoare select {
+  border-color: var(--rosu);
+  box-shadow: 0 0 0 1px var(--rosu);
+}
+
+.mesaj-fara-culoare {
+  margin: 2px 0 0;
+}

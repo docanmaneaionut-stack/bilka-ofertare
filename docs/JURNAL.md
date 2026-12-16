@@ -834,3 +834,36 @@ Fiecare intrare: data, obiectivul sesiunii, rezultatul, următorul pas propus.
 - **Documentele lui Claude chat** intrate în commit (țin de S31 și de mai târziu; nimic construit din ele): `PLAN.md` (v0.51), `CERERI-BUG-S25.md` (v2.17, BUG-33), `MODIFICARI-S31.md` (v1.3), `INTREBARI-BILKA.md`.
 
 **Următorul pas propus:** hotărârea lui Ionuț pe capturile V13 (cele trei casete); apoi S31 (`docs/MODIFICARI-S31.md`).
+
+## 2026-12-16 — S31, prima oprire: holțșuruburile zincate (M20), culoarea unică și „fără culoare nu se comandă” (BUG-33), lungimile pe „alege…” (BUG-30)
+
+**Obiectiv:** prima din cele patru opriri ale S31 (`docs/MODIFICARI-S31.md` v1.5, „Decizii la planul S31”): **BUG-33**, **M20**, **BUG-30**. Următoarea (BUG-31, M18) pornește când spune Ionuț.
+
+**Rezultat:**
+- **M20** — într-o secțiune cu finisajul zincat, lista de fixare are **holțșuruburile zincate** (aceleași dimensiuni, aceeași ordine); la celelalte finisaje rămân cele în culoare. Regula stă în date: coloana `finisaj` din lista implicită (șase rânduri noi, pe ordinea 2–7). Pe formularul Bilka cele zincate merg pe aceleași rânduri ca cele în culoare, **numai pe un formular zincat**; pe unul colorat rămân „Nu au loc”. Holțșuruburile în culoare ajunse pe un formular zincat rămân pe rândul lor, cu mențiunea că se comandă pe finisajul formularului.
+- **BUG-33 (a)** — unde finisajul și grosimea au o singură culoare (zincat → ZINC, Magnelis, RAL 8003, Wood 0,50), softul o pune singur, în toate cele cinci locuri cu culoare. La o ofertă salvată nimic nu se completează de la sine.
+- **BUG-33 (b)** — învelitoarea fără culoare e marcată pe ecran și oprește **doar** „Comandat” și formularul Bilka, cu mesajul care o numește. Celelalte statusuri și PDF-urile merg.
+- **BUG-33 (c), propunere** — secțiunea de sine stătătoare cu chiar cheia învelitorii principale nu se mai deschide; una salvată așa e semnalată și se mută la învelitoare cu un clic.
+- **BUG-33 (d), propunere** — pe documente, „RAL” apare doar în fața numerelor, iar ZINC / MAGNELIS nu se mai repetă lângă finisaj.
+- **BUG-30** — poziția nouă la lungimi pornește cu treapta, finisajul și grosimea pe „alege…”; cu rânduri completate și fără ele e „incomplet”.
+- **Scriptul `s29b-editor`** așteaptă acum căsuța în care scrie (până la 30 de secunde), cu eroare limpede dacă nu apare.
+
+**Verificare:** server `npm test` **49 de fișiere, 481 de teste** (7 noi, în `tests/ofe-s31a.test.ts`; înainte: 48 / 474, rulare curată la începutul opririi); **13 oferte-model la zero, 14 teste** în suita de etaloane; web `npm test` **91 de teste** (8 noi; înainte 83), `tsc` și build curate; `git diff v0.4-comenzi -- server/src/modules/mot` gol, fișierele etalon neatinse. Testele de server au fost scrise înaintea codului și rulate întâi roșii (7 din 7); cele de ecran au fost scrise înaintea componentelor, dar nu rulate separat roșii. **În browser, pe instanța de test**, desktop și 390 px: scenariul opririi 33 din 33 (`s31a-chei-culori.cjs` — IDM-0047 refăcută din ecran: T18 zincat 0,50 cu ZINC pus singur, lista de fixare cu holțșuruburile zincate, 5 cutii, o ofertă și un singur formular fără avertizări; învelitoarea fără culoare marcată, cu „Transmisă” și PDF-ul posibile și cu formularul și „Comandat” refuzate; oferta salvată fără culoare, necompletată de la sine; secțiunea de sine stătătoare cu cheia învelitorii, refuzată la deschidere și mutată la învelitoare când e deja salvată; poziția nouă la lungimi pe „alege…”, poziția incompletă, apoi ZINC pus singur; coloanele noi în Zona tehnică → Referințe). Textele PDF-ului zincat au fost citite înapoi: „T18 · zincat · 0,50 mm”, „Fixare și etanșare · zincat 0,50 mm”. Capturile sunt în `docs/verificari/S31-capturi/` (15 imagini, `e-01` … `e-16`, și PDF-ul `e-03`).
+
+**Scripturile de browser dinainte, rulate din nou:**
+- `s25-s27-pagina-ofertei.cjs` 26 din 26 · `s29-bug20-21.cjs` 18 din 18 · `s29-m12.cjs` 49 din 49 · `s26a-comenzi-livrare.cjs` 11 din 11 · `s26b-ajustare-montator.cjs` 24 din 24 · `s27-tabel-comenzi.cjs` 11 din 11 · `s27b-comanda-manuala.cjs` 15 din 15 · `s28-comenzi-clienti.cjs` 28 din 28 · `s29b-m14-finisaje.cjs` 12 din 12 · `s30-toate-paginile.cjs` 59 din 59 · `s30-m13-locatie.cjs` 30 din 30 — neschimbate.
+- `s29b-editor.cjs` 45 din 45, cu așteptarea nouă (căsuța în care scrie, până la 30 de secunde) și cu pașii adaptați la BUG-30: la o poziție nouă alege și finisajul și grosimea.
+- `s30-corectii.cjs`: la prima rulare **a picat** (5 verificări și o oprire) — adăuga o poziție la lungimi fără să aleagă finisajul și grosimea, pe care până la S31 le alegea softul. Cu cei doi pași adăugați (verificările neschimbate): **46 din 46**.
+
+**De știut:**
+- **Lista implicită de pe baza de lucru NU e încă la zi.** Cele șase rânduri „Holțșuruburi zincate, …” există acolo din octombrie, dar **dezactivate**, cu alt număr de ordine și fără finisaj; comanda care „adaugă doar ce lipsește” nu le atinge, iar Code nu a modificat rânduri existente fără acord. Până sunt aduse la zi, pe baza de lucru lista de fixare arată tot holțșuruburile în culoare și la zincat. Două căi: Zona tehnică → Import, cu fișierul `liste-implicite-oferta.csv` (propunerea le arată „reapărute” și „modificate”), sau Zona tehnică → Referințe → Liste implicite, de mână (ordinea 2–7, „Doar la finisajul” = zincat, activ).
+- **Tabela de corespondență e încărcată pe baza de lucru**: cele șase coduri `SUZ…`, doar pe formular zincat (`npm run corespondenta-formular`, 6 rânduri adăugate).
+- **Migrarea 27** a fost aplicată pe baza de lucru înaintea codului.
+- **BUG-33 (c) și (d) sunt propuneri**: se hotărăsc pe capturile `e-07` … `e-09` și pe PDF-ul `e-03`.
+- **Formularul Bilka al unei oferte deja comandate** se regenerează și dacă învelitoarea n-are culoare (cazul IDM-0047): oprirea e doar pentru ofertele necomandate.
+- **Poziția nouă la lungimi, cât nu are treapta, finisajul și grosimea alese, nu se salvează**: dacă pleci din pagină cu ea goală, dispare; cu rânduri completate, pagina avertizează („rând incomplet”).
+- **Mesajul vechi „Din lista implicită nu s-au găsit în catalog pentru această cheie: Capac coamă”** apare la cheia zincată și înainte de S31 — nu ține de acest lot.
+- **Holțșuruburile în culoare pe un formular zincat** rămân pe rândul lor; mențiunea de la generare e „…pe rândul „HOLTS. …” se comandă pe finisajul formularului (zincat)”.
+- **Documentele lui Claude chat** intrate în commit: `MODIFICARI-S31.md` (v1.5), `PLAN.md` (v0.53, cu hotărârea V13 notată în statusul S30), `OBSERVATII-ECRAN.md` (v1.8), `CERERI-BUG-S25.md`, `FISA-OFERTARE.md` (v1.13), `docs/import/Bilka/README.md`.
+
+**Următorul pas propus:** hotărârea lui Ionuț pe capturi pentru BUG-33 (c) și (d); apoi oprirea 2 (BUG-31, M18), care începe cu lista ofertelor de pe baza de lucru cu accesorii pe altă cheie decât învelitoarea.

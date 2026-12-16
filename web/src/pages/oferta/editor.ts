@@ -55,7 +55,14 @@ export type LinieUI = {
   dinLista: boolean;
   // S29b: id-ul liniei salvate (din oferta deschisa) - dupa el se citesc metrii pozitiei din rezultatul motorului
   idSalvat?: string;
+  // S31 (BUG-30): pozitia noua la lungimi nu are produs pana cand omul alege treapta, finisajul si grosimea;
+  // pana atunci alegerile facute stau aici (produsul e PRODUS_NEALES, iar linia nu pleaca spre server)
+  alegere?: { treapta: string; finisaj: string; grosime: string };
 };
+
+// S31 (BUG-30): linia fara produs ales inca (pozitia noua la lungimi)
+export const PRODUS_NEALES: ProdusEditor = { id: "", cod: "", denumire: "", um: "ML", categorie: null, compartiment: "", grup: "", familie: null, varianta: null, optiune: null, finisaj: null, grosime: null, sistem: null, treapta: null, desfasurata: null, latimeTotalaM: null, latimeTotalaMm: null, modulCm: null, culoriDisponibile: null, tablaPlana: null };
+export const faraProdus = (l: { produs: { id: string } }): boolean => !l.produs.id;
 
 export type SipcaUI = {
   linie: string;
@@ -151,6 +158,15 @@ export function ral(culoare: string): string {
   return /^\d{4}$/.test(culoare.trim()) ? `RAL ${culoare.trim()}` : culoare.trim();
 }
 
+// S31 (BUG-33 a): culoarea dupa o alegere facuta de om (finisaj, grosime, produs). Cea de dinainte ramane daca
+// mai exista in lista noua; altfel, cand lista are O SINGURA culoare (zincat -> ZINC, Magnelis, RAL 8003, Wood
+// 0,50), softul o pune singur; cu doua sau mai multe ramane „alege…”. Regula lucreaza doar la o alegere - la
+// deschiderea unei oferte salvate nimic nu se completeaza de la sine.
+export function culoareDupaSchimbare(culoriNoi: string[], ralVechi: string): string {
+  if (ralVechi && culoriNoi.some((c) => ral(c) === ralVechi)) return ralVechi;
+  return culoriNoi.length === 1 ? ral(culoriNoi[0]) : "";
+}
+
 // categoria invelitorii pentru listele implicite (coloana categorie_invelitoare)
 export function categorieInvelitoare(p: ProdusEditor | null, categoriiListe: string[]): string | null {
   if (!p) return null;
@@ -171,6 +187,24 @@ export function cheieInvelitoare(i: InvelitoareUI): { finisaj: string; grosime: 
 
 export function textCheie(c: { finisaj: string; grosime?: string | null; ral: string }): string {
   return [c.ral, c.finisaj, c.grosime?.replace(/\s*mm$/, "")].filter(Boolean).join(" · ");
+}
+
+// S31 (BUG-33 c): „Mută la învelitoare” - liniile unei sectiuni de sine statatoare care are chiar cheia
+// invelitorii principale devin ale invelitorii (altfel pleaca pe un formular Bilka separat). Acelasi produs
+// aflat deja in sectiunea invelitorii isi aduna cantitatile; restul ofertei ramane neatins.
+export function mutaLaInvelitoare(s: StareEditor, rubrica: string, cheie: { finisaj: string; grosime?: string | null; ral: string }): StareEditor {
+  const principala = s.invelitori[0];
+  if (!principala) return s;
+  const deMutat = (l: LinieUI) => l.rubrica === rubrica && !l.invelitoare && l.culoare !== null && textCheie(l.culoare) === textCheie(cheie);
+  const numar = (t: string) => Number(t.replace(",", ".")) || 0;
+  const linii: LinieUI[] = [];
+  for (const l of s.linii.filter((x) => !deMutat(x))) linii.push(l);
+  for (const l of s.linii.filter(deMutat)) {
+    const k = linii.findIndex((x) => x.rubrica === rubrica && x.invelitoare === principala.cheie && x.produs.id === l.produs.id && !x.pozitii?.length && !l.pozitii?.length);
+    if (k >= 0) linii[k] = { ...linii[k], cantitate: String(numar(linii[k].cantitate) + numar(l.cantitate)).replace(".", ",") };
+    else linii.push({ ...l, invelitoare: principala.cheie, culoare: null, sectiune: sectiuneaLiniei(rubrica, principala.cheie, null) });
+  }
+  return { ...s, linii };
 }
 
 // ------------------------------------------------------- stare <-> server

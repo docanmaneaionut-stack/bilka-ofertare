@@ -229,7 +229,8 @@ function referintaDinRand(
       const produs = obligatoriu("produs");
       const ordine = intregObligatoriu("ordine");
       if (!rubrica || !categorieInvelitoare || !produs || ordine === null || Number.isNaN(ordine)) return null;
-      return { tip, fisier, rand, cheie: `${rubrica}|${categorieInvelitoare}|${produs}`, valori: { rubrica, categorieInvelitoare, produs, ordine } };
+      // S31 (M20): coloana optionala "finisaj" - fisierul fara ea se importa ca pana acum (la orice finisaj)
+      return { tip, fisier, rand, cheie: `${rubrica}|${categorieInvelitoare}|${produs}`, valori: { rubrica, categorieInvelitoare, produs, ordine, finisaj: text(r.finisaj) } };
     }
     case "trepte-desfasurata": {
       const treapta = obligatoriu("treapta");

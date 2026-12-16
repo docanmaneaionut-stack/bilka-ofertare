@@ -6,7 +6,7 @@ import { CasutaCantitate } from "../../components/CasutaCantitate";
 import { Camp, Mesaj, textEroare } from "../../components/ui";
 import { ordoneazaFinisaje } from "../../lib/finisaje";
 import type { Catalog } from "./Produse";
-import { cheieNoua, culoriPentru, ral, RUBRICI, sectiuneaLiniei, sipciTrimise, type LinieUI, type SipcaUI, type StareEditor } from "./editor";
+import { cheieNoua, culoriPentru, ral, RUBRICI, sectiuneaLiniei, sipciTrimise, type LinieUI, type SipcaUI, type StareEditor, culoareDupaSchimbare } from "./editor";
 import { locCuloare, MESAJ_RAND, MESAJ_TRONSON, stareaRandului, stareaTronsonului } from "./probleme";
 import { useRandInLucru } from "./randInLucru";
 
@@ -125,7 +125,8 @@ function RubricaSipca({ idx, litera, s, produse, catalog, stare, set, poate, cal
     if (!p) return;
     set((st) => {
       const existenta = st.linii.find((l) => l.cheie === s.linie);
-      const culoare = existenta?.culoare && culoriPentru(catalog.ref, p, p.finisaj ?? "", p.grosime ?? "").some((c) => ral(c) === existenta.culoare!.ral) ? { ...existenta.culoare, finisaj: p.finisaj ?? "", grosime: p.grosime ?? null } : { ral: "", finisaj: p.finisaj ?? "", grosime: p.grosime ?? null };
+      // S31 (BUG-33 a): culoarea de dinainte ramane daca mai exista; altfel culoarea unica se pune singura
+      const culoare = { ral: culoareDupaSchimbare(culoriPentru(catalog.ref, p, p.finisaj ?? "", p.grosime ?? ""), existenta?.culoare?.ral ?? ""), finisaj: p.finisaj ?? "", grosime: p.grosime ?? null };
       const sectiune = sectiuneaLiniei(RUBRICI.sipca, null, culoare);
       const pozitii = existenta?.pozitii ?? Array.from({ length: POZITII_PRESETATE }, () => ({ lungimeM: "", bucati: "" }));
       const linieNoua: LinieUI = existenta ? { ...existenta, produs: p, culoare, sectiune } : { cheie: s.linie, rubrica: RUBRICI.sipca, produs: p, cantitate: "1", invelitoare: null, culoare, pozitii, sectiune, dinLista: false };

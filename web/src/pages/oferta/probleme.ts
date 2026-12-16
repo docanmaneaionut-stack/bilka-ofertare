@@ -61,6 +61,8 @@ export const MESAJ_TRONSON: Record<StareTronson, string | null> = {
 
 const casuta = (grup: string, rand: number, camp: string) => `input[data-grup="${grup}"][data-rand="${rand}"][data-camp="${camp}"]`;
 export const locCuloare = (cheie: string) => `culoare-${cheie}`;
+// S31 (BUG-30): primul selector nealese al unei pozitii noi la lungimi
+export const locAlegere = (cheie: string) => `alegere-${cheie}`;
 const dupaLoc = (loc: string) => `[data-loc="${loc}"]`;
 
 const idRubrica = (rubrica: string): IdRubrica | null => RUBRICI_BARA.find((r) => r.rubrica === rubrica)?.id ?? null;
@@ -94,8 +96,19 @@ export function problemeEditor(s: StareEditor): Problema[] {
     if (i.mod !== "panotaj" && i.mpDirect.trim() && !numarBun(i.mpDirect)) p.push({ fel: "refuz", text: `${numeInvelitoare(s, i)}: suprafața „${i.mpDirect.trim()}” nu e scrisă până la capăt`, rubrica: "invelitori", selector: null });
   }
 
+  let pozitieLungimi = 0;
   for (const l of s.linii) {
-    if (!l.produs.id) continue;
+    if (l.rubrica === RUBRICI.lungimi) pozitieLungimi += 1;
+    if (!l.produs.id) {
+      // S31 (BUG-30): pozitia la lungimi cu randuri completate si fara treapta, finisaj sau grosime nu are produs,
+      // deci randurile ei nu sunt in oferta - „incomplet” (marcata; opreste statusul si documentele, ca la S29b)
+      if (l.rubrica === RUBRICI.lungimi && (l.pozitii ?? []).some((r) => stareaRandului(r) !== "gol")) {
+        const lipsa = [!l.alegere?.treapta && "treapta", !l.alegere?.finisaj && "finisajul", !l.alegere?.grosime && "grosimea"].filter((x): x is string => Boolean(x));
+        const ce = lipsa.length > 1 ? `${lipsa.slice(0, -1).join(", ")} și ${lipsa.at(-1)}` : (lipsa[0] ?? "altă treaptă, alt finisaj sau altă grosime (produsul nu există în catalog)");
+        p.push({ fel: "incomplet", text: `Accesorii la lungimi · accesoriul ${pozitieLungimi}: alege ${ce} — rândurile lui nu sunt în ofertă`, rubrica: idRubrica(l.rubrica), selector: dupaLoc(locAlegere(l.cheie)) });
+      }
+      continue;
+    }
     const rubrica = idRubrica(l.rubrica);
     const sipca = l.rubrica === RUBRICI.sipca ? (s.sipci.find((x) => x.linie === l.cheie) ?? null) : null;
     const cuPozitii = l.rubrica === RUBRICI.lungimi || (sipca !== null && sipca.varianta === "comanda");

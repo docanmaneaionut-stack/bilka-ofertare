@@ -91,7 +91,9 @@ describe("Import Bilka - cele 14 fisiere reale, pe un compartiment gol", () => {
     expect(d.referinte["variante-profil"]?.aparute).toHaveLength(13);
     expect(d.referinte["culori-finisaj-grosime"]?.aparute).toHaveLength(118);
     expect(d.referinte["garantii-finisaj-grosime"]?.aparute).toHaveLength(22);
-    expect(d.referinte["liste-implicite-oferta"]?.aparute).toHaveLength(81); // S17b BUG-3: CSV-ul din 30.10
+    // S17b BUG-3: CSV-ul din 30.10 avea 81 de randuri; S31 (M20): + cele sase randuri de holtsuruburi zincate (finisaj „zincat”)
+    expect(d.referinte["liste-implicite-oferta"]?.aparute).toHaveLength(87);
+    expect((d.referinte["liste-implicite-oferta"]?.aparute ?? []).filter((r: { valori: Record<string, unknown> }) => r.valori.finisaj === "zincat")).toHaveLength(6);
     expect(d.referinte["trepte-desfasurata"]?.aparute).toHaveLength(25);
 
     const pePerFisier = Object.fromEntries(raport.fisiere.map((f) => [f.nume, f.randuri]));

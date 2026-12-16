@@ -47,7 +47,8 @@ describe("ordinea finisajelor in listele editorului (S29b, M14)", () => {
     expect(finisaje(produse, "")).toEqual(["Wood", "RAL 8003", "mat", "lucios", "Grande Mat"]);
   });
 
-  it("accesoriile la lungimi: lista Finisaj e in ordinea de referinta, iar pozitia noua porneste pe primul din ea", async () => {
+  // S31 (BUG-30): pozitia noua nu mai porneste pe primul finisaj - treapta, finisajul si grosimea raman pe „alege…”
+  it("accesoriile la lungimi: lista Finisaj e in ordinea de referinta, iar pozitia noua porneste pe „alege…”", async () => {
     const u = userEvent.setup();
     render(<Proba>{(s, set) => <Lungimi catalog={catalog(ORDINE)} stare={s} set={set} poate structura={null} />}</Proba>);
     const adauga = await screen.findByRole("button", { name: "+ Adaugă accesoriu la lungimi" });
@@ -55,7 +56,7 @@ describe("ordinea finisajelor in listele editorului (S29b, M14)", () => {
     await u.click(adauga);
     const bloc = document.querySelector(".bloc-randuri") as HTMLElement;
     expect(optiuni(bloc, "Finisaj")).toEqual(["lucios", "mat", "Grande Mat", "Wood", "RAL 8003", "zincat", "Magnelis"]);
-    expect((within(bloc).getByText("Finisaj", { selector: "label.camp > span" }).parentElement!.querySelector("select") as HTMLSelectElement).value).toBe("lucios");
+    expect((within(bloc).getByText("Finisaj", { selector: "label.camp > span" }).parentElement!.querySelector("select") as HTMLSelectElement).value).toBe("");
   });
 
   it("sistemul pluvial: „colorat (lucios)” tine locul lui „lucios”, Magnelis si Aluzinc la urma", async () => {

@@ -1,5 +1,6 @@
 import { Prisma, type StatusOferta, type Utilizator } from "@prisma/client";
 import { z } from "zod";
+import { invelitoriFaraCuloare, mesajFaraCuloare } from "./faraCuloare.js";
 import { ZodError } from "zod";
 import { prisma } from "../../db/prisma.js";
 import type { CampInvalid } from "../../middleware/erori.js";
@@ -113,6 +114,12 @@ export async function schimbaStatus(ofertaId: string, date: z.infer<typeof schem
     }
     // 3.2: fiecare invelitoare integral in lungimi x bucati - formularul Bilka nu primeste mp
     if (!rezultat.comandabil.da) throw new EroareStatus("Nu se poate comanda: o învelitoare nu e integral în lungimi × bucăți", 409, rezultat.comandabil.motive);
+    // S31 (BUG-33 b): fara culoare nu se comanda (regula e aici, nu in motor)
+    const faraCuloare = invelitoriFaraCuloare(o.invelitori);
+    if (faraCuloare.length > 0) {
+      const mesaj = mesajFaraCuloare(faraCuloare, "oferta nu se poate comanda");
+      throw new EroareStatus(mesaj, 409, [mesaj]);
+    }
   }
 
   const avansNou = date.avansLei === undefined ? o.avansLei : date.avansLei === null ? null : nr(date.avansLei);

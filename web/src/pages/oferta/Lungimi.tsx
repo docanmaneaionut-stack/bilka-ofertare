@@ -6,8 +6,8 @@ import { ordoneazaFinisaje } from "../../lib/finisaje";
 import { ScoateBloc } from "../../components/ScoateBloc";
 import { Mesaj, textEroare } from "../../components/ui";
 import type { Catalog } from "./Produse";
-import { cantitateaLiniei, cheieNoua, culoriPentru, ral, RUBRICI, sectiuneaLiniei, type LinieUI, type StareEditor } from "./editor";
-import { locCuloare, MESAJ_RAND, stareaRandului } from "./probleme";
+import { cantitateaLiniei, cheieNoua, culoriPentru, RUBRICI, sectiuneaLiniei, type LinieUI, type StareEditor, culoareDupaSchimbare, faraProdus, PRODUS_NEALES, ral } from "./editor";
+import { locCuloare, MESAJ_RAND, stareaRandului, locAlegere } from "./probleme";
 import { useRandInLucru } from "./randInLucru";
 
 type Props = { catalog: Catalog; stare: StareEditor; set: (f: (s: StareEditor) => StareEditor) => void; poate: boolean; structura: StructuraOferta | null; iduri?: Map<string, string>; refuzata?: boolean };
@@ -43,26 +43,25 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
 
   // schimbarea treptei / finisajului / grosimii schimba produsul; culoarea ramane daca mai exista.
   // Fara treapta cunoscuta (produs scos din catalog, fara treapta in denumire) nu se schimba nimic de la sine.
+  // S31 (BUG-30): la pozitia noua nimic nu se alege singur - pana cand treapta, finisajul si grosimea sunt alese
+  // toate trei, pozitia nu are produs (alegerile facute stau pe linie). S31 (BUG-33 a): culoarea unica se pune singura.
   const alege = (l: LinieUI, treapta: string | null, finisaj: string, grosime: string) => {
-    if (!treapta) return;
-    const grosimi = grosimiPentru(finisaj);
-    const g = grosimi.includes(grosime) ? grosime : (grosimi[0] ?? "");
-    const p = produsPentru(treapta, finisaj, g);
-    if (!p) return;
+    const noua = faraProdus(l);
+    if (!treapta && !noua) return;
+    const grosimi = finisaj ? grosimiPentru(finisaj) : [];
+    const g = grosimi.includes(grosime) ? grosime : noua ? "" : (grosimi[0] ?? "");
+    const p = treapta && finisaj && g ? produsPentru(treapta, finisaj, g) : null;
+    if (!p) {
+      if (noua) schimba(l.cheie, { alegere: { treapta: treapta ?? "", finisaj, grosime: g } });
+      return;
+    }
     const culoriNoi = culoriPentru(catalog.ref, p, finisaj, g);
-    const ralVechi = l.culoare?.ral ?? "";
-    const culoare = { ral: culoriNoi.some((c) => ral(c) === ralVechi) ? ralVechi : "", finisaj, grosime: g };
-    schimba(l.cheie, { produs: p, culoare, sectiune: sectiuneaLiniei(RUBRICI.lungimi, null, culoare) });
+    const culoare = { ral: culoareDupaSchimbare(culoriNoi, l.culoare?.ral ?? ""), finisaj, grosime: g };
+    schimba(l.cheie, { produs: p, culoare, alegere: undefined, sectiune: sectiuneaLiniei(RUBRICI.lungimi, null, culoare) });
   };
 
   const adauga = () => {
-    const principala = stare.invelitori[0];
-    const finisaj = finisaje.includes(principala?.finisaj) ? principala.finisaj : (finisaje[0] ?? "");
-    const grosime = grosimiPentru(finisaj).includes(principala?.grosime) ? principala.grosime : (grosimiPentru(finisaj)[0] ?? "");
-    const p = produsPentru(trepte[0]?.treapta ?? "D01", finisaj, grosime);
-    if (!p) return;
-    const culoare = { ral: "", finisaj, grosime };
-    const noua: LinieUI = { cheie: cheieNoua("lin"), rubrica: RUBRICI.lungimi, produs: p, cantitate: "1", invelitoare: null, culoare, pozitii: [{ ...RAND_GOL }], sectiune: sectiuneaLiniei(RUBRICI.lungimi, null, culoare), dinLista: false };
+    const noua: LinieUI = { cheie: cheieNoua("lin"), rubrica: RUBRICI.lungimi, produs: PRODUS_NEALES, cantitate: "1", invelitoare: null, culoare: null, pozitii: [{ ...RAND_GOL }], sectiune: sectiuneaLiniei(RUBRICI.lungimi, null, null), dinLista: false, alegere: { treapta: "", finisaj: "", grosime: "" } };
     set((st) => ({ ...st, linii: [...st.linii, noua] }));
   };
 
@@ -71,16 +70,20 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
       <h2>Accesorii speciale la lungimi</h2>
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
       {linii.map((l, nr) => {
-        const finisaj = l.culoare?.finisaj ?? l.produs.finisaj ?? "";
-        const grosime = l.culoare?.grosime ?? l.produs.grosime ?? "";
-        const culori = culoriPentru(catalog.ref, l.produs, finisaj, grosime);
-        const treapta = l.produs.treapta;
+        const neales = faraProdus(l);
+        const finisaj = neales ? (l.alegere?.finisaj ?? "") : (l.culoare?.finisaj ?? l.produs.finisaj ?? "");
+        const grosime = neales ? (l.alegere?.grosime ?? "") : (l.culoare?.grosime ?? l.produs.grosime ?? "");
+        const culori = neales ? [] : culoriPentru(catalog.ref, l.produs, finisaj, grosime);
+        const treapta = neales ? l.alegere?.treapta || null : l.produs.treapta;
         const interval = trepte.find((t) => t.treapta === treapta);
         const pozitii = l.pozitii ?? [];
         const grup = `lungimi-${l.cheie}`;
         const stari = pozitii.map(stareaRandului);
         const completate = stari.filter((s) => s !== "gol").length;
-        const faraCuloare = stari.includes("bun") && !(l.culoare?.ral ?? "").trim();
+        const faraCuloare = !neales && stari.includes("bun") && !(l.culoare?.ral ?? "").trim();
+        // BUG-30: randuri completate la o pozitie fara produs - marcata „incomplet”; primul selector nealese poarta locul
+        const incompleta = neales && completate > 0;
+        const primulNeales = !treapta ? "treapta" : !finisaj ? "finisaj" : "grosime";
         // metrii din oferta salvata; cand randurile de pe ecran dau alta suma, cifra e a ofertei salvate, nu a ecranului
         const ml = mlCalculat(l);
         const sumaEcran = pozitii.reduce((s, p, i) => (stari[i] === "bun" ? s + numarDinText(p.lungimeM) * Number(p.bucati) : s), 0);
@@ -102,7 +105,7 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
             <div className="rand-campuri">
               <label className="camp">
                 <span>Treaptă</span>
-                <select value={treapta ?? ""} onChange={(e) => alege(l, e.target.value, finisaj, grosime)} disabled={!poate}>
+                <select value={treapta ?? ""} onChange={(e) => alege(l, e.target.value, finisaj, grosime)} disabled={!poate} data-loc={neales && primulNeales === "treapta" ? locAlegere(l.cheie) : undefined} className={incompleta && !treapta ? "cu-problema" : undefined}>
                   {!treapta && <option value="">alege…</option>}
                   {trepte.map((t) => (
                     <option key={t.treapta} value={t.treapta}>
@@ -113,7 +116,8 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
               </label>
               <label className="camp">
                 <span>Finisaj</span>
-                <select value={finisaj} onChange={(e) => alege(l, treapta, e.target.value, grosime)} disabled={!poate || !treapta}>
+                <select value={finisaj} onChange={(e) => alege(l, treapta, e.target.value, grosime)} disabled={!poate || !treapta} data-loc={neales && primulNeales === "finisaj" ? locAlegere(l.cheie) : undefined} className={incompleta && Boolean(treapta) && !finisaj ? "cu-problema" : undefined}>
+                  {!finisaj && <option value="">alege…</option>}
                   {finisaje.map((f) => (
                     <option key={f} value={f}>
                       {f}
@@ -123,8 +127,9 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
               </label>
               <label className="camp">
                 <span>Grosime</span>
-                <select value={grosime} onChange={(e) => alege(l, treapta, finisaj, e.target.value)} disabled={!poate || !treapta}>
-                  {grosimiPentru(finisaj).map((g) => (
+                <select value={grosime} onChange={(e) => alege(l, treapta, finisaj, e.target.value)} disabled={!poate || !treapta || !finisaj} data-loc={neales && primulNeales === "grosime" ? locAlegere(l.cheie) : undefined} className={incompleta && Boolean(finisaj) && !grosime ? "cu-problema" : undefined}>
+                  {!grosime && <option value="">alege…</option>}
+                  {(finisaj ? grosimiPentru(finisaj) : []).map((g) => (
                     <option key={g} value={g}>
                       {g}
                     </option>
@@ -136,7 +141,7 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
                 <select
                   value={l.culoare?.ral ?? ""}
                   onChange={(e) => schimba(l.cheie, { culoare: { ral: e.target.value, finisaj, grosime }, sectiune: sectiuneaLiniei(RUBRICI.lungimi, null, { ral: e.target.value, finisaj, grosime }) })}
-                  disabled={!poate}
+                  disabled={!poate || neales}
                   data-loc={locCuloare(l.cheie)}
                   className={faraCuloare ? "cu-problema" : undefined}
                 >
@@ -149,10 +154,14 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
                 </select>
               </label>
             </div>
-            <p className="mic text-secundar">
-              {l.produs.denumire} · {l.produs.cod}
-              {interval ? ` · desfășurata ${interval.deLaMm}–${interval.panaLaMm} mm` : ""}
-            </p>
+            {neales ? (
+              <p className={incompleta ? "mesaj-rand" : "mic text-secundar"}>{incompleta ? "Alege treapta, finisajul și grosimea: până atunci rândurile de mai jos nu sunt în ofertă." : "Alege treapta, finisajul și grosimea — nimic nu se alege singur."}</p>
+            ) : (
+              <p className="mic text-secundar">
+                {l.produs.denumire} · {l.produs.cod}
+                {interval ? ` · desfășurata ${interval.deLaMm}–${interval.panaLaMm} mm` : ""}
+              </p>
+            )}
             {faraCuloare && <p className="mesaj-rand">Alege culoarea: fără ea oferta nu se poate salva.</p>}
             <table className="tabel editabil" style={{ maxWidth: 560 }}>
               <thead>

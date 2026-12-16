@@ -52,7 +52,7 @@ export function Speciale2ML({ catalog, stare, set, poate }: Props) {
       {cheiDeSine.map((c) => (
         <SectiuneSpeciale key={textCheie(c)} catalog={catalog} stare={stare} set={set} poate={poate} tinta={{ invelitoare: null, cheie: c }} titlu={`de sine stătătoare · ${textCheie(c)}`} />
       ))}
-      {poate && <NouaSectiuneDeSine catalog={catalog} eticheta="+ Accesorii speciale 2 ML de sine stătătoare" onAdauga={(c) => setDeschise((d) => (d.some((x) => textCheie(x) === textCheie(c)) ? d : [...d, c]))} />}
+      {poate && <NouaSectiuneDeSine catalog={catalog} eticheta="+ Accesorii speciale 2 ML de sine stătătoare" onAdauga={(c) => setDeschise((d) => (d.some((x) => textCheie(x) === textCheie(c)) ? d : [...d, c]))} cheiaPrincipalei={principala?.produsId && principala.culoare ? cheieInvelitoare(principala) : undefined} />}
     </section>
   );
 }

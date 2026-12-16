@@ -1,4 +1,4 @@
-﻿furnizor;rubrica;categorie_invelitoare;ordine;produs
+﻿furnizor;rubrica;categorie_invelitoare;ordine;produs;finisaj
 Bilka;Accesorii standard;Țiglă metalică (fără Romanic);1;Coamă mică
 Bilka;Accesorii standard;Țiglă metalică (fără Romanic);2;Bordură fronton 312 mm
 Bilka;Accesorii standard;Țiglă metalică (fără Romanic);3;Colector fronton 156 mm
@@ -80,3 +80,9 @@ Bilka;Sistem pluvial;orice sistem (denumirea preia 125 / 150);12;Prelungitor int
 Bilka;Sistem pluvial;orice sistem (denumirea preia 125 / 150);13;Colțar exterior 90°
 Bilka;Sistem pluvial;orice sistem (denumirea preia 125 / 150);14;Colțar interior 90°
 Bilka;Sistem pluvial;orice sistem (denumirea preia 125 / 150);15;Cot de evacuare
+Bilka;Fixare și etanșare;toate învelitorile;2;Holțșuruburi zincate, lemn 4,8 × 35;zincat
+Bilka;Fixare și etanșare;toate învelitorile;3;Holțșuruburi zincate, lemn 4,8 × 20;zincat
+Bilka;Fixare și etanșare;toate învelitorile;4;Holțșuruburi zincate, lemn 4,8 × 55;zincat
+Bilka;Fixare și etanșare;toate învelitorile;5;Holțșuruburi zincate, lemn 4,8 × 70;zincat
+Bilka;Fixare și etanșare;toate învelitorile;6;Holțșuruburi zincate, metal 4,8 × 19;zincat
+Bilka;Fixare și etanșare;toate învelitorile;7;Holțșuruburi zincate, metal 4,8 × 35;zincat

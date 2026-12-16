@@ -65,13 +65,15 @@ export const listeImpliciteOfertaRouter = creeazaRuterReferinta({
   entitate: "ListaImplicitaOferta",
   model: prisma.listaImplicitaOferta,
   orderBy: [{ furnizor: "asc" }, { categorieInvelitoare: "asc" }, { ordine: "asc" }],
-  campuri: ["furnizor", "rubrica", "categorieInvelitoare", "ordine", "produs", "activ"],
+  campuri: ["furnizor", "rubrica", "categorieInvelitoare", "ordine", "produs", "finisaj", "activ"],
   schema: z.object({
     furnizor: z.string().trim().min(1),
     rubrica: z.string().trim().min(1),
     categorieInvelitoare: z.string().trim().min(1),
     ordine: z.number().int(),
     produs: z.string().trim().min(1),
+    // S31 (M20): finisajul pentru care randul ia locul celui cu acelasi numar de ordine; gol = la orice finisaj
+    finisaj: textOptional,
     activ: z.boolean().optional().default(true),
   }),
 });
@@ -122,7 +124,7 @@ export const corespondentaFormularBilkaRouter = creeazaRuterReferinta({
   entitate: "CorespondentaFormularBilka",
   model: prisma.corespondentaFormularBilka,
   orderBy: [{ furnizor: "asc" }, { cheie: "asc" }, { cuvant: "asc" }],
-  campuri: ["furnizor", "cheie", "cuvant", "numeFormular", "stare", "observatie", "atentie", "activ"],
+  campuri: ["furnizor", "cheie", "cuvant", "numeFormular", "stare", "observatie", "atentie", "doarFinisaj", "activ"],
   schema: z.object({
     furnizor: z.string().trim().min(1),
     cheie: z.string().trim().min(1),
@@ -132,6 +134,8 @@ export const corespondentaFormularBilkaRouter = creeazaRuterReferinta({
     observatie: textOptional,
     // S17d: avertizare pe produs, aratata la generarea formularului si in panoul Documente
     atentie: textOptional,
+    // S31 (M20): produsul are loc doar pe un formular cu finisajul acesta; gol = pe orice formular
+    doarFinisaj: textOptional,
     activ: z.boolean().optional().default(true),
   }),
 });

@@ -1,4 +1,4 @@
-﻿furnizor;cheie;cuvant;nume_formular;stare;observatie;atentie
+﻿furnizor;cheie;cuvant;nume_formular;stare;observatie;atentie;doar_finisaj
 Bilka;TMDAC;;DACIC;automat;
 Bilka;TMADR;;ADRIATIC;automat;
 Bilka;TMHEL;;HELLENIC;automat;
@@ -221,3 +221,9 @@ Bilka;AXINCGDMMIC;;INCHIDERE DE COAMA MICA;automat;S17d: rand pe codul intreg, p
 Bilka;BIL-4D720A7978;;BORDURA LA PERETE 178 MM;automat;S17d (raportul S17c, a): bordura la perete 178 mm SSAB 0,60 n-are cod Bilka - cheia e codul intern;
 Bilka;BIL-9C2EAA014D;;BORDURA LA PERETE 208 MM;automat;S17d (raportul S17c, a): bordura la perete 208 mm SSAB 0,60 n-are cod Bilka - cheia e codul intern;
 Bilka;BIL-433F545044;;BORDURA LA PERETE 250 MM;automat;S17d (raportul S17c, a): bordura la perete 250 mm SSAB 0,60 n-are cod Bilka - cheia e codul intern;
+Bilka;SUZLE408020;;HOLTS. PT LEMN 250 BUC 4.8*20;automat;holțșuruburi zincate: același rând ca cele în culoare, doar pe formular zincat (M20);;zincat
+Bilka;SUZLE408035;;HOLTS. PT LEMN 250 BUC 4.8*35;automat;holțșuruburi zincate: același rând ca cele în culoare, doar pe formular zincat (M20);;zincat
+Bilka;SUZLE408055;;HOLTS. PT LEMN 100 BUC 4.8*55;automat;holțșuruburi zincate: același rând ca cele în culoare, doar pe formular zincat (M20);;zincat
+Bilka;SUZLE408070;;HOLTS. PT LEMN 100 BUC 4.8*70;automat;holțșuruburi zincate: același rând ca cele în culoare, doar pe formular zincat (M20);;zincat
+Bilka;SUZME408019;;HOLTS. PT METAL 250 BUC 4.8*19;automat;holțșuruburi zincate: același rând ca cele în culoare, doar pe formular zincat (M20);;zincat
+Bilka;SUZME408035;;HOLTS. PT METAL 250 BUC 4.8*35;automat;holțșuruburi zincate: același rând ca cele în culoare, doar pe formular zincat (M20);;zincat

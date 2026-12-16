@@ -42,6 +42,8 @@ Rândurile cu același cod și denumiri diferite sunt intenționate: ruperea pan
 
 `cod_furnizor` · `grup` · `familie` · `varianta` · `finisaj` · `grosime` · `optiune` · `denumire` (cum apare în soft) · `um` · `pret_eur` (fără TVA) · `moneda` · `categorie_bilka` (doar 01) · `categorie_oferta` · `latime_totala_m` (învelitori) · `modul_cm` (țiglă, 35) · `culori_disponibile` (excepții pe produs) · `activ` · `sursa` · `observatii`. Listele 08 / 09 au în plus `treapta` și `desfasurata`; 03-04 și 04b au `sistem`; 07 are `latime_totala_mm`.
 
+`liste-implicite-oferta.csv` are coloanele `furnizor` · `rubrica` · `categorie_invelitoare` · `ordine` · `produs` și, din S31 (MODIFICARE M20, `docs/MODIFICARI-S31.md`), coloana opțională `finisaj`: rândul cu finisajul completat ia locul rândului cu același număr de ordine atunci când secțiunea are finisajul acela (holțșuruburile zincate la învelitoarea zincată). Fișierul fără coloană se importă ca până acum.
+
 ## Reguli aplicate la construirea setului
 
 1. PDF-urile definesc ce intră în soft; formularul (ListaPret) dă codul și confirmă prețul. Singura excepție: pluvialul Aluzinc, la decizia lui Ionuț (10.09).

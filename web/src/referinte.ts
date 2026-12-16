@@ -87,6 +87,8 @@ export const REFERINTE: ConfigReferinta[] = [
       { cheie: "categorieInvelitoare", eticheta: "Categorie învelitoare", tip: "text", obligatoriu: true },
       { cheie: "ordine", eticheta: "Ordine", tip: "numar", obligatoriu: true, latime: "100px" },
       { cheie: "produs", eticheta: "Produs", tip: "text", obligatoriu: true },
+      // S31 (M20): randul cu finisajul completat ia locul celui cu acelasi numar de ordine, la finisajul acela
+      { cheie: "finisaj", eticheta: "Doar la finisajul", tip: "text", latime: "140px" },
       ACTIV,
     ],
   },
@@ -187,6 +189,8 @@ REFERINTE.push({
     },
     { cheie: "observatie", eticheta: "Observație", tip: "text" },
     { cheie: "atentie", eticheta: "Atenție la trimitere", tip: "text" },
+    // S31 (M20): produsul are loc doar pe un formular cu finisajul acesta (holțșuruburile zincate - formular zincat)
+    { cheie: "doarFinisaj", eticheta: "Doar pe finisajul", tip: "text", latime: "140px" },
     ACTIV,
   ],
 });

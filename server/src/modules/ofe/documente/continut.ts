@@ -71,14 +71,25 @@ export function numeProdus(l: { denumire: string; finisaj: string | null; grosim
   return nume.trim();
 }
 
+// S31 (BUG-33 d): culoarea, cum se scrie pe documente. „RAL” apare doar in fata numerelor; culoarea nu se mai
+// scrie cand numele ei e deja in numele finisajului (zincat / ZINC, Magnelis / MAGNELIS, RAL 8003 / 8003) -
+// regula generala, fara nume scrise aici; „Black Wood” (finisajul Wood) isi scrie numele.
+export function textCuloare(ral: string | null | undefined, finisaj: string | null | undefined): string {
+  const c = numarRal(ral ?? undefined);
+  if (!c) return "";
+  const norm = (t: string) => t.toLowerCase().replace(/^\s*ral\s*/i, "").replace(/\s+/g, " ").trim();
+  if (norm(finisaj ?? "").includes(norm(c))) return "";
+  return /^\d+$/.test(c) ? `RAL ${c}` : c;
+}
+
 function textCheie(c: { ral: string; finisaj: string; grosime: string | null }): string {
-  return [[finisajScurt(c.finisaj), c.grosime].filter(Boolean).join(" "), numarRal(c.ral) ? `RAL ${numarRal(c.ral)}` : ""].filter(Boolean).join(" · ");
+  return [[finisajScurt(c.finisaj), c.grosime].filter(Boolean).join(" "), textCuloare(c.ral, c.finisaj)].filter(Boolean).join(" · ");
 }
 
 // numele invelitorii: model · finisaj · grosime · RAL (3.7)
 export function numeInvelitoare(i: OfertaCuProduse["invelitori"][number]): string {
   const p = { cod: i.cod, denumire: i.denumire, um: i.um, pretBazaEur: "0", grup: i.grup ?? undefined, familie: i.familie ?? undefined };
-  return [`${numeModel(p)}${i.variantaProfil ? ` ${i.variantaProfil}` : ""}`, finisajScurt(i.finisaj ?? undefined), i.grosime, numarRal(i.culoare ?? undefined) ? `RAL ${numarRal(i.culoare ?? undefined)}` : ""].filter(Boolean).join(" · ");
+  return [`${numeModel(p)}${i.variantaProfil ? ` ${i.variantaProfil}` : ""}`, finisajScurt(i.finisaj ?? undefined), i.grosime, textCuloare(i.culoare, i.finisaj)].filter(Boolean).join(" · ");
 }
 
 // liniile ofertei grupate pe benzi: rubrica + cheia de culoare; invelitorile pe o banda proprie, cate o linie

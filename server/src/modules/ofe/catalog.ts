@@ -215,7 +215,13 @@ export async function listaImplicita(rubrica: string, categorieInv: string | nul
   const toate = (await prisma.produs.findMany({ where: { activ: true }, select: selectProdusEditor })).map(spreProdusEditor);
   const pluvial = /pluvial/i.test(rubrica);
   const rezultat: RezultatListaImplicita = { produse: [], nerezolvate: [] };
-  for (const r of deCategorie) {
+  // S31 (M20): randul cu finisajul completat ia locul randului cu acelasi numar de ordine (aceeasi categorie)
+  // cand sectiunea are finisajul acela (holtsuruburile zincate la cheia zincata); la alt finisaj nu apare
+  const acelasiFinisaj = (a: string | null | undefined, b: string | null | undefined) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+  const peFinisaj = deCategorie.filter((r) => r.finisaj && acelasiFinisaj(r.finisaj, cheie.finisaj));
+  const inlocuite = new Set(peFinisaj.map((r) => `${r.categorieInvelitoare}|${r.ordine}`));
+  const randuriLista = deCategorie.filter((r) => (r.finisaj ? peFinisaj.includes(r) : !inlocuite.has(`${r.categorieInvelitoare}|${r.ordine}`)));
+  for (const r of randuriLista) {
     const gasite = rezolvaNumeLista(r.produs, toate, cheie, pluvial);
     // dupa cheie poate ramane un singur produs; la pluvial alegem sistemul cerut
     const unic = gasite.length > 1 && cheie.sistem ? gasite.filter((p) => p.sistem?.includes(cheie.sistem!)) : gasite;

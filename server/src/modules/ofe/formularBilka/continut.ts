@@ -17,6 +17,8 @@ export interface Corespondenta {
   numeFormular: string;
   // S17d: avertizare pe produs la trimitere (ex. cod compus gresit de macro-ul Bilka)
   atentie?: string | null;
+  // S31 (M20): produsul are loc doar pe un formular cu finisajul acesta (holtsuruburile zincate - formular zincat)
+  doarFinisaj?: string | null;
 }
 
 export interface DateProdus {
@@ -362,6 +364,19 @@ export function umpleFormulare(intrare: IntrareUmplere): FormularUmplut[] {
       if (!nume) {
         faraLoc.push(`${descriere} — fără corespondență în tabela „Formular Bilka” din Referințe`);
         continue;
+      }
+      // S31 (M20): randul valabil doar pe un formular cu un anume finisaj - pe alt formular produsul nu are loc
+      // (codul lui il alege macro-ul Bilka doar cand formularul are finisajul acela)
+      const finisajFormularului = faraDiacritice(cheieFormular.finisaj ?? "").trim();
+      const peFinisajul = (f: string | null | undefined) => Boolean(f) && faraDiacritice(f!).trim() === finisajFormularului;
+      if (randL?.doarFinisaj && !peFinisajul(randL.doarFinisaj)) {
+        faraLoc.push(`${descriere} — doar pe un formular ${randL.doarFinisaj} (formularul acesta e ${cheieFormular.finisaj || "fără finisaj"})`);
+        continue;
+      }
+      // invers: randul e impartit cu un produs valabil doar pe finisajul formularului - produsul ramane pe randul
+      // lui (ca pana acum), iar formularul il comanda pe finisajul formularului; la generare apare mentiunea
+      if (randL && !randL.doarFinisaj && corespondente.some((c) => peFinisajul(c.doarFinisaj) && c.numeFormular === randL.numeFormular)) {
+        avertizari.push(`${descriere}: formularul e ${cheieFormular.finisaj} — pe rândul „${randL.numeFormular}” se comandă pe finisajul formularului (${cheieFormular.finisaj})`);
       }
       if (randL?.atentie) avertizari.push(`Atenție la trimitere — ${descriere}: ${randL.atentie}`);
       const cuCuloare = nume.includes("{RAL}");

@@ -208,6 +208,9 @@ const ral = (c) => (/^\d{4}$/.test(String(c).trim()) ? `RAL ${String(c).trim()}`
   await dinLista(o2.id);
   await apasa("#rubrica-lungimi", "+ Adaugă accesoriu la lungimi");
   await alege(BLOC, 0, "Treaptă", "D05");
+  // S31 (BUG-30): pozitia noua porneste pe „alege…” - scriptul alege primul finisaj si prima grosime (ce alegea softul singur pana la S31)
+  await alege(BLOC, 0, "Finisaj", 1);
+  await alege(BLOC, 0, "Grosime", 1);
   await alege(BLOC, 0, "Culoare", 1);
   await scrieIn(page, await casuta(0, "Lungime poziția 1"), "2,5");
   await scrieIn(page, await casuta(0, "Bucăți poziția 1"), "4");

@@ -23,6 +23,8 @@ export interface RandCorespondenta {
   observatie: string | null;
   // S17d: avertizare pe produs la trimiterea formularului (coloana optionala "atentie")
   atentie: string | null;
+  // S31 (M20): produsul are loc doar pe un formular cu finisajul acesta (coloana optionala "doar_finisaj")
+  doarFinisaj: string | null;
 }
 
 export function citesteCsvCorespondenta(cale = CALE_CSV_CORESPONDENTA): RandCorespondenta[] {
@@ -41,6 +43,7 @@ export function citesteCsvCorespondenta(cale = CALE_CSV_CORESPONDENTA): RandCore
   const iStare = idx("stare");
   const iObs = idx("observatie");
   const iAtentie = antet?.indexOf("atentie") ?? -1;
+  const iDoar = antet?.indexOf("doar_finisaj") ?? -1;
   return randuri.slice(1).map((r, k) => {
     const c = r.split(";").map((x) => x.trim());
     const cheie = c[iCheie] ?? "";
@@ -48,7 +51,7 @@ export function citesteCsvCorespondenta(cale = CALE_CSV_CORESPONDENTA): RandCore
     if (!cheie || !nume) throw new Error(`${path.basename(cale)}: randul ${k + 2} nu are cheie sau nume`);
     const stare = c[iStare] || "automat";
     if (stare !== "automat" && stare !== "de_verificat") throw new Error(`${path.basename(cale)}: randul ${k + 2}: starea trebuie sa fie "automat" sau "de_verificat"`);
-    return { furnizor: c[iFurnizor] || "Bilka", cheie, cuvant: c[iCuvant] ?? "", numeFormular: nume, stare, observatie: c[iObs] || null, atentie: (iAtentie >= 0 ? c[iAtentie] : "") || null };
+    return { furnizor: c[iFurnizor] || "Bilka", cheie, cuvant: c[iCuvant] ?? "", numeFormular: nume, stare, observatie: c[iObs] || null, atentie: (iAtentie >= 0 ? c[iAtentie] : "") || null, doarFinisaj: (iDoar >= 0 ? c[iDoar] : "") || null };
   });
 }
 
@@ -63,6 +66,8 @@ export async function incarcaCorespondentaFormularBilka(prisma: Client, randuri:
     const existent = await prisma.corespondentaFormularBilka.findUnique({ where: { furnizor_cheie_cuvant: { furnizor: r.furnizor, cheie: r.cheie, cuvant: r.cuvant } } });
     if (existent) {
       if (r.atentie && !existent.atentie) await prisma.corespondentaFormularBilka.update({ where: { id: existent.id }, data: { atentie: r.atentie } });
+      // S31 (M20): la fel conditia de finisaj - se completeaza doar cand in baza e goala
+      if (r.doarFinisaj && !existent.doarFinisaj) await prisma.corespondentaFormularBilka.update({ where: { id: existent.id }, data: { doarFinisaj: r.doarFinisaj } });
       continue;
     }
     await prisma.corespondentaFormularBilka.create({ data: r });

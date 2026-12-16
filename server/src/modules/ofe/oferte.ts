@@ -464,6 +464,8 @@ async function detaliu(id: string, u: Utilizator) {
     rezultatSalvatLa: o.rezultatSalvatLa,
     areIstoric: o.status !== "IN_LUCRU",
     sumeModificate: await campuriCuIstoric(o.id),
+    // S31 (BUG-33 b): invelitorile salvate fara culoare - ecranul le marcheaza; opresc „Comandat” si formularul Bilka
+    invelitoriFaraCuloare: o.invelitori.filter((i) => !(i.culoare ?? "").trim()).map((i) => i.id),
     // S30 (M13): locatia lucrarii si pragul de precizie al pozitiei luate cu „Ia locația de aici” (un singur loc)
     locatie,
     locatieDinComanda,

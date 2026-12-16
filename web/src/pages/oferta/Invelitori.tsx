@@ -4,23 +4,7 @@ import { CasutaCantitate, numarDinText } from "../../components/CasutaCantitate"
 import { ScoateBloc } from "../../components/ScoateBloc";
 import { nr } from "../../lib/numere";
 import type { Catalog } from "./Produse";
-import {
-  culoriPentru,
-  deModel,
-  finisaje,
-  grosimi,
-  invelitoareGoala,
-  invelitoriTrimise,
-  latimeDinCatalog,
-  modele,
-  optiuni,
-  produsAles,
-  ral,
-  tipuri,
-  variantePentru,
-  type InvelitoareUI,
-  type StareEditor,
-} from "./editor";
+import { culoriPentru, deModel, finisaje, grosimi, invelitoareGoala, invelitoriTrimise, latimeDinCatalog, modele, optiuni, produsAles, ral, tipuri, variantePentru, type InvelitoareUI, type StareEditor, culoareDupaSchimbare } from "./editor";
 import { MESAJ_RAND, stareaRandului } from "./probleme";
 import { useRandInLucru } from "./randInLucru";
 
@@ -111,6 +95,7 @@ function BlocInvelitoare({
   const listaGrosimi = inv.finisaj ? grosimi(aleModelului, inv.optiune, inv.finisaj) : [];
   const produs = inv.produsId ? (catalog.invelitori.find((p) => p.id === inv.produsId) ?? null) : null;
   const culori = produs ? culoriPentru(catalog.ref, produs, inv.finisaj, inv.grosime) : [];
+  const faraCuloare = Boolean(produs) && !inv.culoare.trim();
   // montajul (acoperis / perete) doar la tabla cutata cu ambele variante in familie
   const cuMontaj = Boolean(produs && /acoperi/i.test(produs.familie ?? "") && /perete/i.test(produs.familie ?? ""));
 
@@ -128,8 +113,9 @@ function BlocInvelitoare({
       n.produsId = p?.id ?? null;
       if (p && p.id !== i.produsId) n.latimeTotalaM = latimeDinCatalog(p);
       if (!p) n.latimeTotalaM = "";
+      // S31 (BUG-33 a): culoarea de dinainte ramane daca mai exista; altfel culoarea unica (zincat -> ZINC) se pune singura
       const culoriNoi = p ? culoriPentru(catalog.ref, p, n.finisaj, n.grosime) : [];
-      if (!culoriNoi.some((c) => ral(c) === n.culoare)) n.culoare = "";
+      n.culoare = culoareDupaSchimbare(culoriNoi, n.culoare);
       return n;
     });
 
@@ -230,13 +216,17 @@ function BlocInvelitoare({
           {rand("Grosime", select(inv.grosime, (v) => alege({ grosime: v }), !inv.finisaj, ca(listaGrosimi)))}
           {rand(
             "Culoare",
-            select(
-              inv.culoare,
-              (v) => onSchimba((i) => ({ ...i, culoare: v })),
-              !produs,
-              culori.map((c) => ({ valoare: ral(c), text: ral(c) })),
-            ),
+            <span className={faraCuloare ? "fara-culoare" : undefined} data-loc={`culoare-inv-${inv.cheie}`}>
+              {select(
+                inv.culoare,
+                (v) => onSchimba((i) => ({ ...i, culoare: v })),
+                !produs,
+                culori.map((c) => ({ valoare: ral(c), text: ral(c) })),
+              )}
+            </span>,
           )}
+          {/* S31 (BUG-33 b): invelitoarea fara culoare se poate oferta, dar nu se poate comanda */}
+          {faraCuloare && <p className="mesaj-rand mesaj-fara-culoare">Alege culoarea: fără ea oferta nu se poate comanda (nici „Comandat”, nici formularul Bilka).</p>}
           {cuMontaj &&
             rand(
               "Montaj",

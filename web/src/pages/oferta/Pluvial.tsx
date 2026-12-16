@@ -7,7 +7,7 @@ import { Camp, Mesaj, textEroare } from "../../components/ui";
 import { ordoneazaFinisaje } from "../../lib/finisaje";
 import { potriveste } from "../../lib/text";
 import type { Catalog } from "./Produse";
-import { cheieNoua, culoriPentru, ral, RUBRICI, sectiuneaLiniei, SISTEME_PLUVIAL, sistemulLiniei, type LinieUI, type StareEditor } from "./editor";
+import { cheieNoua, culoriPentru, ral, RUBRICI, sectiuneaLiniei, SISTEME_PLUVIAL, sistemulLiniei, type LinieUI, type StareEditor, culoareDupaSchimbare } from "./editor";
 
 type Props = { catalog: Catalog; stare: StareEditor; set: (f: (s: StareEditor) => StareEditor) => void; poate: boolean; structura: StructuraOferta | null };
 
@@ -79,7 +79,7 @@ export function Pluvial({ catalog, stare, set, poate }: Props) {
         />
       ))}
       {poate && (
-        <button className="buton secundar" type="button" tabIndex={-1} onClick={() => setNoi((p) => [...p, { cheie: cheieNoua("pl"), finisaj: finisajImplicit, sistem: "125 / 90", ral: "" }])}>
+        <button className="buton secundar" type="button" tabIndex={-1} onClick={() => setNoi((p) => [...p, { cheie: cheieNoua("pl"), finisaj: finisajImplicit, sistem: "125 / 90", ral: culoareDupaSchimbare(finisajImplicit ? culoriPentru(catalog.ref, null, finisajImplicit, "") : [], "") }])}>
           + Adaugă sistem pluvial
         </button>
       )}
@@ -151,7 +151,7 @@ function SectiunePluvial({ s, idx, finisaje, sistemul, catalog, stare, set, poat
       </div>
       <div className="rand-campuri">
         <Camp eticheta="Finisaj">
-          <select value={s.finisaj} onChange={(e) => onSchimba({ ...s, finisaj: e.target.value, ral: "" })} disabled={!poate || linii.length > 0}>
+          <select value={s.finisaj} onChange={(e) => onSchimba({ ...s, finisaj: e.target.value, ral: culoareDupaSchimbare(culoriPentru(catalog.ref, null, e.target.value, ""), "") })} disabled={!poate || linii.length > 0}>
             <option value="">alege…</option>
             {finisaje.map((f) => (
               <option key={f} value={f}>

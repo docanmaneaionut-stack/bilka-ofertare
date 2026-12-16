@@ -49,6 +49,17 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
     return stare();
   };
   const element = async (f, ...args) => (await page.evaluateHandle(f, ...args)).asElement();
+  // S31: scriptul asteapta casuta in care urmeaza sa scrie (lista ei vine de la server) - pana la 30 de secunde;
+  // daca nu apare, se opreste cu o eroare care spune ce astepta (inainte: mergea mai departe dupa 8 secunde)
+  const elementAsteptat = async (ce, f, ...args) => {
+    const start = Date.now();
+    while (Date.now() - start < 30000) {
+      const e = await element(f, ...args);
+      if (e) return e;
+      await pauza(200);
+    }
+    throw new Error(`s29b-editor: am așteptat 30 de secunde și n-a apărut: ${ce}`);
+  };
   const casuta = (rad, bloc, eticheta) => element((R, i, e) => document.querySelectorAll(R)[i]?.querySelector(`input[aria-label="${e}"]`) ?? null, rad, bloc, eticheta);
   const rand = async (bloc, n, lungime, bucati) => {
     await scrieIn(page, await casuta(LUNGIMI, bloc, `Lungime poziția ${n}`), lungime);
@@ -79,6 +90,12 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   };
   const valoare = (radacina, idx, eticheta) => page.evaluate((R, i, e) => [...(document.querySelectorAll(R)[i]?.querySelectorAll("label.camp") ?? [])].find((l) => (l.querySelector("span")?.textContent ?? "").trim() === e)?.querySelector("select")?.value ?? null, radacina, idx, eticheta);
   const peEcran = () => page.evaluate((B) => [...document.querySelectorAll(B)].map((b) => ({ antet: b.querySelector(".antet-bloc strong")?.textContent.trim() ?? "", produs: b.querySelector("p.mic")?.textContent.trim() ?? "", randuri: [...b.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("input")].map((i) => i.value).join("×")), ml: b.querySelector(".ml-pozitie")?.textContent.trim() ?? "", cosuri: b.querySelectorAll("tbody tr .cos").length })), LUNGIMI);
+  // S31 (BUG-30): pozitia noua la lungimi porneste pe „alege…”; scriptul alege primul finisaj si prima grosime
+  // din liste (cele pe care le alegea softul singur pana la S31)
+  const finisajSiGrosime = async (bloc) => {
+    await alege(LUNGIMI, bloc, "Finisaj", 1);
+    await alege(LUNGIMI, bloc, "Grosime", 1);
+  };
   const statusul = async () => (await baza()).status;
   const apasaStatus = async (text) => {
     await page.evaluate((t) => [...document.querySelectorAll(".rand-statusuri button")].find((b) => b.textContent.trim() === t)?.click(), text);
@@ -91,6 +108,7 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   await deschide();
   await apasa("#rubrica-lungimi", "+ Adaugă accesoriu la lungimi");
   v.verifica("pozitie noua: treapta D05 se alege din lista", (await alege(LUNGIMI, 0, "Treaptă", "D05")) === "ok");
+  await finisajSiGrosime(0);
   await alege(LUNGIMI, 0, "Culoare", 1);
   await rand(0, 1, "2,5", "4");
   await apasa(LUNGIMI, "+ Adaugă rând");
@@ -123,6 +141,7 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   // a doua pozitie cu aceeasi desfasurata si aceeasi cheie
   await apasa("#rubrica-lungimi", "+ Adaugă accesoriu la lungimi");
   await alege(LUNGIMI, 1, "Treaptă", "D05");
+  await finisajSiGrosime(1);
   await alege(LUNGIMI, 1, "Culoare", culoareVeche);
   await rand(1, 1, "2", "5");
   e = await peEcran();
@@ -211,6 +230,7 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   // un rand gol de produs (pozitie abia adaugata, fara randuri - BUG-20) nu opreste nimic
   await apasa("#rubrica-lungimi", "+ Adaugă accesoriu la lungimi");
   await alege(LUNGIMI, 2, "Treaptă", "D09");
+  await finisajSiGrosime(2);
   await gata();
   await page.evaluate(() => window.scrollTo(0, 0));
   await apasaStatus("Transmisă");
@@ -264,15 +284,14 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   await asteapta(async () => page.evaluate(() => document.querySelectorAll("#rubrica-speciale tbody tr").length >= 6), 8000);
   await page.evaluate(() => { const s = document.querySelector('#rubrica-speciale select[aria-label="Treapta rândul 1"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "D05"); s.dispatchEvent(new Event("change", { bubbles: true })); });
   await pauza(300);
-  await scrieIn(page, await element(() => document.querySelector('#rubrica-speciale input[aria-label="Cantitate rândul 1"]')), "4");
+  await scrieIn(page, await elementAsteptat("căsuța de cantitate a primului rând de speciale 2 ML", () => document.querySelector('#rubrica-speciale input[aria-label="Cantitate rândul 1"]')), "4");
   await gata();
 
   // ================= BUG-27: sistemul pluvial dupa redeschidere =================
   await apasa("#rubrica-pluvial", "+ Adaugă sistem pluvial");
   v.verifica("pluvial: sistemul 150 / 100 se alege din lista", (await alege("#rubrica-pluvial .panou", 0, "Sistem", "150 / 100")) === "ok");
   await alege("#rubrica-pluvial .panou", 0, "Culoare", 1);
-  await asteapta(async () => page.evaluate(() => document.querySelectorAll("#rubrica-pluvial tbody tr input").length > 2), 8000);
-  await scrieIn(page, await element(() => document.querySelectorAll("#rubrica-pluvial tbody tr input")[0]), "3");
+  await scrieIn(page, await elementAsteptat("prima căsuță de cantitate din lista sistemului pluvial", () => (document.querySelectorAll("#rubrica-pluvial tbody tr input").length > 2 ? document.querySelectorAll("#rubrica-pluvial tbody tr input")[0] : null)), "3");
   v.verifica("pluvial: piesa sistemului 150 / 100 e salvata", (await gata()) === "salvat" && (await baza()).linii.filter((l) => l.rubrica === "Sistem pluvial").map((l) => l.sistem).join() === "150 / 100");
 
   await deschide();
@@ -280,13 +299,13 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   v.verifica("BUG-26: dupa redeschidere randul salvat de speciale 2 ML arata treapta lui (D05, 201–250 mm), nu D01", speciale.length === 1 && speciale[0].treapta === "D05" && /201–250 mm/.test(speciale[0].interval) && /D05/.test(speciale[0].produs) && speciale[0].cantitate === "4", JSON.stringify(speciale));
   await page.evaluate(() => document.getElementById("rubrica-speciale").scrollIntoView({ block: "start" }));
   await A.captura("c-01-bug26-speciale-treapta-salvata");
-  await scrieIn(page, await element(() => [...document.querySelectorAll("#rubrica-speciale tbody tr input")].find((i) => i.value)), "5");
+  await scrieIn(page, await elementAsteptat("rândul salvat de speciale 2 ML", () => [...document.querySelectorAll("#rubrica-speciale tbody tr input")].find((i) => i.value) ?? null), "5");
   v.verifica("BUG-26: schimbarea cantitatii nu schimba produsul (tot D05, 5 buc)", (await gata()) === "salvat" && (await baza()).linii.filter((l) => /2 ML/.test(l.rubrica)).map((l) => `${/D\d\d/.exec(l.denumire)?.[0]} × ${l.cantitate}`).join() === "D05 × 5");
 
   const sistem = await valoare("#rubrica-pluvial .panou", 0, "Sistem");
   const piese = await page.evaluate(() => [...document.querySelectorAll("#rubrica-pluvial tbody tr")].map((tr) => ({ text: tr.querySelector("td")?.textContent.trim() ?? "", cantitate: tr.querySelector("input")?.value ?? "" })));
   v.verifica("BUG-27: dupa redeschidere sistemul salvat apare 150 / 100, cu lista lui (piesa salvata la locul ei)", sistem === "150 / 100" && (await page.evaluate(() => document.querySelectorAll("#rubrica-pluvial .panou.bloc-pluvial, #rubrica-pluvial .antet-pagina strong").length)) === 1 && piese[0].cantitate === "3" && /150/.test(piese[0].text), JSON.stringify([sistem, piese.slice(0, 3)]));
-  await scrieIn(page, await element(() => [...document.querySelectorAll("#rubrica-pluvial tbody tr input")].filter((i) => !i.value)[0]), "2");
+  await scrieIn(page, await elementAsteptat("o căsuță goală din lista sistemului pluvial", () => [...document.querySelectorAll("#rubrica-pluvial tbody tr input")].filter((i) => !i.value)[0] ?? null), "2");
   await gata();
   const pluvial = (await baza()).linii.filter((l) => l.rubrica === "Sistem pluvial").map((l) => `${l.sistem} × ${l.cantitate}`);
   v.verifica("BUG-27: piesa adaugata dupa redeschidere intra tot in sistemul rubricii (nicio piesa de 125 langa cele de 150)", pluvial.length === 2 && pluvial.every((x) => !/^125 \/ 90 ×/.test(x)) && /^150 \/ 100 × 3/.test(pluvial[0]), pluvial.join(" | "));

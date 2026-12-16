@@ -46,7 +46,9 @@ export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolea
   const bucati = [invelitori > 0 ? `${invelitori} ${invelitori === 1 ? "învelitoare" : "învelitori"}` : null, produse > 0 ? `${produse} ${produse === 1 ? "produs" : "produse"}` : null].filter(Boolean);
   const s = o.structura ?? null;
   const incomplete = extra.randuriIncomplete ?? 0;
-  const lipsaProduse = extra.produseNesalvate ? "nesalvat" : incomplete === 1 ? "rând incomplet" : incomplete > 1 ? mentiuneIncomplete(incomplete) : s?.eroare ? "eroare de calcul" : s?.rezultat && !s.rezultat.comandabil.da ? "nu se poate comanda" : null;
+  // S31 (BUG-33 b): o invelitoare fara culoare opreste „Comandat” (si formularul Bilka) - regula punctului rosu
+  const faraCuloare = (o.invelitoriFaraCuloare?.length ?? 0) > 0;
+  const lipsaProduse = extra.produseNesalvate ? "nesalvat" : faraCuloare ? "învelitoare fără culoare" : incomplete === 1 ? "rând incomplet" : incomplete > 1 ? mentiuneIncomplete(incomplete) : s?.eroare ? "eroare de calcul" : s?.rezultat && !s.rezultat.comandabil.da ? "nu se poate comanda" : null;
 
   const p = o.preturi ?? null;
   const total = p?.rezultat ? lei(p.rezultat.totaluri.documentTotalLei) : "fără prețuri încă";

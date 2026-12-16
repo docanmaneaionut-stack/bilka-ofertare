@@ -679,6 +679,8 @@ export type OfertaDetaliu = {
   rezultatSalvatLa?: string | null;
   areIstoric?: boolean;
   sumeModificate?: string[];
+  // S31 (BUG-33 b): invelitorile salvate fara culoare (id-urile lor) - se pot oferta, dar opresc „Comandat” si formularul Bilka
+  invelitoriFaraCuloare?: string[];
   // S30 (M13): locatia lucrarii - a ofertei pana la „Comandat”, apoi cea de pe comanda ("locatieDinComanda");
   // pragul de precizie al pozitiei luate cu „Ia locația de aici” vine de la server (un singur loc)
   locatie?: { url: string; lat: string | null; lng: string | null; sursa: "LINK" | "COORDONATE" | "GPS" | "COMANDA" | null; precizieM: number | null; de: string | null; la: string | null } | null;

@@ -5,7 +5,7 @@ import { CasutaCantitate } from "../../components/CasutaCantitate";
 import { Camp, Mesaj, textEroare } from "../../components/ui";
 import { ordoneazaFinisaje } from "../../lib/finisaje";
 import type { Catalog } from "./Produse";
-import { categorieInvelitoare, cheieInvelitoare, cheieNoua, culoriPentru, ral, sectiuneaLiniei, textCheie, type LinieUI, type StareEditor } from "./editor";
+import { categorieInvelitoare, cheieInvelitoare, cheieNoua, culoriPentru, ral, sectiuneaLiniei, textCheie, type LinieUI, type StareEditor, culoareDupaSchimbare, mutaLaInvelitoare } from "./editor";
 
 type Cheie = { finisaj: string; grosime: string | null; ral: string };
 
@@ -28,6 +28,8 @@ export function Rubrica({ rubrica, titlu, catalog, stare, set, poate, categorieP
   const principala = stare.invelitori[0];
   const produsPrincipal = principala?.produsId ? catalog.invelitori.find((p) => p.id === principala.produsId) : null;
   const [deSine, setDeSine] = useState<Cheie | null>(null);
+  // S31 (BUG-33 c): cheia invelitorii principale, cand e completa - sectiunea de sine statatoare e pentru ALTA cheie
+  const cheiaPrincipalei = produsPrincipal && principala.culoare ? cheieInvelitoare(principala) : undefined;
   // S17b BUG-3: sectiunea unei invelitori secundare are lista categoriei ei (la plate,
   // suruburile Retro Panel), nu a principalei
   const categoriiListe = [...new Set(catalog.ref.categoriiListe.map((c) => c.categorieInvelitoare))];
@@ -61,16 +63,38 @@ export function Rubrica({ rubrica, titlu, catalog, stare, set, poate, categorieP
         ),
       )}
       {cheiDeSine.map((c) => (
-        <Sectiune key={textCheie(c)} rubrica={rubrica} categorie={categoriePrincipala} cheie={c} invelitoare={null} titlu={`secțiune de sine stătătoare · ${textCheie(c)}`} stare={stare} set={set} poate={poate} catalog={catalog} />
+        <div key={textCheie(c)}>
+          {/* S31 (BUG-33 c, propunere): sectiunea salvata cu chiar cheia invelitorii pleaca pe formular separat */}
+          {cheiaPrincipalei && textCheie(c) === textCheie(cheiaPrincipalei) && (
+            <Mesaj tip="avertizare">
+              <span className="aceeasi-cheie">Secțiunea de mai jos are aceeași cheie ca învelitoarea — pleacă pe formular Bilka separat.</span>{" "}
+              {poate && (
+                <button
+                  className="buton secundar mic"
+                  type="button"
+                  onClick={() => {
+                    set((st) => mutaLaInvelitoare(st, rubrica, c));
+                    setDeSine(null);
+                  }}
+                >
+                  Mută la învelitoare
+                </button>
+              )}
+            </Mesaj>
+          )}
+          <Sectiune rubrica={rubrica} categorie={categoriePrincipala} cheie={c} invelitoare={null} titlu={`secțiune de sine stătătoare · ${textCheie(c)}`} stare={stare} set={set} poate={poate} catalog={catalog} />
+        </div>
       ))}
-      {poate && <NouaSectiuneDeSine catalog={catalog} onAdauga={(c) => setDeSine(c)} />}
+      {poate && <NouaSectiuneDeSine catalog={catalog} onAdauga={(c) => setDeSine(c)} cheiaPrincipalei={cheiaPrincipalei} />}
     </section>
   );
 }
 
 // alegerea cheii pentru o sectiune de sine statatoare (comanda doar de accesorii, completari);
 // S27 (M9): folosita si de rubrica accesoriilor speciale 2 ML, cu eticheta ei
-export function NouaSectiuneDeSine({ catalog, onAdauga, eticheta = "+ Secțiune de sine stătătoare (altă cheie, fără învelitoare)" }: { catalog: Catalog; onAdauga: (c: Cheie) => void; eticheta?: string }) {
+// S31 (BUG-33 a): culoarea unica a finisajului si grosimii alese se pune singura; (c) cu cheia invelitorii
+// principale ("cheiaPrincipalei") sectiunea nu se deschide - produsele se trec in sectiunea invelitorii
+export function NouaSectiuneDeSine({ catalog, onAdauga, eticheta = "+ Secțiune de sine stătătoare (altă cheie, fără învelitoare)", cheiaPrincipalei }: { catalog: Catalog; onAdauga: (c: Cheie) => void; eticheta?: string; cheiaPrincipalei?: { finisaj: string; grosime?: string | null; ral: string } }) {
   const [deschis, setDeschis] = useState(false);
   const [finisaj, setFinisaj] = useState("");
   const [grosime, setGrosime] = useState("");
@@ -78,6 +102,15 @@ export function NouaSectiuneDeSine({ catalog, onAdauga, eticheta = "+ Secțiune 
   const finisaje = ordoneazaFinisaje([...new Set(catalog.ref.culori.map((c) => c.finisaj))], catalog.ref.ordineFinisaje ?? []);
   const grosimi = [...new Set(catalog.ref.culori.filter((c) => c.finisaj === finisaj).map((c) => c.grosime))];
   const culori = finisaj && grosime ? culoriPentru(catalog.ref, null, finisaj, grosime) : [];
+  const grosimiPentru = (f: string) => [...new Set(catalog.ref.culori.filter((c) => c.finisaj === f).map((c) => c.grosime))];
+  // dupa fiecare alegere: grosimea ramane daca exista si la finisajul nou, culoarea dupa regula culorii unice
+  const alege = (f: string, g: string) => {
+    const gNou = grosimiPentru(f).includes(g) ? g : "";
+    setFinisaj(f);
+    setGrosime(gNou);
+    setCuloare(f && gNou ? culoareDupaSchimbare(culoriPentru(catalog.ref, null, f, gNou), culoare) : "");
+  };
+  const aceeasiCheie = Boolean(cheiaPrincipalei && culoare && textCheie({ finisaj, grosime, ral: culoare }) === textCheie(cheiaPrincipalei));
   if (!deschis)
     return (
       <button className="buton secundar mic" type="button" tabIndex={-1} onClick={() => setDeschis(true)}>
@@ -87,7 +120,7 @@ export function NouaSectiuneDeSine({ catalog, onAdauga, eticheta = "+ Secțiune 
   return (
     <div className="rand-campuri" style={{ marginTop: 12 }}>
       <Camp eticheta="Finisaj">
-        <select value={finisaj} onChange={(e) => setFinisaj(e.target.value)}>
+        <select value={finisaj} onChange={(e) => alege(e.target.value, grosime)}>
           <option value="">alege…</option>
           {finisaje.map((f) => (
             <option key={f} value={f}>
@@ -97,7 +130,7 @@ export function NouaSectiuneDeSine({ catalog, onAdauga, eticheta = "+ Secțiune 
         </select>
       </Camp>
       <Camp eticheta="Grosime">
-        <select value={grosime} onChange={(e) => setGrosime(e.target.value)} disabled={!finisaj}>
+        <select value={grosime} onChange={(e) => alege(finisaj, e.target.value)} disabled={!finisaj}>
           <option value="">alege…</option>
           {grosimi.map((g) => (
             <option key={g} value={g}>
@@ -120,7 +153,7 @@ export function NouaSectiuneDeSine({ catalog, onAdauga, eticheta = "+ Secțiune 
         <button
           className="buton secundar"
           type="button" tabIndex={-1}
-          disabled={!culoare}
+          disabled={!culoare || aceeasiCheie}
           onClick={() => {
             onAdauga({ finisaj, grosime, ral: culoare });
             setDeschis(false);
@@ -129,6 +162,11 @@ export function NouaSectiuneDeSine({ catalog, onAdauga, eticheta = "+ Secțiune 
           Deschide secțiunea
         </button>
       </div>
+      {aceeasiCheie && (
+        <p className="mesaj-rand" style={{ gridColumn: "1 / -1", margin: 0 }}>
+          {textCheie({ finisaj, grosime, ral: culoare })} e chiar cheia învelitorii principale: produsele se trec în secțiunea învelitorii, mai sus — o secțiune de sine stătătoare ar pleca pe formular Bilka separat.
+        </p>
+      )}
     </div>
   );
 }
