@@ -19,8 +19,8 @@ import { autentificaAgent, creeazaUtilizatorTest } from "./helpers.js";
 //   zincate merg pe aceleasi randuri „HOLTS. PT LEMN / METAL …”, dar NUMAI pe un formular zincat (coloana noua
 //   "doar pe finisajul" din tabela de corespondenta); pe un formular colorat raman „Nu au loc”. Holtsuruburile in
 //   culoare ajunse pe un formular zincat raman pe randul lor, cu mentiunea ca se comanda zincate.
-// - BUG-33 (b): o invelitoare fara culoare opreste „Comandat” si formularul Bilka, cu mesajul care o numeste;
-//   celelalte statusuri si PDF-urile raman posibile. (d): pe documente, „RAL” doar in fata numerelor, iar culoarea
+// - BUG-33 (b), strans la oprirea 2: o invelitoare fara culoare opreste toate statusurile si toate documentele,
+//   cu mesajul care o numeste. (d): pe documente, „RAL” doar in fata numerelor, iar culoarea
 //   nu se mai scrie cand numele ei e deja in numele finisajului.
 // Motorul (mot/) nu e atins.
 
@@ -181,53 +181,57 @@ describe("M20 - la invelitoarea zincata, holtsuruburile sunt cele zincate", () =
   it("holtsuruburi zincate pe un formular colorat -> „Nu au loc”, cu motivul; holtsuruburi in culoare pe un formular zincat -> raman pe randul lor, cu mentiunea ca se comanda zincate", async () => {
     const colorat = await ofertaNoua("T18 Mat Cu Suruburi Zincate", "0730 310 002");
     const culoareMat = "RAL 7016";
-    await cuInvelitoare(colorat, { produs: t18("mat", "0,50 mm"), culoare: culoareMat }, [{ produs: zincate.find((p) => p.cod === "SUZME408019")!, cantitate: "3" }]);
+    // S31, oprirea 2 (BUG-31): holtsuruburile LEGATE de invelitoare ii urmeaza cheia - cele de pe perechea cealalta
+    // opresc oferta. Pe formularul celuilalt finisaj mai ajung doar dintr-o sectiune de sine statatoare (cheia ei).
+    await cuInvelitoare(colorat, { produs: t18("mat", "0,50 mm"), culoare: culoareMat }, [{ produs: zincate.find((p) => p.cod === "SUZME408019")!, cantitate: "3" }], false);
     await deComandat(colorat);
     const fc = await formulare(colorat);
-    const faraLoc = fc.avertizari.find((a) => /^Nu au loc în formularul Bilka/.test(a)) ?? "";
+    const faraLoc = fc.avertizari.find((a) => /^(F\d+: )?Nu au loc în formularul Bilka/.test(a)) ?? "";
     expect(faraLoc).toContain("Holțșuruburi zincate, metal – 4,8 × 19 mm");
     expect(faraLoc).toContain("doar pe un formular zincat");
-    expect(accesorii(fc.sabloane[0])).toEqual([]);
+    expect(fc.sabloane.flatMap(accesorii)).toEqual([]);
 
     const zincat = await ofertaNoua("T18 Zincat Cu Suruburi In Culoare", "0730 310 003");
-    await cuInvelitoare(zincat, { produs: t18("zincat", "0,50 mm"), culoare: "ZINC" }, [{ produs: inCuloare.find((p) => p.cod === "SUCME408019")!, cantitate: "4" }]);
+    await cuInvelitoare(zincat, { produs: t18("zincat", "0,50 mm"), culoare: "ZINC" }, [{ produs: inCuloare.find((p) => p.cod === "SUCME408019")!, cantitate: "4" }], false);
     await deComandat(zincat);
     const fz = await formulare(zincat);
-    expect(fz.avertizari.some((a) => /^Nu au loc/.test(a))).toBe(false);
-    expect(accesorii(fz.sabloane[0])).toEqual([{ nume: "HOLTS. PT METAL 250 BUC 4.8*19", cantitate: "4" }]);
+    expect(fz.avertizari.some((a) => /^(F\d+: )?Nu au loc/.test(a))).toBe(false);
+    expect(fz.sabloane.flatMap(accesorii)).toEqual([{ nume: "HOLTS. PT METAL 250 BUC 4.8*19", cantitate: "4" }]);
     const mentiune = fz.avertizari.find((a) => /se comandă pe finisajul formularului \(zincat\)/.test(a)) ?? "";
     expect(mentiune).toContain("Holțșuruburi în culoare, metal – 4,8 × 19 mm");
   });
 });
 
-describe("BUG-33 (b) - o invelitoare fara culoare nu se comanda", () => {
-  it("fara culoare: „Comandat” si formularul Bilka sunt refuzate cu mesajul care numeste invelitoarea; celelalte statusuri si PDF-urile raman posibile", async () => {
+// S31, oprirea 2 (hotararea lui Ionut din 21.12.2026, „Decizii la planul S31” pct. 13): BUG-33 (b) S-A STRANS -
+// invelitoarea fara culoare e „incompleta” si opreste TOATE statusurile si TOATE documentele, nu doar „Comandat”
+// si formularul. Testul de aici a fost adus la regula noua; testele ei intregi sunt in ofe-s31b.test.ts.
+describe("BUG-33 (b) - o invelitoare fara culoare opreste statusul si documentele", () => {
+  it("fara culoare: statusul, PDF-ul si „Comandat” sunt refuzate cu mesajul care numeste invelitoarea; cu culoarea pusa trec, cu formular cu tot", async () => {
     const id = await ofertaNoua("T18 Fara Culoare", "0730 310 010");
     const o = await cuInvelitoare(id, { produs: t18("zincat", "0,50 mm"), culoare: null }, []);
     expect(o.invelitori[0].culoare).toBeNull();
-    // oferta se salveaza si se calculeaza; statusurile dinainte de „Comandat” trec
-    await deComandat(id);
+    // oferta se salveaza si se calculeaza (HTML-ul documentului se poate alcatui), dar nimic nu pleaca din ea
     const { html } = await htmlPentru(id, "OFERTA");
     expect(html).toContain("T18");
+    for (const corp of [{ status: "TRANSMISA" }, { status: "DE_COMANDAT", livrareBilka: { tip: "DEPOZIT" } }, { status: "COMANDAT", livrareBilka: { tip: "DEPOZIT" } }]) {
+      const c = await status(id, corp);
+      expect(c.status, corp.status).toBe(409);
+      expect(c.body.eroare).toMatch(/nu are culoare/);
+      expect(c.body.eroare).toContain("T18");
+    }
     const pdf = await agent.post(`/api/oferte/${id}/documente`).send({ tip: "OFERTA" });
-    expect(pdf.status, JSON.stringify(pdf.body)).toBe(201);
-
-    const f = await agent.post(`/api/oferte/${id}/formulare-bilka`).send({});
-    expect(f.status).toBe(409);
-    expect(f.body.eroare).toMatch(/nu are culoare/);
-    expect(f.body.eroare).toContain("T18");
-    const c = await status(id, { status: "COMANDAT" });
-    expect(c.status).toBe(409);
-    expect(c.body.eroare).toMatch(/nu are culoare/);
-    expect(c.body.eroare).toContain("T18");
-    expect((await prisma.oferta.findUniqueOrThrow({ where: { id } })).status).toBe("DE_COMANDAT");
+    expect(pdf.status).toBe(409);
+    expect(pdf.body.eroare).toMatch(/nu are culoare/);
+    expect((await prisma.oferta.findUniqueOrThrow({ where: { id } })).status).toBe("IN_LUCRU");
     // detaliul ofertei spune ce invelitori sunt fara culoare (ecranul le marcheaza)
     const d = (await agent.get(`/api/oferte/${id}`).expect(200)).body.oferta as Rand;
     expect(d.invelitoriFaraCuloare).toEqual([d.invelitori[0].id]);
 
-    // cu culoarea pusa: formularul se genereaza si „Comandat” trece
+    // cu culoarea pusa: statusurile trec, formularul se genereaza si „Comandat” trece
     await cuInvelitoare(id, { produs: t18("zincat", "0,50 mm"), culoare: "ZINC" }, []);
     expect(((await agent.get(`/api/oferte/${id}`).expect(200)).body.oferta as Rand).invelitoriFaraCuloare).toEqual([]);
+    await deComandat(id);
+    expect((await agent.post(`/api/oferte/${id}/documente`).send({ tip: "OFERTA" })).status).toBe(201);
     expect((await agent.post(`/api/oferte/${id}/formulare-bilka`).send({})).status).toBe(201);
     const ok = await status(id, { status: "COMANDAT" });
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);

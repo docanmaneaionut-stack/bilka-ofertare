@@ -7,6 +7,8 @@ import { ScoateBloc } from "../../components/ScoateBloc";
 import { Mesaj, textEroare } from "../../components/ui";
 import type { Catalog } from "./Produse";
 import { cantitateaLiniei, cheieNoua, culoriPentru, RUBRICI, sectiuneaLiniei, type LinieUI, type StareEditor, culoareDupaSchimbare, faraProdus, PRODUS_NEALES, ral } from "./editor";
+import { EtichetaAltaCuloare, useIntrebari } from "./Intrebari";
+import { idLungimi } from "./culori";
 import { locCuloare, MESAJ_RAND, stareaRandului, locAlegere } from "./probleme";
 import { useRandInLucru } from "./randInLucru";
 
@@ -65,6 +67,7 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
     set((st) => ({ ...st, linii: [...st.linii, noua] }));
   };
 
+  const { intreabaCuloare } = useIntrebari();
   return (
     <section className="panou">
       <h2>Accesorii speciale la lungimi</h2>
@@ -140,7 +143,11 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
                 <span>Culoare</span>
                 <select
                   value={l.culoare?.ral ?? ""}
-                  onChange={(e) => schimba(l.cheie, { culoare: { ral: e.target.value, finisaj, grosime }, sectiune: sectiuneaLiniei(RUBRICI.lungimi, null, { ral: e.target.value, finisaj, grosime }) })}
+                  onChange={(e) => {
+                    // S31 (M18): alta culoare decat a invelitorii - intrebarea vine o data, la alegere
+                    const culoare = e.target.value;
+                    intreabaCuloare({ id: idLungimi(l.cheie), nume: `accesoriul la lungimi ${nr + 1}${treapta ? ` (${treapta})` : ""}`, culoare, aplica: () => schimba(l.cheie, { culoare: { ral: culoare, finisaj, grosime }, sectiune: sectiuneaLiniei(RUBRICI.lungimi, null, { ral: culoare, finisaj, grosime }) }) });
+                  }}
                   disabled={!poate || neales}
                   data-loc={locCuloare(l.cheie)}
                   className={faraCuloare ? "cu-problema" : undefined}
@@ -163,6 +170,7 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
               </p>
             )}
             {faraCuloare && <p className="mesaj-rand">Alege culoarea: fără ea oferta nu se poate salva.</p>}
+            <EtichetaAltaCuloare id={idLungimi(l.cheie)} culoare={l.culoare?.ral} />
             <table className="tabel editabil" style={{ maxWidth: 560 }}>
               <thead>
                 <tr>

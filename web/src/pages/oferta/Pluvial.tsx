@@ -6,7 +6,9 @@ import { CasutaCantitate } from "../../components/CasutaCantitate";
 import { Camp, Mesaj, textEroare } from "../../components/ui";
 import { ordoneazaFinisaje } from "../../lib/finisaje";
 import { potriveste } from "../../lib/text";
+import { EtichetaAltaCuloare, useIntrebari } from "./Intrebari";
 import type { Catalog } from "./Produse";
+import { idPluvial } from "./culori";
 import { cheieNoua, culoriPentru, ral, RUBRICI, sectiuneaLiniei, SISTEME_PLUVIAL, sistemulLiniei, type LinieUI, type StareEditor, culoareDupaSchimbare } from "./editor";
 
 type Props = { catalog: Catalog; stare: StareEditor; set: (f: (s: StareEditor) => StareEditor) => void; poate: boolean; structura: StructuraOferta | null };
@@ -58,6 +60,7 @@ export function Pluvial({ catalog, stare, set, poate }: Props) {
           key={s.cheie}
           s={s}
           idx={idx}
+          mai={sectiuni.length > 1}
           finisaje={ordoneazaFinisaje(finisaje, catalog.ref.ordineFinisaje ?? [])}
           sistemul={sistemul}
           catalog={catalog}
@@ -87,12 +90,13 @@ export function Pluvial({ catalog, stare, set, poate }: Props) {
   );
 }
 
-function SectiunePluvial({ s, idx, finisaje, sistemul, catalog, stare, set, poate, onSchimba, onScoate }: { s: SistemUI; idx: number; finisaje: string[]; sistemul: Sistemul; catalog: Catalog; stare: StareEditor; set: (f: (st: StareEditor) => StareEditor) => void; poate: boolean; onSchimba: (n: SistemUI) => void; onScoate: () => void }) {
+function SectiunePluvial({ s, idx, mai, finisaje, sistemul, catalog, stare, set, poate, onSchimba, onScoate }: { s: SistemUI; idx: number; mai: boolean; finisaje: string[]; sistemul: Sistemul; catalog: Catalog; stare: StareEditor; set: (f: (st: StareEditor) => StareEditor) => void; poate: boolean; onSchimba: (n: SistemUI) => void; onScoate: () => void }) {
   const [implicite, setImplicite] = useState<(ProdusEditor & { numeLista: string })[]>([]);
   const [restul, setRestul] = useState<ProdusEditor[]>([]);
   const [nerezolvate, setNerezolvate] = useState<string[]>([]);
   const [eroare, setEroare] = useState<string | null>(null);
   const [cautare, setCautare] = useState("");
+  const { intreabaCuloare } = useIntrebari();
 
   useEffect(() => {
     if (!s.finisaj) return;
@@ -146,7 +150,9 @@ function SectiunePluvial({ s, idx, finisaje, sistemul, catalog, stare, set, poat
   return (
     <div className="panou" style={{ borderStyle: "dashed" }}>
       <div className="antet-pagina" style={{ marginBottom: 8 }}>
-        <strong>Sistem pluvial {String.fromCharCode(65 + idx)}</strong>
+        <strong>
+          Sistem pluvial {String.fromCharCode(65 + idx)} <EtichetaAltaCuloare id={idPluvial(s.finisaj, s.sistem, s.ral)} culoare={s.ral} />
+        </strong>
         {poate && <ScoateBloc eticheta="Scoate sistemul" intrebare={`Ștergi sistemul pluvial ${String.fromCharCode(65 + idx)} (${s.sistem}) cu ${linii.length === 1 ? "piesa lui" : `cele ${linii.length} piese`}?`} cuConfirmare={linii.length > 0} onScoate={onScoate} />}
       </div>
       <div className="rand-campuri">
@@ -170,7 +176,15 @@ function SectiunePluvial({ s, idx, finisaje, sistemul, catalog, stare, set, poat
           </select>
         </Camp>
         <Camp eticheta="Culoare">
-          <select value={s.ral} onChange={(e) => onSchimba({ ...s, ral: e.target.value })} disabled={!poate || !s.finisaj}>
+          {/* S31 (M18): alta culoare decat a invelitorii - intrebarea vine o data, la alegere; la „Nu” ramane culoarea de dinainte */}
+          <select
+            value={s.ral}
+            onChange={(e) => {
+              const culoare = e.target.value;
+              intreabaCuloare({ id: idPluvial(s.finisaj, s.sistem, culoare), inLocDe: idPluvial(s.finisaj, s.sistem, s.ral), nume: mai ? `sistemul pluvial ${String.fromCharCode(65 + idx)}` : "sistemul pluvial", culoare, aplica: () => onSchimba({ ...s, ral: culoare }) });
+            }}
+            disabled={!poate || !s.finisaj}
+          >
             <option value="">alege…</option>
             {culori.map((c) => (
               <option key={c} value={ral(c)}>

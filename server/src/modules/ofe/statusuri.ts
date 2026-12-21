@@ -1,6 +1,6 @@
 import { Prisma, type StatusOferta, type Utilizator } from "@prisma/client";
 import { z } from "zod";
-import { invelitoriFaraCuloare, mesajFaraCuloare } from "./faraCuloare.js";
+import { mesajOpriri, opririOferta } from "./opriri.js";
 import { ZodError } from "zod";
 import { prisma } from "../../db/prisma.js";
 import type { CampInvalid } from "../../middleware/erori.js";
@@ -89,6 +89,10 @@ export async function schimbaStatus(ofertaId: string, date: z.infer<typeof schem
   if (o.status === "COMANDAT") throw new EroareStatus("Oferta e comandată: statusul nu se mai schimbă (doar „Comandat” e ireversibil)");
   if (date.status === "AVANS_LUAT" && date.avansLei === undefined) throw new EroareStatus("La „Avans luat” se completează suma avansului (poate fi 0)", 400);
   if (date.avansLei !== undefined && date.avansLei !== null && Number(date.avansLei.replace(",", ".")) < 0) throw new EroareStatus("Avansul nu poate fi negativ", 400);
+  // S31, oprirea 2 (BUG-33 b strans, BUG-31): invelitoarea fara culoare, accesoriul ramas fara culoare si
+  // accesoriul legat pe alta cheie decat invelitoarea opresc ORICE status (regulile sunt in opriri.ts, nu in motor)
+  const opriri = await opririOferta(o);
+  if (opriri.length > 0) throw new EroareStatus(mesajOpriri(opriri, "statusul nu se schimbă"), 409);
 
   // S26a: ce lipseste pentru "De comandat" / "Comandat", pe campuri (regula BUG-4)
   const cuLivrare = date.status === "DE_COMANDAT" || date.status === "COMANDAT";
@@ -114,12 +118,6 @@ export async function schimbaStatus(ofertaId: string, date: z.infer<typeof schem
     }
     // 3.2: fiecare invelitoare integral in lungimi x bucati - formularul Bilka nu primeste mp
     if (!rezultat.comandabil.da) throw new EroareStatus("Nu se poate comanda: o învelitoare nu e integral în lungimi × bucăți", 409, rezultat.comandabil.motive);
-    // S31 (BUG-33 b): fara culoare nu se comanda (regula e aici, nu in motor)
-    const faraCuloare = invelitoriFaraCuloare(o.invelitori);
-    if (faraCuloare.length > 0) {
-      const mesaj = mesajFaraCuloare(faraCuloare, "oferta nu se poate comanda");
-      throw new EroareStatus(mesaj, 409, [mesaj]);
-    }
   }
 
   const avansNou = date.avansLei === undefined ? o.avansLei : date.avansLei === null ? null : nr(date.avansLei);

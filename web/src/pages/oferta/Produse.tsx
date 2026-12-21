@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { apiCatalogEditor, apiProduseOferta, EroareCerere, type OfertaDetaliu, type ProdusEditor, type ReferinteEditor, type StructuraOferta } from "../../api";
 import { Ajutor, Mesaj, textEroare } from "../../components/ui";
 import { BandaRubrica, BaraRubrici, RezultatPeScurt } from "./Benzi";
+import { Intrebari, usePotriviri } from "./Intrebari";
 import { Invelitori } from "./Invelitori";
 import { Lungimi } from "./Lungimi";
 import { Pluvial } from "./Pluvial";
@@ -27,6 +28,7 @@ import { navigheazaTastatura } from "./tastatura";
 // asteptare ("salvareAcum"). Rezultatul intreg al motorului e in fila "Preturi si documente"; aici, jos, pe scurt.
 
 export type Catalog = { invelitori: ProdusEditor[]; ref: ReferinteEditor };
+const STARE_FARA_NIMIC: StareEditor = { grupaPct: "0", precizariZonaB: "", invelitori: [], linii: [], sipci: [], zonaB: [] };
 
 type Props = {
   oferta: OfertaDetaliu;
@@ -40,7 +42,9 @@ type Props = {
   salvareAcum?: MutableRefObject<(() => Promise<Problema | null>) | null>;
   // S29b: ce e de corectat acum (refuzul salvarii, primul rand incomplet) - pentru randul ofertei si avertizarea la plecare
   // S30 (BUG-29b): si cate randuri incomplete sunt (punctul rosu al filei, mentiunea de langa stare)
-  onProbleme?: (p: { refuz: Problema | null; incomplet: Problema | null; nrIncomplete: number }) => void;
+  // S31, oprirea 2: si ce opreste oferta fara sa fie rand incomplet ("oprire": invelitoarea fara culoare,
+  // accesoriile ramase fara culoare, accesoriile legate pe alta cheie) - e in oferta, deci nu se intreaba la plecare
+  onProbleme?: (p: { refuz: Problema | null; incomplet: Problema | null; nrIncomplete: number; oprire: Problema | null }) => void;
   // S29b: duce la randul cu problema (deschide rubrica daca era stransa, pune cursorul in casuta)
   duLaProblema?: MutableRefObject<((p: Problema) => void) | null>;
   onMergiLaPreturi?: () => void;
@@ -148,6 +152,11 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stare]);
 
+  // S31 (BUG-31): accesoriile legate fata de cheia invelitorii lor - raspunsurile serverului, tinute minte
+  const potriviri = usePotriviri(stare ?? STARE_FARA_NIMIC, Boolean(stare) && oferta.poateModifica);
+  const potriviriCurente = useRef(potriviri);
+  potriviriCurente.current = potriviri;
+
   // "Salvează" din randul ofertei: ce astepta sa se salveze pleaca acum
   const stareCurenta = useRef<StareEditor | null>(null);
   stareCurenta.current = stare;
@@ -162,7 +171,7 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
       if (!s || !oferta.poateModifica) return null;
       const refuzat = await trimiteCurent.current(s);
       // un rand incomplet nu pleaca spre server, deci nu opreste salvarea - dar nu e in oferta
-      return refuzat ?? problemeEditor(s).find((x) => x.fel === "incomplet") ?? null;
+      return refuzat ?? problemeEditor(s, potriviriCurente.current).find((x) => x.fel === "incomplet") ?? null;
     };
     return () => {
       salvareAcum.current = null;
@@ -175,12 +184,14 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
   }, [salvare]);
 
   // S29b: ce e de corectat acum, spre randul ofertei (refuzul) si spre avertizarea la plecare (randul incomplet)
-  const incomplete = useMemo(() => (stare && oferta.poateModifica ? problemeEditor(stare).filter((x) => x.fel === "incomplet") : []), [stare, oferta.poateModifica]);
+  const toateIncomplete = useMemo(() => (stare && oferta.poateModifica ? problemeEditor(stare, potriviri).filter((x) => x.fel === "incomplet") : []), [stare, oferta.poateModifica, potriviri]);
+  const incomplete = useMemo(() => toateIncomplete.filter((x) => !x.motiv), [toateIncomplete]);
   const incomplet = incomplete[0] ?? null;
+  const oprire = toateIncomplete.find((x) => x.motiv) ?? null;
   useEffect(() => {
-    onProbleme?.({ refuz: salvare === "eroare" ? refuz : null, incomplet, nrIncomplete: incomplete.length });
+    onProbleme?.({ refuz: salvare === "eroare" ? refuz : null, incomplet, nrIncomplete: incomplete.length, oprire });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [salvare, refuz, incomplet, incomplete.length]);
+  }, [salvare, refuz, incomplet, incomplete.length, oprire?.text]);
 
   // S29b: la parasirea paginii, ce astepta salvarea automata pleaca spre server (pana acum se pierdea)
   const poateCurent = useRef(oferta.poateModifica);
@@ -278,6 +289,7 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
   const banda = (id: IdRubrica) => ({ id, stransa: stranse.has(id), onComuta: () => comuta(id), rezumat: rezumatRubrica(id, stare, rezultat) });
 
   return (
+    <Intrebari stare={stare} potriviri={potriviri}>
     <div className="zona-produse" onKeyDown={navigheazaTastatura}>
       {activa && slotBara && createPortal(<BaraRubrici numere={numarPeRubrici(stare)} activa={rubricaActiva} onSalt={sariLa} />, slotBara)}
       <div className="cap-produse">
@@ -331,6 +343,14 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
           <li>La blocurile cu rânduri (accesorii la lungimi, șipcă), coșul de la capătul rândului scoate doar rândul; „Scoate accesoriul / rubrica / sistemul / învelitoarea” e în antetul blocului și cere confirmare când blocul are ceva completat.</li>
           <li>Toate rubricile sunt deschise când intri în ofertă, cu lista lor întreagă. Un clic pe banda unei rubrici o strânge pe un rând (arată ce are completat); încă un clic o deschide la loc. Strângerea e doar pentru ochi: nu schimbă nimic în ofertă, în calcul sau în documente.</li>
           <li>Bara de rubrici de sus arată câte produse au cantitate în fiecare rubrică (cele fără nimic completat apar șterse doar acolo); un clic sare la rubrică și o deschide dacă era strânsă.</li>
+          <li>
+            Învelitoarea fără culoare e „incompletă”: oferta se salvează, dar statusul și documentele (PDF-urile și formularul Bilka) sunt oprite până alegi culoarea. La fel accesoriile rămase fără culoare și accesoriile legate de învelitoare care au rămas pe altă cheie (alt finisaj sau altă grosime) decât ea — pentru ele, sub
+            învelitoare apare butonul „Trece accesoriile pe cheia învelitorii”.
+          </li>
+          <li>
+            Când schimbi finisajul, grosimea sau culoarea învelitorii, softul întreabă: accesoriile completate trec și ele pe cheia nouă (același produs, aceeași cantitate), iar rubricile cu culoarea lor (sistem pluvial, lungimi, șipcă, secțiuni de sine stătătoare, învelitoarea secundară) apar cu bifa „trece și pe RAL …”. Când alegi
+            într-o asemenea rubrică altă culoare decât a învelitorii, softul întreabă o dată; rubrica poartă apoi eticheta „altă culoare decât învelitoarea”.
+          </li>
           <li>Învelitoarea se alege în cascadă: tip → model → finisaj → grosime → culoare; cantitatea în mp direct, prin panotaj (lungime × bucăți, cu Tab și săgeți) sau amândouă. Prima învelitoare e principală; „Adaugă învelitoare” pentru secundare.</li>
           <li>Fiecare rubrică arată lista implicită pentru categoria învelitorii principale; restul produselor sunt sub „+ Adaugă…”, căutate în catalog pe rubrică și pe cheia de culoare. Produsul adăugat apare fără cantitate și rămâne pe ecran până îl scoți din coș; cât e gol nu intră în calcul și în documente. Cantitățile sunt manuale, fără calcule.</li>
           <li>Accesoriile standard, speciale 2 ML și fixarea iau culoarea învelitorii principale; pentru o învelitoare secundară cu altă cheie există „Adaugă pentru învelitoarea secundară”. Pluvialul, șipca și accesoriile la lungimi își aleg finisajul și culoarea.</li>
@@ -339,5 +359,6 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
         </ul>
       </Ajutor>
     </div>
+    </Intrebari>
   );
 }

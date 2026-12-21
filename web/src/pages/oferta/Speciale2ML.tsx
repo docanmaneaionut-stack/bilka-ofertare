@@ -3,9 +3,13 @@ import { apiCatalogEditor, type ProdusEditor, type StructuraOferta } from "../..
 import { BtnSterge } from "../../components/BtnSterge";
 import { CasutaCantitate } from "../../components/CasutaCantitate";
 import { Mesaj, textEroare } from "../../components/ui";
+import { SectiuneFaraCuloare } from "./FaraCuloare";
+import { EtichetaAltaCuloare, useIntrebari } from "./Intrebari";
 import type { Catalog } from "./Produse";
 import { NouaSectiuneDeSine } from "./Rubrica";
-import { cheieInvelitoare, cheieNoua, RUBRICI, sectiuneaLiniei, textCheie, type LinieUI, type StareEditor } from "./editor";
+import { idSectiune, numeSectiune } from "./culori";
+import { areCantitate, cheieInvelitoare, cheieNoua, RUBRICI, sectiuneaLiniei, textCheie, type LinieUI, type StareEditor } from "./editor";
+import { potrivireaLiniei } from "./schimbareCheie";
 
 type Cheie = { finisaj: string; grosime: string | null; ral: string };
 // de cine tine o sectiune de speciale: de o invelitoare (ii mosteneste strict cheia) sau de sine statatoare, cu cheia ei
@@ -30,9 +34,12 @@ export function Speciale2ML({ catalog, stare, set, poate }: Props) {
   const [deschise, setDeschise] = useState<Cheie[]>([]);
   const liniiDeSine = stare.linii.filter((l) => l.rubrica === RUBRICI.speciale2ml && !l.invelitoare && l.culoare);
   const cheiDeSine = [...new Map([...liniiDeSine.map((l) => l.culoare!), ...deschise].map((c) => [textCheie(c), c])).values()];
+  const { intreabaCuloare } = useIntrebari();
+  const deschide = (c: Cheie) => setDeschise((d) => (d.some((x) => textCheie(x) === textCheie(c)) ? d : [...d, c]));
   return (
     <section className="panou">
       <h2>Accesorii speciale 2 ML</h2>
+      <SectiuneFaraCuloare rubrica={RUBRICI.speciale2ml} catalog={catalog} stare={stare} set={set} poate={poate} />
       {principala?.produsId && principala.culoare ? (
         <SectiuneSpeciale catalog={catalog} stare={stare} set={set} poate={poate} tinta={{ invelitoare: principala.cheie, cheie: cheieInvelitoare(principala) }} titlu={`pentru ${principala.model} · ${textCheie(cheieInvelitoare(principala))}`} />
       ) : (
@@ -52,7 +59,7 @@ export function Speciale2ML({ catalog, stare, set, poate }: Props) {
       {cheiDeSine.map((c) => (
         <SectiuneSpeciale key={textCheie(c)} catalog={catalog} stare={stare} set={set} poate={poate} tinta={{ invelitoare: null, cheie: c }} titlu={`de sine stătătoare · ${textCheie(c)}`} />
       ))}
-      {poate && <NouaSectiuneDeSine catalog={catalog} eticheta="+ Accesorii speciale 2 ML de sine stătătoare" onAdauga={(c) => setDeschise((d) => (d.some((x) => textCheie(x) === textCheie(c)) ? d : [...d, c]))} cheiaPrincipalei={principala?.produsId && principala.culoare ? cheieInvelitoare(principala) : undefined} />}
+      {poate && <NouaSectiuneDeSine catalog={catalog} eticheta="+ Accesorii speciale 2 ML de sine stătătoare" onAdauga={(c) => intreabaCuloare({ id: idSectiune(RUBRICI.speciale2ml, c), nume: numeSectiune(RUBRICI.speciale2ml), culoare: c.ral, aplica: () => deschide(c) })} cheiaPrincipalei={principala?.produsId && principala.culoare ? cheieInvelitoare(principala) : undefined} />}
     </section>
   );
 }
@@ -146,10 +153,19 @@ function SectiuneSpeciale({ catalog, stare, set, poate, tinta, titlu }: { catalo
     })
     .filter((r): r is { cheie: string; linie: LinieUI | null; treapta: string } => r !== null);
   const grup = `speciale-${tinta.invelitoare ?? textCheie(tinta.cheie)}`;
+  // S31 (BUG-31): randul legat de invelitoare, dar pe alta cheie decat ea - marcat
+  const { potriviri } = useIntrebari();
+  const marcaj = (l: LinieUI | null): string | null => {
+    if (!tinta.invelitoare || !l || !areCantitate(l)) return null;
+    const fel = potrivireaLiniei(l, { finisaj: tinta.cheie.finisaj, grosime: tinta.cheie.grosime ?? "" }, potriviri)?.fel;
+    return fel === "echivalent" ? "pe altă cheie decât învelitoarea" : fel === "fara-echivalent" ? "nu există pe cheia învelitorii" : null;
+  };
 
   return (
     <div style={{ marginBottom: 20 }}>
-      <div className="banda">{titlu}</div>
+      <div className="banda">
+        {titlu} {!tinta.invelitoare && <EtichetaAltaCuloare id={idSectiune(RUBRICI.speciale2ml, tinta.cheie)} culoare={tinta.cheie.ral} />}
+      </div>
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
       <div className="tabel-invelis">
         <table className="tabel editabil">
@@ -164,7 +180,7 @@ function SectiuneSpeciale({ catalog, stare, set, poate, tinta, titlu }: { catalo
           </thead>
           <tbody>
             {randuri.map((r, idx) => (
-              <tr key={r.cheie} className={r.linie && r.linie.cantitate.trim() ? undefined : "inactiv"}>
+              <tr key={r.cheie} className={marcaj(r.linie) ? "rand-alta-cheie" : r.linie && r.linie.cantitate.trim() ? undefined : "inactiv"}>
                 <td>
                   <select
                     value={r.treapta}
@@ -181,7 +197,10 @@ function SectiuneSpeciale({ catalog, stare, set, poate, tinta, titlu }: { catalo
                   </select>
                 </td>
                 <td className="mic">{interval(r.treapta)}</td>
-                <td className="mic">{r.linie ? `${r.linie.produs.denumire} · ${r.linie.produs.cod}` : (produsTreapta(r.treapta)?.denumire ?? "—")}</td>
+                <td className="mic">
+                  {r.linie ? `${r.linie.produs.denumire} · ${r.linie.produs.cod}` : (produsTreapta(r.treapta)?.denumire ?? "—")}
+                  {marcaj(r.linie) && <span className="eticheta alta-cheie-rand">{marcaj(r.linie)}</span>}
+                </td>
                 <td>
                   <CasutaCantitate
                     value={r.linie?.cantitate ?? ""}

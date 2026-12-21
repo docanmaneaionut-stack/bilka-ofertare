@@ -2142,3 +2142,106 @@ td.mesaj-rand {
 .mesaj-fara-culoare {
   margin: 2px 0 0;
 }
+
+/* ---------------------------------------------------------------- S31, oprirea 2 (BUG-31, M18, BUG-33 b strans) */
+/* fereastra unica de la schimbarea cheii sau a culorii invelitorii: pana la trei randuri + „Da, continuă” / „Nu” */
+.dialog.dialog-schimbare {
+  width: min(600px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.dialog-schimbare p {
+  margin: 0;
+}
+
+.dialog-schimbare .actiuni {
+  justify-content: flex-end;
+}
+
+.rand-schimbare {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--bordura, #e5e7eb);
+  border-radius: 6px;
+}
+
+.rand-schimbare .camp-bifa {
+  font-weight: 500;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 3px 0;
+}
+
+.rand-schimbare .camp-bifa input {
+  margin-top: 3px;
+  flex: none;
+}
+
+.rand-schimbare.rand-fara-echivalent {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.rand-fara-culoarea-noua {
+  color: #92400e;
+}
+
+/* eticheta mica „altă culoare decât învelitoarea” (doar instiintare: nu opreste nimic) */
+.eticheta.alta-culoare {
+  background: #fef3c7;
+  color: #92400e;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+/* accesoriile legate de invelitoare, dar pe alta cheie decat ea: banda de sub invelitoare si randurile */
+.mesaj.alta-cheie p {
+  margin: 0 0 4px;
+}
+
+.mesaj.alta-cheie p:last-child {
+  margin-bottom: 0;
+}
+
+tr.rand-alta-cheie > td {
+  background: #fef2f2;
+}
+
+.eticheta.alta-cheie-rand {
+  margin-left: 6px;
+  background: var(--rosu);
+  color: #fff;
+}
+
+/* accesoriile ramase fara culoare (fara invelitoare si fara culoarea lor) */
+.banda.banda-problema {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* randul „Culori în comandă” din fereastra livrarii de la „De comandat” */
+.culori-in-comanda {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #78350f;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .eticheta.alta-culoare,
+  .eticheta.alta-cheie-rand {
+    white-space: normal;
+  }
+
+  .eticheta.alta-cheie-rand {
+    display: block;
+    margin: 2px 0 0;
+    width: fit-content;
+  }
+}

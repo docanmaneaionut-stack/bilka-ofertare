@@ -25,6 +25,7 @@ export function DialogLivrareBilka({
   telefonImplicit,
   etichetaConfirmare,
   nota,
+  culori,
   cuMentiuni,
   onConfirma,
   onRenunta,
@@ -34,6 +35,8 @@ export function DialogLivrareBilka({
   telefonImplicit?: string | null;
   etichetaConfirmare: string;
   nota?: string;
+  // S31 (M18): „Culori în comandă: învelitoare și accesorii RAL 7016 mat · sistem pluvial RAL 3011” - cand oferta are mai multe culori
+  culori?: string | null;
   cuMentiuni?: boolean;
   onConfirma: (alegere: AlegereLivrareBilka, mentiuni: string | null) => Promise<void>;
   onRenunta: () => void;
@@ -63,6 +66,7 @@ export function DialogLivrareBilka({
       <form className="dialog dialog-ingust" onSubmit={trimite}>
         <h2>Livrarea de la Bilka</h2>
         {nota && <p className="mic text-secundar">{nota}</p>}
+        {culori && <p className="culori-in-comanda">{culori}</p>}
         <label className="camp-bifa">
           <input type="radio" name="livrare-bilka" checked={tip === "DEPOZIT"} onChange={() => setTip("DEPOZIT")} />
           <span>la depozitul nostru</span>

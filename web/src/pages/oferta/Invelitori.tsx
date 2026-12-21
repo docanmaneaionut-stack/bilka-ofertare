@@ -1,11 +1,14 @@
-import type { ReactNode } from "react";
-import type { StructuraOferta } from "../../api";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { apiCatalogEditor, type StructuraOferta } from "../../api";
 import { CasutaCantitate, numarDinText } from "../../components/CasutaCantitate";
 import { ScoateBloc } from "../../components/ScoateBloc";
 import { nr } from "../../lib/numere";
 import type { Catalog } from "./Produse";
-import { culoriPentru, deModel, finisaje, grosimi, invelitoareGoala, invelitoriTrimise, latimeDinCatalog, modele, optiuni, produsAles, ral, tipuri, variantePentru, type InvelitoareUI, type StareEditor, culoareDupaSchimbare } from "./editor";
-import { MESAJ_RAND, stareaRandului } from "./probleme";
+import { culoriPentru, deModel, finisaje, grosimi, invelitoareGoala, invelitoriTrimise, latimeDinCatalog, modele, optiuni, produsAles, ral, tipuri, variantePentru, type InvelitoareUI, type LinieUI, type StareEditor, culoareDupaSchimbare } from "./editor";
+import { DialogSchimbareInvelitoare, EtichetaAltaCuloare, useIntrebari, type PropunereSchimbare } from "./Intrebari";
+import { aceeasiCuloare, idInvelitoare, randuriCulori, treceRubricaPeCuloare } from "./culori";
+import { locAltaCheie, MESAJ_RAND, stareaRandului } from "./probleme";
+import { accesoriiPeAltaCheie, aplicaTrecerea, cheiePotrivire, liniiLegate, type Potrivire } from "./schimbareCheie";
 import { useRandInLucru } from "./randInLucru";
 
 type Props = { catalog: Catalog; stare: StareEditor; set: (f: (s: StareEditor) => StareEditor) => void; poate: boolean; structura: StructuraOferta | null };
@@ -18,9 +21,99 @@ type Props = { catalog: Catalog; stare: StareEditor; set: (f: (s: StareEditor) =
 // pozitii pe coloana cate randuri are selectia (8 -> 16, tabla cutata 9 -> 18), numerotate
 // pe coloane; pozitiile peste sub coloana a treia; totalurile sub coloane. Stilul compact
 // (variabilele --rand-compact / --casuta-compact / --banda-categorie din index.css).
+// ce tine de cascada (alegerea produsului si a culorii) - la „Nu”, invelitoarea revine la acestea
+const dinCascada = (i: InvelitoareUI) => ({ produsId: i.produsId, furnizor: i.furnizor, tip: i.tip, model: i.model, variantaProfil: i.variantaProfil, montaj: i.montaj, optiune: i.optiune, finisaj: i.finisaj, grosime: i.grosime, culoare: i.culoare, latimeTotalaM: i.latimeTotalaM });
+const textCheieNoua = (i: { finisaj: string; grosime: string; culoare: string }) => [i.finisaj, i.grosime.replace(/\s*mm$/, ""), i.culoare].filter(Boolean).join(" · ");
+
 export function Invelitori({ catalog, stare, set, poate, structura }: Props) {
-  const seteaza = (cheie: string, schimba: (i: InvelitoareUI) => InvelitoareUI) =>
-    set((s) => ({ ...s, invelitori: s.invelitori.map((i) => (i.cheie === cheie ? schimba(i) : i)) }));
+  const { potriviri, intreabaCuloare } = useIntrebari();
+  const aplica = (cheie: string, schimba: (i: InvelitoareUI) => InvelitoareUI) => set((s) => ({ ...s, invelitori: s.invelitori.map((i) => (i.cheie === cheie ? schimba(i) : i)) }));
+  // S31 (BUG-31): ultima stare COMPLETA (cu produs) a fiecarei invelitori - fata de ea se vede ca s-au schimbat
+  // finisajul, grosimea sau culoarea, si la ea revine invelitoarea la „Nu”. Cat cascada e la mijloc (fara
+  // grosime inca) nu se intreaba nimic.
+  const baza = useRef(new Map<string, InvelitoareUI>());
+  // ultima culoare avuta (finisajul nou poate goli culoarea pana o alegi): fata de ea se intreaba rubricile independente
+  const culoareDinainte = useRef(new Map<string, string>());
+  const [intrebare, setIntrebare] = useState<{ propunere: PropunereSchimbare; cheie: string; noua: InvelitoareUI | null; raspunsuri: Map<string, Potrivire> } | null>(null);
+  useEffect(() => {
+    if (intrebare) return;
+    for (const i of stare.invelitori) {
+      if (i.produsId) baza.current.set(i.cheie, i);
+      if (i.produsId && i.culoare) culoareDinainte.current.set(i.cheie, i.culoare);
+    }
+  }, [stare.invelitori, intrebare]);
+
+  // fereastra: accesoriile legate fata de cheia data (raspunsurile vin de la server) si rubricile independente
+  const propune = async (inv: InvelitoareUI, noua: InvelitoareUI | null, culoareVeche: string | null) => {
+    const tinta = noua ?? inv;
+    const cheie = { finisaj: tinta.finisaj, grosime: tinta.grosime };
+    const legate = liniiLegate(stare, inv.cheie);
+    const raspunsuri = new Map<string, Potrivire>(potriviri);
+    const deCerut = [...new Set(legate.map((l) => l.produs.id))].filter((id) => !raspunsuri.has(cheiePotrivire(cheie, id)));
+    if (deCerut.length > 0) {
+      try {
+        for (const p of (await apiCatalogEditor.echivalente(cheie, deCerut)).potriviri) raspunsuri.set(cheiePotrivire(cheie, p.produsId), { fel: p.fel, produs: p.produs });
+      } catch {
+        // fara raspuns de la server accesoriile raman pe loc; se marcheaza cand raspunsul vine
+      }
+    }
+    const { trec, faraEchivalent } = accesoriiPeAltaCheie(stare, inv, cheie, raspunsuri, Boolean(noua));
+    const culori = culoareVeche !== null && tinta.culoare ? randuriCulori(stare, catalog.ref, culoareVeche, tinta.culoare, catalog.invelitori) : [];
+    const propunere: PropunereSchimbare = {
+      titlu: noua ? "Învelitoarea se schimbă" : "Accesoriile trec pe cheia învelitorii",
+      cheieNoua: textCheieNoua(tinta),
+      faraSchimbare: !noua,
+      trec,
+      raman: faraEchivalent,
+      culoareNoua: culori.length > 0 ? tinta.culoare : null,
+      culori,
+    };
+    if (trec.length === 0 && faraEchivalent.length === 0 && culori.length === 0) {
+      // nimic de intrebat: schimbarea se aplica; randurile fara cantitate urmeaza si ele cheia noua
+      set((s) => aplicaTrecerea({ ...s, invelitori: s.invelitori.map((i) => (i.cheie === inv.cheie ? tinta : i)) }, inv.cheie, cheie, raspunsuri, Boolean(noua)));
+      return;
+    }
+    setIntrebare({ propunere, cheie: inv.cheie, noua, raspunsuri });
+  };
+
+  const seteaza = (cheie: string, schimba: (i: InvelitoareUI) => InvelitoareUI) => {
+    const veche = stare.invelitori.find((i) => i.cheie === cheie);
+    const b = baza.current.get(cheie);
+    if (!veche || !b || !poate) return aplica(cheie, schimba);
+    const noua = schimba(veche);
+    if (!noua.produsId) return aplica(cheie, schimba);
+    const cheieSchimbata = noua.finisaj !== b.finisaj || noua.grosime !== b.grosime;
+    // culoarea invelitorii principale: rubricile independente apar in fereastra, fiecare cu bifa ei (pct. 12)
+    const culoareVeche = culoareDinainte.current.get(cheie) ?? "";
+    const culoareSchimbata = stare.invelitori[0]?.cheie === cheie && Boolean(culoareVeche) && Boolean(noua.culoare) && !aceeasiCuloare(culoareVeche, noua.culoare);
+    if (!cheieSchimbata && !culoareSchimbata) return aplica(cheie, schimba);
+    if (!cheieSchimbata && randuriCulori(stare, catalog.ref, culoareVeche, noua.culoare, catalog.invelitori).length === 0) return aplica(cheie, schimba);
+    void propune(veche, noua, culoareSchimbata ? culoareVeche : null);
+  };
+  // culoarea aleasa de om: la invelitoarea secundara, alta decat a principalei -> intrebarea de la M18
+  const alegeCuloarea = (inv: InvelitoareUI, idx: number, culoare: string) => {
+    if (idx === 0) return seteaza(inv.cheie, (i) => ({ ...i, culoare }));
+    intreabaCuloare({ id: idInvelitoare(inv.cheie), nume: `învelitoarea secundară ${idx + 1}`, culoare, aplica: () => seteaza(inv.cheie, (i) => ({ ...i, culoare })) });
+  };
+  const raspunde = (da: boolean, bifate: string[]) => {
+    const q = intrebare;
+    if (!q) return;
+    setIntrebare(null);
+    const b = baza.current.get(q.cheie);
+    if (!da) {
+      // „Nu”: invelitoarea ramane cum era
+      if (q.noua && b) aplica(q.cheie, (i) => ({ ...i, ...dinCascada(b) }));
+      return;
+    }
+    const tinta = q.noua;
+    set((s) => {
+      let dupa = tinta ? { ...s, invelitori: s.invelitori.map((i) => (i.cheie === q.cheie ? tinta : i)) } : s;
+      const inv = dupa.invelitori.find((i) => i.cheie === q.cheie);
+      if (inv) dupa = aplicaTrecerea(dupa, q.cheie, { finisaj: inv.finisaj, grosime: inv.grosime }, q.raspunsuri, Boolean(tinta));
+      if (q.propunere.culoareNoua) for (const id of bifate) dupa = treceRubricaPeCuloare(dupa, id, q.propunere.culoareNoua);
+      return dupa;
+    });
+  };
   // M1: cantitatile vin pe id-ul din baza, necunoscut pe ecran; ordinea e aceeasi
   // cu a invelitorilor trimise (doua invelitori cu acelasi produs se disting asa)
   const trimise = invelitoriTrimise(stare);
@@ -41,6 +134,9 @@ export function Invelitori({ catalog, stare, set, poate, structura }: Props) {
           poate={poate}
           calcul={calculPentru(inv)}
           onSchimba={(f) => seteaza(inv.cheie, f)}
+          onAlegeCuloarea={(v) => alegeCuloarea(inv, idx, v)}
+          peAltaCheie={poate && inv.produsId ? accesoriiPeAltaCheie(stare, inv, { finisaj: inv.finisaj, grosime: inv.grosime }, potriviri) : null}
+          onTreceAccesoriile={() => void propune(inv, null, null)}
           onSterge={idx > 0 ? () => set((s) => ({ ...s, invelitori: s.invelitori.filter((i) => i.cheie !== inv.cheie), linii: s.linii.filter((l) => l.invelitoare !== inv.cheie) })) : undefined}
           produseLegate={stare.linii.filter((l) => l.invelitoare === inv.cheie).length}
         />
@@ -50,11 +146,13 @@ export function Invelitori({ catalog, stare, set, poate, structura }: Props) {
           + Adaugă învelitoare
         </button>
       )}
+      {intrebare && <DialogSchimbareInvelitoare propunere={intrebare.propunere} onDa={(bifate) => raspunde(true, bifate)} onNu={() => raspunde(false, [])} />}
     </section>
   );
 }
 
 const POZITIE_GOALA = { lungimeM: "", bucati: "" };
+const denumiri = (linii: LinieUI[]) => (linii.length <= 3 ? linii.map((l) => l.produs.denumire).join("; ") : `${linii.slice(0, 3).map((l) => l.produs.denumire).join("; ")} și încă ${linii.length - 3}`);
 const ro2 = (n: number) => nr(n, 2);
 const ro3 = (s: string) => nr(s, 3);
 
@@ -68,6 +166,9 @@ function BlocInvelitoare({
   poate,
   calcul,
   onSchimba,
+  onAlegeCuloarea,
+  peAltaCheie,
+  onTreceAccesoriile,
   onSterge,
   produseLegate = 0,
 }: {
@@ -77,6 +178,10 @@ function BlocInvelitoare({
   poate: boolean;
   calcul: StructuraOferta["cantitati"]["invelitori"][number] | null;
   onSchimba: (f: (i: InvelitoareUI) => InvelitoareUI) => void;
+  onAlegeCuloarea: (culoare: string) => void;
+  // S31 (BUG-31): accesoriile legate de invelitoare aflate pe alta cheie decat ea (null = nu se marcheaza)
+  peAltaCheie: { trec: LinieUI[]; faraEchivalent: LinieUI[] } | null;
+  onTreceAccesoriile: () => void;
   onSterge?: () => void;
   produseLegate?: number;
 }) {
@@ -219,14 +324,15 @@ function BlocInvelitoare({
             <span className={faraCuloare ? "fara-culoare" : undefined} data-loc={`culoare-inv-${inv.cheie}`}>
               {select(
                 inv.culoare,
-                (v) => onSchimba((i) => ({ ...i, culoare: v })),
+                onAlegeCuloarea,
                 !produs,
                 culori.map((c) => ({ valoare: ral(c), text: ral(c) })),
               )}
             </span>,
           )}
-          {/* S31 (BUG-33 b): invelitoarea fara culoare se poate oferta, dar nu se poate comanda */}
-          {faraCuloare && <p className="mesaj-rand mesaj-fara-culoare">Alege culoarea: fără ea oferta nu se poate comanda (nici „Comandat”, nici formularul Bilka).</p>}
+          {idx > 0 && <EtichetaAltaCuloare id={idInvelitoare(inv.cheie)} culoare={inv.culoare} />}
+          {/* S31 (BUG-33 b, strans la oprirea 2): invelitoarea fara culoare e „incompleta” - opreste statusul si documentele */}
+          {faraCuloare && <p className="mesaj-rand mesaj-fara-culoare">Alege culoarea: fără ea statusul și documentele (PDF-urile și formularul Bilka) sunt oprite. Oferta se salvează și poți lucra mai departe în ea.</p>}
           {cuMontaj &&
             rand(
               "Montaj",
@@ -288,6 +394,26 @@ function BlocInvelitoare({
             </p>
           ) : null;
         })}
+      {/* S31 (BUG-31): accesoriile legate de invelitoare, dar pe alta cheie decat ea - marcate; cat oferta nu e
+          comandata opresc statusul si documentele, iar butonul le trece pe cheia invelitorii (aceeasi fereastra) */}
+      {peAltaCheie && peAltaCheie.trec.length + peAltaCheie.faraEchivalent.length > 0 && (
+        <div className="mesaj avertizare alta-cheie" data-loc={locAltaCheie(inv.cheie)} tabIndex={-1}>
+          {peAltaCheie.trec.length > 0 && (
+            <p>
+              {peAltaCheie.trec.length === 1 ? "1 accesoriu legat de învelitoare e" : `${peAltaCheie.trec.length} accesorii legate de învelitoare sunt`} pe altă cheie decât ea ({textCheieNoua({ ...inv, culoare: "" })}): {denumiri(peAltaCheie.trec)}.{" "}
+              <button className="buton secundar mic" type="button" onClick={onTreceAccesoriile}>
+                Trece accesoriile pe cheia învelitorii
+              </button>
+            </p>
+          )}
+          {peAltaCheie.faraEchivalent.length > 0 && (
+            <p>
+              {peAltaCheie.faraEchivalent.length === 1 ? "1 accesoriu legat nu există" : `${peAltaCheie.faraEchivalent.length} accesorii legate nu există`} pe cheia învelitorii ({textCheieNoua({ ...inv, culoare: "" })}): {denumiri(peAltaCheie.faraEchivalent)} — scoate-{peAltaCheie.faraEchivalent.length === 1 ? "l" : "le"} sau alege alt produs.
+            </p>
+          )}
+          <p className="mic">Cât rămân așa, statusul și documentele sunt oprite.</p>
+        </div>
+      )}
       <div className="bi-totaluri">
         {inv.mod !== "mp" && (
           <>

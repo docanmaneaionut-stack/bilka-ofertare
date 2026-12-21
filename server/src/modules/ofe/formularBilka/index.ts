@@ -11,7 +11,7 @@ import { scrieIstoric } from "../istoric.js";
 import { ETICHETA_LIVRARE_BILKA, MESAJ_FARA_LIVRARE_BILKA } from "../livrareBilka.js";
 import { rezultatSauSalvat } from "../preturi.js";
 import { poateVedeaOferta } from "../vizibilitate.js";
-import { invelitoriFaraCuloare, mesajFaraCuloare } from "../faraCuloare.js";
+import { mesajOpriri, opririOferta } from "../opriri.js";
 import { amprentaNecesar } from "./amprenta.js";
 import { EroareNumeLipsa, umpleFormulare, type FormularUmplut } from "./continut.js";
 import { citesteSablon, EroareSablon, type Sablon } from "./sablon.js";
@@ -70,10 +70,11 @@ export function fisiereDinUmplere(sablon: Sablon, formulare: FormularUmplut[]): 
 export async function genereazaFormulareBilka(ofertaId: string, u: Utilizator) {
   const o = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: { ...includeProduse, client: { select: { nume: true, telefon: true, localitate: true } }, comanda: { select: { livrareBilka: true, livrareBilkaLocalitate: true, livrareBilkaTelefon: true } }, firma: { select: { denumire: true, sablonBilka: true, sablonBilkaVersiune: true } } } });
   if (!(STATUSURI_FORMULAR as readonly string[]).includes(o.status)) throw new EroareDocument("Formularele Bilka se generează de la statusul „De comandat” (și la „Comandat”, din rezultatul salvat)", 409);
-  // S31 (BUG-33 b): o invelitoare fara culoare nu se comanda - nici formularul nu se genereaza. Ofertele deja
-  // comandate raman cum sunt (formularele lor se pot regenera din rezultatul salvat).
-  const faraCuloare = o.status === "COMANDAT" ? [] : invelitoriFaraCuloare(o.invelitori);
-  if (faraCuloare.length > 0) throw new EroareDocument(mesajFaraCuloare(faraCuloare, "formularul Bilka nu se poate genera"), 409);
+  // S31 (BUG-33 b strans, BUG-31): invelitoarea fara culoare, accesoriul ramas fara culoare si accesoriul legat
+  // pe alta cheie opresc formularul. Ofertele deja comandate raman cum sunt (formularele lor se pot regenera
+  // din rezultatul salvat) - opririOferta nu le opreste.
+  const opriri = await opririOferta(o);
+  if (opriri.length > 0) throw new EroareDocument(mesajOpriri(opriri, "formularul Bilka nu se poate genera"), 409);
   const livrare = o.status === "COMANDAT" && o.comanda ? o.comanda : o;
   if (!livrare.livrareBilka && o.status !== "COMANDAT") throw new EroareDocument(MESAJ_FARA_LIVRARE_BILKA, 409, [{ camp: "livrareBilka", eticheta: ETICHETA_LIVRARE_BILKA, mesaj: MESAJ_FARA_LIVRARE_BILKA }]);
   const antetLivrare =

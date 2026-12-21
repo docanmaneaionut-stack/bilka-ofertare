@@ -7,6 +7,8 @@ import { Camp, Mesaj, textEroare } from "../../components/ui";
 import { ordoneazaFinisaje } from "../../lib/finisaje";
 import type { Catalog } from "./Produse";
 import { cheieNoua, culoriPentru, ral, RUBRICI, sectiuneaLiniei, sipciTrimise, type LinieUI, type SipcaUI, type StareEditor, culoareDupaSchimbare } from "./editor";
+import { EtichetaAltaCuloare, useIntrebari } from "./Intrebari";
+import { idSipca } from "./culori";
 import { locCuloare, MESAJ_RAND, MESAJ_TRONSON, stareaRandului, stareaTronsonului } from "./probleme";
 import { useRandInLucru } from "./randInLucru";
 
@@ -109,6 +111,7 @@ function RubricaSipca({ idx, litera, s, produse, catalog, stare, set, poate, cal
   const stariTronsoane = s.tronsoane.map(stareaTronsonului);
   const completate = s.varianta === "comanda" ? stariPozitii.filter((x) => x !== "gol").length : stariTronsoane.filter((x) => x !== "gol").length;
   const faraCuloare = Boolean(linie) && !(linie?.culoare?.ral ?? "").trim();
+  const { intreabaCuloare } = useIntrebari();
   const scoatePozitia = (i: number) => {
     const rest = pozitii.filter((_, j) => j !== i);
     setLinie({ pozitii: rest.length > 0 ? rest : [{ lungimeM: "", bucati: "" }] });
@@ -186,7 +189,17 @@ function RubricaSipca({ idx, litera, s, produse, catalog, stare, set, poate, cal
           </select>
         </Camp>
         <Camp eticheta="Culoare">
-          <select value={linie?.culoare?.ral ?? ""} onChange={(e) => linie && setLinie({ culoare: { ...linie.culoare!, ral: e.target.value }, sectiune: sectiuneaLiniei(RUBRICI.sipca, null, { ...linie.culoare!, ral: e.target.value }) })} disabled={!poate || !linie} data-loc={locCuloare(s.linie)} className={faraCuloare ? "cu-problema" : undefined}>
+          {/* S31 (M18): alta culoare decat a invelitorii - intrebarea vine o data, la alegere */}
+          <select
+            value={linie?.culoare?.ral ?? ""}
+            onChange={(e) => {
+              const culoare = e.target.value;
+              if (linie) intreabaCuloare({ id: idSipca(s.linie), nume: stare.sipci.length > 1 && litera ? `șipcă (rubrica ${litera})` : "șipcă", culoare, aplica: () => setLinie({ culoare: { ...linie.culoare!, ral: culoare }, sectiune: sectiuneaLiniei(RUBRICI.sipca, null, { ...linie.culoare!, ral: culoare }) }) });
+            }}
+            disabled={!poate || !linie}
+            data-loc={locCuloare(s.linie)}
+            className={faraCuloare ? "cu-problema" : undefined}
+          >
             <option value="">alege…</option>
             {culori.map((c) => (
               <option key={c} value={ral(c)}>
@@ -209,6 +222,7 @@ function RubricaSipca({ idx, litera, s, produse, catalog, stare, set, poate, cal
       )}
 
       {faraCuloare && <p className="mesaj-rand">Alege culoarea: fără ea oferta nu se poate salva.</p>}
+      <EtichetaAltaCuloare id={idSipca(s.linie)} culoare={linie?.culoare?.ral} />
 
       {linie && s.varianta === "comanda" && (
         <table className="tabel editabil" style={{ maxWidth: 560 }}>

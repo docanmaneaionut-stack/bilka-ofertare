@@ -9,6 +9,7 @@ import type { CampInvalid } from "../../../middleware/erori.js";
 import { numarComplet } from "../clienti.js";
 import { amprentaPentruLista, peNecesarulVechi } from "../formularBilka/amprenta.js";
 import { includeProduse } from "../intrareMot.js";
+import { mesajOpriri, opririOferta } from "../opriri.js";
 import { rangDeAfisare } from "../ordineAfisare.js";
 import { scrieIstoric } from "../istoric.js";
 import { rezultatSauSalvat } from "../preturi.js";
@@ -99,6 +100,10 @@ export async function htmlPentru(ofertaId: string, tip: TipDocument): Promise<{ 
 }
 
 export async function genereazaDocument(ofertaId: string, tip: TipDocument, u: Utilizator) {
+  // S31, oprirea 2 (BUG-33 b strans, BUG-31): pe o oferta necomandata, invelitoarea fara culoare, accesoriul
+  // ramas fara culoare si accesoriul legat pe alta cheie opresc orice PDF; ofertele comandate nu se opresc
+  const opriri = await opririOferta(await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: includeProduse }));
+  if (opriri.length > 0) throw new EroareDocument(mesajOpriri(opriri, "documentul nu se generează"), 409);
   const { html, subsolStanga, versiune, numarComplet: nrComplet } = await htmlPentru(ofertaId, tip);
   const pdf = await randeazaPdf(html, { subsolStanga });
   const pagini = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length || null;

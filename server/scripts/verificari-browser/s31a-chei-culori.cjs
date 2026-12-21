@@ -2,7 +2,8 @@
 // lasate de tests/ofe-s31a.test.ts: firma cu sablonul Bilka incarcat, lista implicita cu randurile zincate):
 //   BUG-33 a - culoarea unica se pune singura (T18 zincat -> ZINC), rubricile legate se deschid pe loc;
 //   M20      - la cheia zincata lista de fixare are holtsuruburile zincate; IDM-0047 refacuta: o oferta, un formular;
-//   BUG-33 b - invelitoarea fara culoare e marcata si opreste doar „Comandat” si formularul Bilka; la o oferta
+//   BUG-33 b - invelitoarea fara culoare e marcata si opreste statusurile si documentele (regula stransa la oprirea 2,
+//              „Decizii la planul S31” pct. 13; la prima oprire oprea doar „Comandat” si formularul Bilka); la o oferta
 //              salvata nimic nu se completeaza de la sine;
 //   BUG-33 c - (propunere) sectiunea de sine statatoare cu cheia invelitorii nu se deschide; una salvata asa e
 //              semnalata si se muta la invelitoare;
@@ -178,26 +179,28 @@ const BLOC = "#rubrica-lungimi .bloc-randuri";
   v.verifica("învelitoarea fără culoare se salvează (oferta se poate face)", (await gata()) === "salvat", await stare());
   await pauza(600);
   const marcaj = await page.evaluate(() => ({ camp: Boolean(document.querySelector("#rubrica-invelitori .fara-culoare select")), mesaj: document.querySelector("#rubrica-invelitori .mesaj-fara-culoare")?.textContent.trim() ?? "", punct: Boolean(document.querySelector("#tab-produse .punct-rosu")), subFila: document.querySelector("#tab-produse .fila-rezumat")?.textContent.trim() ?? "", incomplet: Boolean(document.querySelector(".mentiune-incomplet")) }));
-  v.verifica("BUG-33 b: învelitoarea fără culoare e marcată pe ecran, cu mesajul ei", marcaj.camp && /nu se poate comanda/.test(marcaj.mesaj), JSON.stringify(marcaj));
-  v.verifica("BUG-33 b: fila Produse are punctul roșu („învelitoare fără culoare”), dar NU e „rând incomplet”", marcaj.punct && /învelitoare fără culoare/.test(marcaj.subFila) && !marcaj.incomplet, JSON.stringify(marcaj));
+  // S31, oprirea 2 („Decizii la planul S31” pct. 13): BUG-33 (b) s-a strans - invelitoarea fara culoare e „incompleta” si
+  // opreste TOATE statusurile si TOATE documentele (nu doar „Comandat” si formularul Bilka)
+  v.verifica("BUG-33 b: învelitoarea fără culoare e marcată pe ecran, cu mesajul ei", marcaj.camp && /statusul și documentele .* sunt oprite/.test(marcaj.mesaj), JSON.stringify(marcaj));
+  v.verifica("BUG-33 b (strâns): fila Produse are punctul roșu „învelitoare fără culoare”, cu mențiunea lângă stare", marcaj.punct && /învelitoare fără culoare/.test(marcaj.subFila) && marcaj.incomplet, JSON.stringify(marcaj));
   await laRubrica("invelitori");
   await A.captura("e-04-bug33b-invelitoare-fara-culoare-marcata");
   await apasaStatus("Transmisă");
-  v.verifica("BUG-33 b: celelalte statusuri trec („Transmisă”)", (await baza(o2.id)).status === "TRANSMISA");
+  await asteapta(async () => /nu are culoare/.test(await mesajePagina()), 10000);
+  v.verifica("BUG-33 b (strâns): niciun status nu trece („Transmisă” e oprit, cu mesajul care numește învelitoarea)", /Învelitoarea .*T18.* nu are culoare/.test(await mesajePagina()) && (await baza(o2.id)).status !== "TRANSMISA", (await mesajePagina()).slice(0, 220));
   const pdf2 = await A.api(`/api/oferte/${o2.id}/documente`, { method: "POST", body: { tip: "OFERTA" } });
-  v.verifica("BUG-33 b: PDF-ul de ofertă se generează", pdf2.status === 201, String(pdf2.status));
-  await A.api(`/api/oferte/${o2.id}/status`, { method: "PUT", body: { status: "DE_COMANDAT", livrareBilka: { tip: "DEPOZIT" } } });
-  await deschide(o2.id);
-  await page.evaluate(() => [...document.querySelectorAll(".rand-oferta button")].find((b) => b.textContent.trim().startsWith("Formulare Bilka"))?.click());
-  await asteapta(async () => /nu are culoare/.test(await mesajePagina()), 15000);
-  const refuzFormular = await mesajePagina();
-  v.verifica("BUG-33 b: formularul Bilka e refuzat, cu mesajul care numește învelitoarea", /Învelitoarea .*T18.* nu are culoare/.test(refuzFormular) && /formularul Bilka nu se poate genera/.test(refuzFormular), refuzFormular.slice(0, 260));
+  v.verifica("BUG-33 b (strâns): PDF-ul de ofertă e oprit și el", pdf2.status === 409 && /nu are culoare/.test(pdf2.eroare ?? ""), `${pdf2.status} ${pdf2.eroare ?? ""}`.slice(0, 220));
+  const refuzDeComandat = await A.api(`/api/oferte/${o2.id}/status`, { method: "PUT", body: { status: "DE_COMANDAT", livrareBilka: { tip: "DEPOZIT" } } });
+  const refuzFormular = await A.api(`/api/oferte/${o2.id}/formulare-bilka`, { method: "POST", body: {} });
+  // oferta fara culoare nu mai ajunge la „De comandat”: formularul Bilka e oprit inca de la status (oprirea lui pe o oferta
+  // ajunsa in „De comandat” inainte de regula e in tests/ofe-s31a.test.ts)
+  v.verifica("BUG-33 b: „De comandat” e refuzat, cu mesajul care numește învelitoarea, iar formularul Bilka nu se generează", refuzDeComandat.status === 409 && /Învelitoarea .*T18.* nu are culoare/.test(refuzDeComandat.eroare ?? "") && refuzFormular.status === 409, `${refuzDeComandat.status} ${refuzDeComandat.eroare ?? ""} · ${refuzFormular.status} ${refuzFormular.eroare ?? ""}`.slice(0, 300));
   await page.evaluate(() => window.scrollTo(0, 0));
   await A.captura("e-05-bug33b-formularul-refuzat");
   await apasaStatus("Comandat");
-  await asteapta(async () => /nu se poate comanda/.test(await page.evaluate(() => document.body.innerText)), 10000);
-  const refuzComandat = await page.evaluate(() => [...document.querySelectorAll(".mesaj, .sub-statusuri, .rand-statusuri + *")].map((m) => m.textContent.trim()).filter((t) => /nu are culoare/.test(t)).join(" | "));
-  v.verifica("BUG-33 b: „Comandat” e refuzat, cu mesajul care numește învelitoarea; statusul rămâne „De comandat”", /Învelitoarea .*T18.* nu are culoare/.test(refuzComandat) && (await baza(o2.id)).status === "DE_COMANDAT", refuzComandat.slice(0, 260));
+  await asteapta(async () => /nu are culoare/.test(await mesajePagina()), 10000);
+  const refuzComandat = await mesajePagina();
+  v.verifica("BUG-33 b: „Comandat” e refuzat, cu mesajul care numește învelitoarea; statusul rămâne cel de dinainte", /Învelitoarea .*T18.* nu are culoare/.test(refuzComandat) && (await baza(o2.id)).status === "IN_LUCRU", refuzComandat.slice(0, 260));
   await page.evaluate(() => window.scrollTo(0, 0));
   await A.captura("e-06-bug33b-comandat-refuzat");
   // cu culoarea aleasa (un clic), marcajul dispare

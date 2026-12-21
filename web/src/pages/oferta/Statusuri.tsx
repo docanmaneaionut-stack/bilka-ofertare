@@ -4,6 +4,7 @@ import { apiDocumente, apiStatus, dataRo, EroareCerere, ETICHETA_STATUS, STATUSU
 import { DialogLivrareBilka, textAlegereLivrare } from "../../components/DialogLivrareBilka";
 import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
 import { lei } from "../../lib/numere";
+import { culoriInComanda } from "./culori";
 import { formularePeNecesarulVechi } from "./formulareVechi";
 
 // Statusurile ofertei (FISA-OFERTARE cap. 14): cele 8, in orice ordine, cu
@@ -271,6 +272,7 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
           telefonImplicit={oferta.client.telefon}
           etichetaConfirmare={dialogLivrare === "DE_COMANDAT" ? "Pune „De comandat”" : dialogLivrare === "COMANDAT" ? "Continuă spre „Comandat”" : "Salvează"}
           nota={dialogLivrare === "schimbare" ? "Formularele Bilka generate până acum rămân în listă, marcate; după schimbare se regenerează." : undefined}
+          culori={dialogLivrare === "schimbare" ? null : culoriInComanda(oferta)}
           onConfirma={confirmaLivrare}
           onRenunta={() => setDialogLivrare(null)}
         />

@@ -7,7 +7,7 @@ import { MeniuActiuni, type ActiuneMeniu } from "../components/MeniuActiuni";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
-import { ancoraFilei, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
+import { ancoraFilei, ETICHETA_OPRIRE, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
 import { PazaPlecarii } from "../lib/pazaPlecarii";
 import { LocatieLucrare } from "./oferta/LocatieLucrare";
 import { Istoric, NotiteAtasamente } from "./oferta/IstoricNotite";
@@ -81,7 +81,7 @@ export function OfertaDetaliu() {
   // S29b: „Salvează” / poarta dinaintea actiunilor primesc inapoi ce opreste (refuzul salvarii, un rand incomplet)
   const salvareAcum = useRef<(() => Promise<Problema | null>) | null>(null);
   const duLaProblema = useRef<((p: Problema) => void) | null>(null);
-  const [problemeProduse, setProblemeProduse] = useState<{ refuz: Problema | null; incomplet: Problema | null; nrIncomplete: number }>({ refuz: null, incomplet: null, nrIncomplete: 0 });
+  const [problemeProduse, setProblemeProduse] = useState<{ refuz: Problema | null; incomplet: Problema | null; nrIncomplete: number; oprire: Problema | null }>({ refuz: null, incomplet: null, nrIncomplete: 0, oprire: null });
 
   const laTinta = () => {
     const t = tinta.current;
@@ -301,7 +301,8 @@ export function OfertaDetaliu() {
     const p = (await salvareAcum.current?.()) ?? null;
     if (p) {
       setMesaj(null);
-      setEroare(p.fel === "refuz" ? `Oferta NU e salvată — ${p.text}. Corectează rândul, apoi reia acțiunea.` : `${p.text}. Completează rândul sau golește-l, apoi reia acțiunea.`);
+      // S31, oprirea 2: oprirea care e in oferta (invelitoare fara culoare, accesorii pe alta cheie) isi spune singura ce e de facut
+      setEroare(p.fel === "refuz" ? `Oferta NU e salvată — ${p.text}. Corectează rândul, apoi reia acțiunea.` : p.motiv ? `${p.text}.` : `${p.text}. Completează rândul sau golește-l, apoi reia acțiunea.`);
       mergiLa("produse", { problema: p });
       return false;
     }
@@ -341,7 +342,10 @@ export function OfertaDetaliu() {
   // S30 (BUG-29b): randul incomplet - punctul rosu pe fila Produse si mentiunea de langa stare, cu clic spre rand
   const incomplete = oferta.poateModifica ? problemeProduse.nrIncomplete : 0;
   const mentiuneRand = refuzProduse ? null : mentiuneIncomplete(incomplete);
-  const rezumate = rezumatFile(oferta, { produseNesalvate: salvareProduse === "eroare", randuriIncomplete: incomplete });
+  // S31, oprirea 2: ce opreste oferta fara sa fie rand incomplet - punctul rosu si mentiunea, cu clic spre loc
+  const oprire = oferta.poateModifica && !refuzProduse && !mentiuneRand ? problemeProduse.oprire : null;
+  const etichetaOprire = oprire?.motiv ? ETICHETA_OPRIRE[oprire.motiv] : null;
+  const rezumate = rezumatFile(oferta, { produseNesalvate: salvareProduse === "eroare", randuriIncomplete: incomplete, oprire: oferta.poateModifica && problemeProduse.oprire?.motiv ? ETICHETA_OPRIRE[problemeProduse.oprire.motiv] : null });
   const total = oferta.preturi?.rezultat ? lei(oferta.preturi.rezultat.totaluri.documentTotalLei) : null;
   const pretAjustat = comandata && Boolean(oferta.comanda?.pretAjustat);
   const formulareLaVedere = oferta.status === "DE_COMANDAT" || comandata;
@@ -416,6 +420,11 @@ export function OfertaDetaliu() {
             {mentiuneRand && problemeProduse.incomplet && (
               <button type="button" className="eticheta stare-salvare eroare mentiune-incomplet" onClick={() => mergiLa("produse", { problema: problemeProduse.incomplet! })} title="Un rând incomplet (lungime fără bucăți sau invers) nu e în ofertă și oprește statusul și documentele — du-mă la rând">
                 {mentiuneRand}
+              </button>
+            )}
+            {oprire && etichetaOprire && (
+              <button type="button" className="eticheta stare-salvare eroare mentiune-incomplet mentiune-oprire" onClick={() => mergiLa("produse", { problema: oprire })} title={`${oprire.text} — du-mă acolo`}>
+                {etichetaOprire}
               </button>
             )}
             <Link className="buton secundar doar-lat" to="/oferte">

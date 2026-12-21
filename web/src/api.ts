@@ -1154,6 +1154,9 @@ export const apiCatalogEditor = {
   speciale: (categorie: string, cheie: CheieEditor) => cerere<{ produse: ProdusEditor[] }>(cuParametri(`${BAZA_CATALOG_EDITOR}/speciale`, { categorie, ...cheie })),
   pluvial: (finisaj: string, sistem: string) => cerere<{ implicite: (ProdusEditor & { ordine: number; numeLista: string })[]; nerezolvate: { nume: string }[]; restul: ProdusEditor[] }>(cuParametri(`${BAZA_CATALOG_EDITOR}/pluvial`, { finisaj, sistem })),
   sipca: () => cerere<{ produse: ProdusEditor[] }>(`${BAZA_CATALOG_EDITOR}/sipca`),
+  // S31 (BUG-31): produsele date, fiecare fata de cheia unei invelitori - „acelasi produs pe cheia ei”
+  echivalente: (cheie: { finisaj: string; grosime: string }, produse: string[]) =>
+    cerere<{ potriviri: { produsId: string; fel: "acelasi" | "echivalent" | "auxiliar" | "fara-echivalent"; produs: ProdusEditor | null }[] }>(`${BAZA_CATALOG_EDITOR}/echivalente`, { method: "POST", body: JSON.stringify({ ...cheie, produse }) }),
 };
 
 export const apiProduseOferta = {

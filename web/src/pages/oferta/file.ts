@@ -37,7 +37,9 @@ export type RezumatFila = { text: string; lipsa: string | null };
 // S29b: cat salvarea produselor e refuzata ("produseNesalvate"), fila Produse are punctul rosu si spune „nesalvat”.
 // S30 (BUG-29b): un rand incomplet (lungime fara bucati sau invers) opreste statusul si documentele, deci fila
 // Produse are punctul rosu si spune cate sunt ("randuriIncomplete").
-export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolean; randuriIncomplete?: number } = {}): Record<Fila, RezumatFila> {
+// S31, oprirea 2: "oprire" = ce opreste oferta fara sa fie rand incomplet (invelitoare fara culoare, accesorii
+// fara culoare, accesorii pe alta cheie decat invelitoarea) - punctul rosu al filei Produse spune care
+export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolean; randuriIncomplete?: number; oprire?: string | null } = {}): Record<Fila, RezumatFila> {
   const comandata = o.status === "COMANDAT";
   const cu = (text: string, lipsa: string | null): RezumatFila => (lipsa && !comandata ? { text: lipsa, lipsa } : { text, lipsa: null });
 
@@ -46,9 +48,9 @@ export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolea
   const bucati = [invelitori > 0 ? `${invelitori} ${invelitori === 1 ? "învelitoare" : "învelitori"}` : null, produse > 0 ? `${produse} ${produse === 1 ? "produs" : "produse"}` : null].filter(Boolean);
   const s = o.structura ?? null;
   const incomplete = extra.randuriIncomplete ?? 0;
-  // S31 (BUG-33 b): o invelitoare fara culoare opreste „Comandat” (si formularul Bilka) - regula punctului rosu
+  // S31 (BUG-33 b, strans la oprirea 2): o invelitoare fara culoare opreste statusul si documentele - punctul rosu
   const faraCuloare = (o.invelitoriFaraCuloare?.length ?? 0) > 0;
-  const lipsaProduse = extra.produseNesalvate ? "nesalvat" : faraCuloare ? "învelitoare fără culoare" : incomplete === 1 ? "rând incomplet" : incomplete > 1 ? mentiuneIncomplete(incomplete) : s?.eroare ? "eroare de calcul" : s?.rezultat && !s.rezultat.comandabil.da ? "nu se poate comanda" : null;
+  const lipsaProduse = extra.produseNesalvate ? "nesalvat" : extra.oprire ? extra.oprire : faraCuloare ? "învelitoare fără culoare" : incomplete === 1 ? "rând incomplet" : incomplete > 1 ? mentiuneIncomplete(incomplete) : s?.eroare ? "eroare de calcul" : s?.rezultat && !s.rezultat.comandabil.da ? "nu se poate comanda" : null;
 
   const p = o.preturi ?? null;
   const total = p?.rezultat ? lei(p.rezultat.totaluri.documentTotalLei) : "fără prețuri încă";
@@ -60,6 +62,13 @@ export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolea
     preturi: cu(total, lipsaPreturi),
   };
 }
+
+// S31, oprirea 2: numele scurt al opririi (punctul rosu al filei, mentiunea de langa stare)
+export const ETICHETA_OPRIRE: Record<"invelitoare-fara-culoare" | "accesorii-fara-culoare" | "alta-cheie", string> = {
+  "invelitoare-fara-culoare": "învelitoare fără culoare",
+  "accesorii-fara-culoare": "accesorii fără culoare",
+  "alta-cheie": "accesorii pe altă cheie",
+};
 
 // S30 (BUG-29b): mentiunea de langa starea din randul ofertei, cu clic spre rand; null = niciun rand incomplet
 export const mentiuneIncomplete = (n: number): string | null => (n <= 0 ? null : n === 1 ? "1 rând incomplet" : `${n} rânduri incomplete`);

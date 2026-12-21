@@ -311,6 +311,14 @@ catalogEditorRouter.get("/pluvial", async (req, res) => {
   res.json({ implicite: implicite.produse, nerezolvate: implicite.nerezolvate, restul: potrivite.filter((p) => !idsImplicite.has(p.id)) });
 });
 
+// S31, oprirea 2 (BUG-31): produsele date, fiecare fata de cheia unei invelitori - acelasi produs pe cheia ei
+// („echivalent”, cu produsul), „acelasi” (se potriveste deja) sau „fara-echivalent”. Regula e in cheieAccesorii.ts.
+catalogEditorRouter.post("/echivalente", async (req, res) => {
+  const { produse, ...cheie } = z.object({ produse: z.array(z.string().trim().min(1)).max(500) }).merge(schemaCheie).parse(req.body);
+  const { potriviriPentru } = await import("./cheieAccesorii.js");
+  res.json({ potriviri: await potriviriPentru([...new Set(produse)], cheie) });
+});
+
 catalogEditorRouter.get("/sipca", async (_req, res) => {
   const produse = await prisma.produs.findMany({ where: { activ: true, categorieOferta: { denumire: "Șipcă gard" } }, select: selectProdusEditor, orderBy: [{ familie: { ordine: "asc" } }, { denumire: "asc" }] });
   res.json({ produse: produse.map(spreProdusEditor) });

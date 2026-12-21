@@ -4,8 +4,12 @@ import { BtnSterge } from "../../components/BtnSterge";
 import { CasutaCantitate } from "../../components/CasutaCantitate";
 import { Camp, Mesaj, textEroare } from "../../components/ui";
 import { ordoneazaFinisaje } from "../../lib/finisaje";
+import { SectiuneFaraCuloare } from "./FaraCuloare";
+import { EtichetaAltaCuloare, useIntrebari } from "./Intrebari";
 import type { Catalog } from "./Produse";
-import { categorieInvelitoare, cheieInvelitoare, cheieNoua, culoriPentru, ral, sectiuneaLiniei, textCheie, type LinieUI, type StareEditor, culoareDupaSchimbare, mutaLaInvelitoare } from "./editor";
+import { idSectiune, numeSectiune } from "./culori";
+import { areCantitate, categorieInvelitoare, cheieInvelitoare, cheieNoua, culoriPentru, ral, sectiuneaLiniei, textCheie, type LinieUI, type StareEditor, culoareDupaSchimbare, mutaLaInvelitoare } from "./editor";
+import { potrivireaLiniei } from "./schimbareCheie";
 
 type Cheie = { finisaj: string; grosime: string | null; ral: string };
 
@@ -28,6 +32,7 @@ export function Rubrica({ rubrica, titlu, catalog, stare, set, poate, categorieP
   const principala = stare.invelitori[0];
   const produsPrincipal = principala?.produsId ? catalog.invelitori.find((p) => p.id === principala.produsId) : null;
   const [deSine, setDeSine] = useState<Cheie | null>(null);
+  const { intreabaCuloare } = useIntrebari();
   // S31 (BUG-33 c): cheia invelitorii principale, cand e completa - sectiunea de sine statatoare e pentru ALTA cheie
   const cheiaPrincipalei = produsPrincipal && principala.culoare ? cheieInvelitoare(principala) : undefined;
   // S17b BUG-3: sectiunea unei invelitori secundare are lista categoriei ei (la plate,
@@ -46,6 +51,7 @@ export function Rubrica({ rubrica, titlu, catalog, stare, set, poate, categorieP
   return (
     <section className="panou">
       <h2>{titlu}</h2>
+      <SectiuneFaraCuloare rubrica={rubrica} catalog={catalog} stare={stare} set={set} poate={poate} />
       {produsPrincipal && principala.culoare ? (
         <Sectiune rubrica={rubrica} categorie={categoriePrincipala} cheie={cheieInvelitoare(principala)} invelitoare={principala.cheie} titlu={`pentru ${principala.model} · ${textCheie(cheieInvelitoare(principala))}`} stare={stare} set={set} poate={poate} catalog={catalog} />
       ) : (
@@ -85,7 +91,8 @@ export function Rubrica({ rubrica, titlu, catalog, stare, set, poate, categorieP
           <Sectiune rubrica={rubrica} categorie={categoriePrincipala} cheie={c} invelitoare={null} titlu={`secțiune de sine stătătoare · ${textCheie(c)}`} stare={stare} set={set} poate={poate} catalog={catalog} />
         </div>
       ))}
-      {poate && <NouaSectiuneDeSine catalog={catalog} onAdauga={(c) => setDeSine(c)} cheiaPrincipalei={cheiaPrincipalei} />}
+      {/* S31 (M18): sectiunea deschisa pe alta culoare decat invelitoarea - intrebarea vine o data, la deschidere */}
+      {poate && <NouaSectiuneDeSine catalog={catalog} onAdauga={(c) => intreabaCuloare({ id: idSectiune(rubrica, c), nume: numeSectiune(rubrica), culoare: c.ral, aplica: () => setDeSine(c) })} cheiaPrincipalei={cheiaPrincipalei} />}
     </section>
   );
 }
@@ -201,6 +208,13 @@ export function Sectiune({
   const sectiune = sectiuneaLiniei(rubrica, invelitoare, invelitoare ? null : { ral: cheie.ral, finisaj: cheie.finisaj, grosime: cheie.grosime });
   const linii = stare.linii.filter((l) => l.sectiune === sectiune);
   void catalog;
+  // S31 (BUG-31): randul legat de invelitoare, dar pe alta cheie decat ea (raspunsul serverului) - marcat
+  const { potriviri } = useIntrebari();
+  const marcaj = (l: LinieUI | null): string | null => {
+    if (!invelitoare || !l || !areCantitate(l)) return null;
+    const fel = potrivireaLiniei(l, { finisaj: cheie.finisaj, grosime: cheie.grosime ?? "" }, potriviri)?.fel;
+    return fel === "echivalent" ? "pe altă cheie decât învelitoarea" : fel === "fara-echivalent" ? "nu există pe cheia învelitorii" : null;
+  };
 
   useEffect(() => {
     apiCatalogEditor
@@ -260,7 +274,9 @@ export function Sectiune({
 
   return (
     <div style={{ marginBottom: 20 }}>
-      <div className="banda">{titlu}</div>
+      <div className="banda">
+        {titlu} {!invelitoare && <EtichetaAltaCuloare id={idSectiune(rubrica, cheie)} culoare={cheie.ral} />}
+      </div>
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
       {nerezolvate.length > 0 && <Mesaj tip="avertizare">Din lista implicită nu s-au găsit în catalog pentru această cheie: {nerezolvate.join(", ")}.</Mesaj>}
       <div className="tabel-invelis">
@@ -275,11 +291,12 @@ export function Sectiune({
           </thead>
           <tbody>
             {randuri.map((r, idx) => (
-              <tr key={r.produs.id} className={r.linie && r.linie.cantitate.trim() ? undefined : "inactiv"}>
+              <tr key={r.produs.id} className={marcaj(r.linie) ? "rand-alta-cheie" : r.linie && r.linie.cantitate.trim() ? undefined : "inactiv"}>
                 <td className="produs">
                   <span className="celula-produs" title={`${r.numeLista ?? r.produs.denumire} · ${r.produs.denumire} · ${r.produs.cod}`}>
                     {r.numeLista ?? r.produs.denumire} <span className="mic text-secundar">· {r.produs.denumire !== r.numeLista ? `${r.produs.denumire} · ${r.produs.cod}` : r.produs.cod}</span>
                   </span>
+                  {marcaj(r.linie) && <span className="eticheta alta-cheie-rand">{marcaj(r.linie)}</span>}
                 </td>
                 <td>{r.produs.um.toLowerCase()}</td>
                 <td>

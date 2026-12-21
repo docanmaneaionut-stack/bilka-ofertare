@@ -1,4 +1,5 @@
-import { invelitoriTrimise, RUBRICI, spreServer, type InvelitoareUI, type LinieUI, type StareEditor } from "./editor";
+import { areCantitate, invelitoriTrimise, RUBRICI, spreServer, type InvelitoareUI, type LinieUI, type StareEditor } from "./editor";
+import { accesoriiPeAltaCheie, cereCuloare, liniiOrfane, RUBRICI_LEGATE, type Potriviri } from "./schimbareCheie";
 import { RUBRICI_BARA, type IdRubrica } from "./rubrici";
 
 // S29b (BUG-24 a, d; MODIFICARI-S29B.md, deciziile 1 si 2): salvarea ramane "totul sau nimic", dar la vedere.
@@ -8,7 +9,11 @@ import { RUBRICI_BARA, type IdRubrica } from "./rubrici";
 // spune ce e de corectat si unde - rubrica si casuta -, ca pagina sa poata duce la rand.
 // Randurile goale de produs (fara cantitate, BUG-20) nu sunt probleme: nu se marcheaza si nu opresc nimic.
 
-export type Problema = { fel: "refuz" | "incomplet"; text: string; rubrica: IdRubrica | null; selector: string | null };
+// S31, oprirea 2: "motiv" = „incomplet” care E in oferta, dar o opreste (statusul si documentele) pana e corectat:
+// invelitoarea fara culoare, accesoriul ramas fara culoare, accesoriile legate pe alta cheie decat invelitoarea.
+// Fara "motiv", „incomplet” e randul care NU e in oferta (lungime fara bucati sau invers) - regula din S29b.
+export type MotivOprire = "invelitoare-fara-culoare" | "accesorii-fara-culoare" | "alta-cheie";
+export type Problema = { fel: "refuz" | "incomplet"; text: string; rubrica: IdRubrica | null; selector: string | null; motiv?: MotivOprire };
 
 type Pozitie = { lungimeM: string; bucati: string };
 
@@ -63,7 +68,12 @@ const casuta = (grup: string, rand: number, camp: string) => `input[data-grup="$
 export const locCuloare = (cheie: string) => `culoare-${cheie}`;
 // S31 (BUG-30): primul selector nealese al unei pozitii noi la lungimi
 export const locAlegere = (cheie: string) => `alegere-${cheie}`;
+// S31 (BUG-31): banda accesoriilor legate pe alta cheie, sub blocul invelitorii; (BUG-33 b) sectiunea accesoriilor ramase fara culoare
+export const locAltaCheie = (cheieInvelitoare: string) => `alta-cheie-${cheieInvelitoare}`;
+export const locOrfane = (rubrica: string) => `fara-culoare-${rubrica}`;
 const dupaLoc = (loc: string) => `[data-loc="${loc}"]`;
+const OPRIT = "până atunci statusul și documentele sunt oprite";
+const insirate = (linii: LinieUI[]) => (linii.length <= 3 ? linii.map((l) => l.produs.denumire).join("; ") : `${linii.slice(0, 3).map((l) => l.produs.denumire).join("; ")} și încă ${linii.length - 3}`);
 
 const idRubrica = (rubrica: string): IdRubrica | null => RUBRICI_BARA.find((r) => r.rubrica === rubrica)?.id ?? null;
 const numeInvelitoare = (s: StareEditor, i: InvelitoareUI) => (s.invelitori.indexOf(i) === 0 ? "Învelitoarea principală" : `Învelitoarea secundară ${s.invelitori.indexOf(i) + 1}`);
@@ -86,7 +96,9 @@ function problemeRanduri(nume: string, rubrica: IdRubrica | null, grup: string, 
   return p;
 }
 
-export function problemeEditor(s: StareEditor): Problema[] {
+const FARA_POTRIVIRI: Potriviri = new Map();
+
+export function problemeEditor(s: StareEditor, potriviri: Potriviri = FARA_POTRIVIRI): Problema[] {
   const p: Problema[] = [];
   const trimise = new Set(spreServer(s).linii.map((l) => l.cheie));
 
@@ -94,6 +106,17 @@ export function problemeEditor(s: StareEditor): Problema[] {
   for (const i of invelitoriTrimise(s)) {
     if (i.mod !== "mp") p.push(...problemeRanduri(numeInvelitoare(s, i), "invelitori", `panotaj-${i.cheie}`, i.panotaj));
     if (i.mod !== "panotaj" && i.mpDirect.trim() && !numarBun(i.mpDirect)) p.push({ fel: "refuz", text: `${numeInvelitoare(s, i)}: suprafața „${i.mpDirect.trim()}” nu e scrisă până la capăt`, rubrica: "invelitori", selector: null });
+    // S31 (BUG-33 b, strans la oprirea 2): invelitoarea fara culoare e „incompleta” - e in oferta, dar o opreste
+    if (!i.culoare.trim()) p.push({ fel: "incomplet", motiv: "invelitoare-fara-culoare", text: `${numeInvelitoare(s, i)} (${[i.model, i.finisaj, i.grosime].filter(Boolean).join(" · ")}) nu are culoare: alege culoarea — ${OPRIT}`, rubrica: "invelitori", selector: `${dupaLoc(`culoare-inv-${i.cheie}`)} select` });
+    // S31 (BUG-31): accesoriile legate de invelitoare, dar pe alta cheie decat ea
+    const { trec, faraEchivalent } = accesoriiPeAltaCheie(s, i, { finisaj: i.finisaj, grosime: i.grosime }, potriviri);
+    if (trec.length > 0) p.push({ fel: "incomplet", motiv: "alta-cheie", text: `${trec.length === 1 ? "Accesoriul" : "Accesoriile"} ${insirate(trec)} ${trec.length === 1 ? "e" : "sunt"} pe altă cheie decât ${numeInvelitoare(s, i).toLowerCase()}: trece-${trec.length === 1 ? "l" : "le"} pe cheia învelitorii — ${OPRIT}`, rubrica: "invelitori", selector: dupaLoc(locAltaCheie(i.cheie)) });
+    else if (faraEchivalent.length > 0) p.push({ fel: "incomplet", motiv: "alta-cheie", text: `${faraEchivalent.length === 1 ? "Accesoriul" : "Accesoriile"} ${insirate(faraEchivalent)} nu există pe cheia învelitorii: scoate-${faraEchivalent.length === 1 ? "l" : "le"} sau alege alt produs — ${OPRIT}`, rubrica: "invelitori", selector: dupaLoc(locAltaCheie(i.cheie)) });
+  }
+  // S31 (BUG-33 b strans): accesoriile cu finisaj ramase fara cheie de culoare (fara invelitoare si fara culoarea lor)
+  for (const rubrica of RUBRICI_LEGATE) {
+    const fara = liniiOrfane(s, rubrica).filter((l) => areCantitate(l) && cereCuloare(l));
+    if (fara.length > 0) p.push({ fel: "incomplet", motiv: "accesorii-fara-culoare", text: `${rubrica} · ${insirate(fara)}: ${fara.length === 1 ? "nu are culoare (a rămas" : "nu au culoare (au rămas"} fără învelitoare) — alege culoarea sau mută-${fara.length === 1 ? "l" : "le"} la învelitoare; ${OPRIT}`, rubrica: idRubrica(rubrica), selector: dupaLoc(locOrfane(rubrica)) });
   }
 
   let pozitieLungimi = 0;
