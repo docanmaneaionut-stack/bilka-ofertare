@@ -148,21 +148,22 @@ const PARTE: Record<string, string> = {
 export function culoriInComanda(o: Pick<OfertaDetaliu, "invelitori" | "linii">): string | null {
   const invelitori = o.invelitori as InvelitoareSalvata[];
   const linii = (o.linii as LinieSalvata[]).filter((l) => l.rubrica !== RUBRICI.invelitori);
-  const grupuri = new Map<string, { culoare: string; finisaj: string | null; parti: string[] }>();
-  const adauga = (culoare: string | null | undefined, parte: string, finisaj: string | null = null) => {
+  const grupuri = new Map<string, { culoare: string; parti: string[] }>();
+  const adauga = (culoare: string | null | undefined, parte: string) => {
     const cod = codCuloare(culoare);
     if (!cod) return;
-    const g = grupuri.get(cod) ?? { culoare: ral(culoare!.trim()), finisaj: null, parti: [] };
-    if (finisaj && !g.finisaj) g.finisaj = finisaj;
+    const g = grupuri.get(cod) ?? { culoare: ral(culoare!.trim()), parti: [] };
     if (!g.parti.includes(parte)) g.parti.push(parte);
     grupuri.set(cod, g);
   };
   invelitori.forEach((i, k) => {
-    adauga(i.culoare, k === 0 ? "învelitoare" : "învelitoare secundară", i.finisaj);
+    // S31, oprirea 3 (BUG-34 b): finisajul e al invelitorii, deci se scrie langa ea - nu la sfarsitul grupului de
+    // culoare, unde parea si al sistemului pluvial („… și sistem pluvial RAL 7016 Grande Mat”)
+    adauga(i.culoare, `${k === 0 ? "învelitoare" : "învelitoare secundară"}${i.finisaj?.trim() ? ` (${i.finisaj.trim()})` : ""}`);
     if (linii.some((l) => l.invelitoareId === i.id)) adauga(i.culoare, "accesorii");
   });
   for (const l of linii) if (!l.invelitoareId) adauga(l.culoareRal, PARTE[l.rubrica] ?? l.rubrica.toLowerCase());
   if (grupuri.size < 2) return null;
   const impreuna = (p: string[]) => (p.length > 1 ? `${p.slice(0, -1).join(", ")} și ${p.at(-1)}` : p[0]);
-  return `Culori în comandă: ${[...grupuri.values()].map((g) => `${impreuna(g.parti)} ${[g.culoare, g.finisaj].filter(Boolean).join(" ")}`).join(" · ")}`;
+  return `Culori în comandă: ${[...grupuri.values()].map((g) => `${impreuna(g.parti)} ${g.culoare}`).join(" · ")}`;
 }

@@ -73,6 +73,19 @@ export const ETICHETA_OPRIRE: Record<"invelitoare-fara-culoare" | "accesorii-far
 // S30 (BUG-29b): mentiunea de langa starea din randul ofertei, cu clic spre rand; null = niciun rand incomplet
 export const mentiuneIncomplete = (n: number): string | null => (n <= 0 ? null : n === 1 ? "1 rând incomplet" : `${n} rânduri incomplete`);
 
+// S31, oprirea 3 (BUG-34 a): ce opreste oferta ACUM, cu numele de pe marcajul de sus si locul de corectat -
+// salvarea refuzata, apoi randul incomplet (S29b), apoi oprirea care e in oferta (invelitoare fara culoare,
+// accesorii fara culoare, accesorii pe alta cheie). Un singur loc pentru randul de jos al filei Produse si
+// pentru rezultatul din fila Preturi: „Oferta se poate comanda” apare doar cand de aici iese null.
+type ProblemaOprire = { fel: "refuz" | "incomplet"; motiv?: keyof typeof ETICHETA_OPRIRE; text: string };
+export function oprireaOfertei<P extends ProblemaOprire>(p: { refuz: P | null; incomplet: P | null; nrIncomplete: number; oprire: P | null }): { nume: string; problema: P } | null {
+  if (p.refuz) return { nume: "oferta nu e salvată", problema: p.refuz };
+  if (p.incomplet) return { nume: mentiuneIncomplete(Math.max(1, p.nrIncomplete))!, problema: p.incomplet };
+  if (p.oprire?.motiv) return { nume: ETICHETA_OPRIRE[p.oprire.motiv], problema: p.oprire };
+  return null;
+}
+export const textOprire = (nume: string) => `Oferta e oprită: ${nume} — statusul și documentele nu merg până e corectat.`;
+
 export type StareSalvareProduse = "salvat" | "modificat" | "se-salveaza" | "eroare";
 
 // starea din randul ofertei: produsele se salveaza singure; antetul si clientul - cu "Salvează"

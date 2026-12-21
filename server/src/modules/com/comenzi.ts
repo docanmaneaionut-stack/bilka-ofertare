@@ -10,7 +10,7 @@ import { env } from "../../env.js";
 import { idsCuTextul } from "../../lib/normalizare.js";
 import { adresaLucrariiIntraInFisa, gasesteSauCreeazaClient, normalizeazaTelefon, numarComplet, schemaClientCuTelefon, scrieAdresaInFisa } from "../ofe/clienti.js";
 import { ro } from "../ofe/documente/sablon.js";
-import { EroareDocument, ETICHETA_ORICE_DOCUMENT, genereazaDocument, inainteDeSchimbareaLivrarii } from "../ofe/documente/index.js";
+import { EroareDocument, ETICHETA_ORICE_DOCUMENT, genereazaDocument, inainteDeSchimbareaLivrarii, starePdfuri } from "../ofe/documente/index.js";
 import { amprentaPentruLista, peNecesarulVechi } from "../ofe/formularBilka/amprenta.js";
 import { aceeasiLivrareBilka, descriereLivrareBilka, livrareBilkaPublic, schemaSchimbareLivrareBilka, valoriLivrareBilka } from "../ofe/livrareBilka.js";
 import { retineMontatorul, schemaMontatorExecutie, textPersoana } from "../ofe/montatori.js";
@@ -494,6 +494,8 @@ comenziRouter.get("/:id", async (req, res) => {
   const formulare = documente.filter((d) => d.tip === "FORMULAR_BILKA");
   // S30 (BUG-28): amprenta necesarului de acum (produsele comenzii sunt cele inghetate la „Comandat”)
   const amprenta = await amprentaPentruLista(c.ofertaId, documente);
+  // S31, oprirea 3 (BUG-32, M21 c): PDF-urile generate pe alta oferta decat cea de acum
+  const pdfuri = await starePdfuri(c.ofertaId, documente);
   res.json({
     comanda: {
       ...spreRand(c),
@@ -509,7 +511,7 @@ comenziRouter.get("/:id", async (req, res) => {
       // documentele ofertei (cap. 6) - doar cele pe care rolul le poate vedea
       documente: documente
         .filter((d) => vedeDocumentulComenzii(u, d.tip))
-        .map((d) => ({ id: d.id, tip: d.tip, eticheta: ETICHETA_ORICE_DOCUMENT[d.tip], versiune: d.versiune, nume: d.nume, marime: d.marime, generatLa: d.generatLa, generatDe: d.generatDe?.nume ?? null, transmisLa: d.transmisLa, canal: d.canal, formularNr: d.formularNr, inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, c.livrareBilkaLa), peNecesarulVechi: peNecesarulVechi(d, amprenta) })),
+        .map((d) => ({ id: d.id, tip: d.tip, eticheta: ETICHETA_ORICE_DOCUMENT[d.tip], versiune: d.versiune, nume: d.nume, marime: d.marime, generatLa: d.generatLa, generatDe: d.generatDe?.nume ?? null, transmisLa: d.transmisLa, canal: d.canal, formularNr: d.formularNr, inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, c.livrareBilkaLa), peNecesarulVechi: peNecesarulVechi(d, amprenta), ...(pdfuri.get(d.id) ?? { peOfertaVeche: false, totalPeDocument: null, totalAcum: null }) })),
       // "formular Bilka: N formulare, trimise la ..." (cap. 16): din documentele marcate ca transmise
       formulareBilka: { generate: formulare.length, transmise: formulare.filter((d) => d.transmisLa).length, ultimaTrimitere: formulare.map((d) => d.transmisLa).filter((d): d is Date => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? null },
       // notitele si atasamentele ofertei raman accesibile din comanda (cap. 14), in citire

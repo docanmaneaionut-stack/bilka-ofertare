@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiPreturi, EroareGarda, type DatePreturi, type LiniePret, type OfertaDetaliu, type SursaPreluare, type TipPretFixIntrare } from "../../api";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
 import { cantitate, nr } from "../../lib/numere";
+import { useAcordTransmisa } from "./Transmisa";
 
 // Zona de preturi (FISA-OFERTARE cap. 11, 11.9): modul de prezentare, "Preia preturi
 // din oferta ...", cursul; tabelul liniilor cu achizitia contului in lei cu TVA,
@@ -39,6 +40,21 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
   const [exceptii, setExceptii] = useState<Record<string, string>>({});
   const [cautare, setCautare] = useState<string | null>(null);
   const [surse, setSurse] = useState<SursaPreluare[]>([]);
+  // S31, oprirea 3 (M19): pe oferta transmisa clientului, prima modificare de pret intreaba intai (varianta
+  // sau aici); la „Creează variantă” campurile scrise revin la valorile salvate
+  const cuAcord = useAcordTransmisa();
+  const laSalvate = () => {
+    setAdaos(oferta.tinta.tip === "ADAOS_PCT" || oferta.tinta.tip === "ADAOS_PCT_PASTRAT" ? oferta.tinta.valoare : "");
+    setTotal(oferta.tinta.tip === "TOTAL_CU_TVA_LEI" ? oferta.tinta.valoare : "");
+    setDiscountGeneral(oferta.discountGeneralPct ?? "");
+    setDiscountImplicit(oferta.discountImplicitPct ?? "");
+    const e: Record<string, string> = {};
+    for (const l of r?.linii ?? []) if (l.discountPct !== undefined && !l.pretFix) e[l.id] = l.discountPct;
+    setExceptii(e);
+    setFixPentru(null);
+  };
+  const salveaza = (date: DatePreturi) => cuAcord(() => void salveazaAcum(date), { renunta: laSalvate, cheie: JSON.stringify(date) });
+  const actiune = (f: () => Promise<OfertaDetaliu>) => cuAcord(() => void actiuneAcum(f));
 
   useEffect(() => {
     setAdaos(oferta.tinta.tip === "ADAOS_PCT" || oferta.tinta.tip === "ADAOS_PCT_PASTRAT" ? oferta.tinta.valoare : "");
@@ -50,7 +66,7 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
     setExceptii(e);
   }, [oferta, r]);
 
-  async function salveaza(date: DatePreturi) {
+  async function salveazaAcum(date: DatePreturi) {
     setEroare(null);
     setEroareCerere(null);
     setLucru(true);
@@ -75,7 +91,7 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
     }
   }
 
-  async function actiune(f: () => Promise<OfertaDetaliu>) {
+  async function actiuneAcum(f: () => Promise<OfertaDetaliu>) {
     setEroare(null);
     setLucru(true);
     try {
@@ -126,9 +142,11 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
               className="buton secundar mic"
               type="button"
               disabled={lucru}
-              onClick={() => {
-                if (window.confirm(`Reiau ambele cursuri din cursul zilei (acum ${nr(oferta.curs.cursBnr, 4)} din ${oferta.curs.dataCurs}) și recalculez prețurile?`)) void actiune(async () => (await apiPreturi.curs(oferta.id)).oferta);
-              }}
+              onClick={() =>
+                cuAcord(() => {
+                  if (window.confirm(`Reiau ambele cursuri din cursul zilei (acum ${nr(oferta.curs.cursBnr, 4)} din ${oferta.curs.dataCurs}) și recalculez prețurile?`)) void actiune(async () => (await apiPreturi.curs(oferta.id)).oferta);
+                })
+              }
             >
               Reîmprospătează cursul
             </button>

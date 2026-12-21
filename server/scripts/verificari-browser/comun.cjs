@@ -83,4 +83,27 @@ async function scrieIn(page, element, text) {
   if (text) await element.type(text);
 }
 
-module.exports = { pauza, asteapta, verificari, porneste, conectat, scrieIn };
+// S31, oprirea 3 (M19): pe o oferta transmisa clientului, prima modificare din pagina aduce intrebarea
+// „variantă nouă sau modifici aici?”. Scripturile care modifica din ecran oferte deja transmise raspund
+// „Modific aici” pe loc (modificarea inceputa se face) si numara de cate ori a intrebat pagina.
+async function raspundeModificAici(page) {
+  let cate = 0;
+  await page.exposeFunction("__m19Intrebat", () => {
+    cate += 1;
+  });
+  const instaleaza = () => {
+    const cauta = () => {
+      const d = [...document.querySelectorAll('.fundal-dialog[role="dialog"]')].find((x) => x.getAttribute("aria-label") === "Oferta a fost transmisă clientului");
+      const b = d && [...d.querySelectorAll("button")].find((x) => x.textContent.trim() === "Modific aici");
+      if (!b) return;
+      window.__m19Intrebat();
+      b.click();
+    };
+    new MutationObserver(cauta).observe(document, { childList: true, subtree: true });
+  };
+  await page.evaluateOnNewDocument(instaleaza);
+  await page.evaluate(instaleaza);
+  return { cate: () => cate };
+}
+
+module.exports = { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeModificAici };

@@ -463,6 +463,9 @@ async function detaliu(id: string, u: Utilizator) {
       : null,
     rezultatSalvatLa: o.rezultatSalvatLa,
     areIstoric: o.status !== "IN_LUCRU",
+    // S31, oprirea 3 (M19): oferta a fost transmisa clientului - statusul nu mai e „În lucru” sau are un PDF marcat
+    // „transmis”; la prima modificare de produse sau preturi, ecranul intreaba: varianta noua sau modifici aici
+    aFostTransmisa: o.status !== "IN_LUCRU" || (await prisma.ofertaDocument.count({ where: { ofertaId: o.id, tip: { not: "FORMULAR_BILKA" }, transmisLa: { not: null } } })) > 0,
     sumeModificate: await campuriCuIstoric(o.id),
     // S31 (BUG-33 b): invelitorile salvate fara culoare - ecranul le marcheaza; opresc „Comandat” si formularul Bilka
     invelitoriFaraCuloare: o.invelitori.filter((i) => !(i.culoare ?? "").trim()).map((i) => i.id),

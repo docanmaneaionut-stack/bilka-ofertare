@@ -1,9 +1,11 @@
 import type { StructuraOferta } from "../../api";
 import { Mesaj } from "../../components/ui";
 import { mp, nr } from "../../lib/numere";
+import { textOprire } from "./file";
 
 // rezultatul motorului, pe loc (S13: doar cantitati si structura; preturile la S14)
-export function Structura({ structura }: { structura: { rezultat: StructuraOferta | null; eroare: string | null } | null }) {
+// S31, oprirea 3 (BUG-34 a): cat oferta e oprita, in locul lui „Oferta se poate comanda” sta oprirea, cu clic spre loc
+export function Structura({ structura, oprire = null }: { structura: { rezultat: StructuraOferta | null; eroare: string | null } | null; oprire?: { nume: string; onDu: () => void } | null }) {
   if (!structura) return null;
   if (structura.eroare) return <Mesaj tip="eroare">Motorul nu poate calcula oferta: {structura.eroare}</Mesaj>;
   const r = structura.rezultat;
@@ -17,7 +19,15 @@ export function Structura({ structura }: { structura: { rezultat: StructuraOfert
         </Mesaj>
       ))}
       {!r.comandabil.da && <Mesaj tip="avertizare">Nu se poate comanda: {r.comandabil.motive.join("; ")}</Mesaj>}
-      {r.comandabil.da && r.cantitati.invelitori.length > 0 && <Mesaj tip="ok">Oferta se poate comanda: fiecare învelitoare e integral în lungimi × bucăți.</Mesaj>}
+      {oprire && (
+        <Mesaj tip="avertizare">
+          {textOprire(oprire.nume)}{" "}
+          <button type="button" className="buton secundar mic" onClick={oprire.onDu}>
+            Du-mă acolo →
+          </button>
+        </Mesaj>
+      )}
+      {r.comandabil.da && r.cantitati.invelitori.length > 0 && !oprire && <Mesaj tip="ok">Oferta se poate comanda: fiecare învelitoare e integral în lungimi × bucăți.</Mesaj>}
       <div className="grila-totaluri">
         {r.cantitati.invelitori.map((i, idx) => (
           <div key={i.id}>

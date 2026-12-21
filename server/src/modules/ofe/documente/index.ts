@@ -14,6 +14,7 @@ import { rangDeAfisare } from "../ordineAfisare.js";
 import { scrieIstoric } from "../istoric.js";
 import { rezultatSauSalvat } from "../preturi.js";
 import { poateVedeaOferta } from "../vizibilitate.js";
+import { amprentaDocument, rezultatPentruDocument, stareaDocumentelor, totalDocument } from "./amprenta.js";
 import { ETICHETA_DOCUMENT, garantiiDinDb, htmlDocument, type ContextDocument, type TipDocument } from "./continut.js";
 import { randeazaPdf } from "./pdf.js";
 
@@ -82,21 +83,20 @@ export async function contextDocument(o: { firmaId: string; utilizatorId: string
 }
 
 // HTML-ul unui document (folosit si de teste, fara PDF)
-export async function htmlPentru(ofertaId: string, tip: TipDocument): Promise<{ html: string; subsolStanga: string; versiune: number; numarComplet: string }> {
+// S31, oprirea 3: odata cu el, amprenta documentului (BUG-32 - ce apare pe el din oferta) si totalul final scris
+// pe el (M21 c) - din aceeasi oferta si acelasi rezultat din care se scrie documentul
+export async function htmlPentru(ofertaId: string, tip: TipDocument): Promise<{ html: string; subsolStanga: string; versiune: number; numarComplet: string; amprenta: string; total: string }> {
   const o = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: includeProduse });
   if (o.invelitori.length === 0 && o.linii.length === 0) throw new EroareDocument("Oferta nu are produse; nu are ce să conțină documentul", 409);
-  let { rezultat, eroare } = await rezultatSauSalvat(o);
+  const de = await rezultatSauSalvat(o);
   // S26b (MODIFICAREA M5): tabelul de facturare al unei comenzi cu pretul ajustat se genereaza din
   // rezultatul ajustat (ultima versiune); oferta, rezumatul si detaliata raman la preturile de la "Comandat"
-  if (tip === "TABEL_FACTURARE" && o.status === "COMANDAT") {
-    const ajustare = await prisma.comandaAjustarePret.findFirst({ where: { comanda: { ofertaId } }, orderBy: { versiune: "desc" }, select: { rezultatMotor: true } });
-    if (ajustare) rezultat = ajustare.rezultatMotor as unknown as typeof rezultat;
-  }
-  if (!rezultat) throw new EroareDocument(`Oferta nu se poate calcula: ${eroare ?? "fără rezultat"}`, 409);
+  const rezultat = await rezultatPentruDocument(o, tip, de);
+  if (!rezultat) throw new EroareDocument(`Oferta nu se poate calcula: ${de.eroare ?? "fără rezultat"}`, 409);
   // S29 (BUG-21): produsele in ordinea de pe ecranul ofertei - un singur loc pentru toate documentele
   const ctx = { ...(await contextDocument(o)), rang: await rangDeAfisare(o) };
   const html = htmlDocument(tip, o, rezultat, ctx);
-  return { html, subsolStanga: `${ctx.firma.denumire} · ${ETICHETA_DOCUMENT[tip]} ${ctx.numarComplet} / ${ctx.data} · ${ctx.client.nume}`, versiune: o.versiune, numarComplet: ctx.numarComplet };
+  return { html, subsolStanga: `${ctx.firma.denumire} · ${ETICHETA_DOCUMENT[tip]} ${ctx.numarComplet} / ${ctx.data} · ${ctx.client.nume}`, versiune: o.versiune, numarComplet: ctx.numarComplet, amprenta: amprentaDocument(tip, o, rezultat, ctx), total: totalDocument(tip, rezultat) };
 }
 
 export async function genereazaDocument(ofertaId: string, tip: TipDocument, u: Utilizator) {
@@ -104,7 +104,7 @@ export async function genereazaDocument(ofertaId: string, tip: TipDocument, u: U
   // ramas fara culoare si accesoriul legat pe alta cheie opresc orice PDF; ofertele comandate nu se opresc
   const opriri = await opririOferta(await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: includeProduse }));
   if (opriri.length > 0) throw new EroareDocument(mesajOpriri(opriri, "documentul nu se generează"), 409);
-  const { html, subsolStanga, versiune, numarComplet: nrComplet } = await htmlPentru(ofertaId, tip);
+  const { html, subsolStanga, versiune, numarComplet: nrComplet, amprenta, total } = await htmlPentru(ofertaId, tip);
   const pdf = await randeazaPdf(html, { subsolStanga });
   const pagini = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length || null;
   const acum = new Date();
@@ -115,7 +115,8 @@ export async function genereazaDocument(ofertaId: string, tip: TipDocument, u: U
   const folder = path.join(env.dateDir, "oferte", ofertaId, "documente");
   await fs.mkdir(folder, { recursive: true });
   await fs.writeFile(path.join(folder, nume), pdf);
-  return prisma.ofertaDocument.create({ data: { ofertaId, tip: tip as TipDocumentDb, versiune, nume, fisier: relativ, marime: pdf.length, pagini, generatDeId: u.id }, include: { generatDe: { select: { nume: true } } } });
+  // S31, oprirea 3: amprenta (BUG-32) si totalul scris pe document (M21 c) raman pe document
+  return prisma.ofertaDocument.create({ data: { ofertaId, tip: tip as TipDocumentDb, versiune, nume, fisier: relativ, marime: pdf.length, pagini, generatDeId: u.id, amprentaNecesar: amprenta, totalLaGenerare: total }, include: { generatDe: { select: { nume: true } } } });
 }
 
 const idDin = (req: { params: Record<string, unknown> }) => String(req.params.id ?? "");
@@ -148,7 +149,14 @@ const spreRaspuns = (d: { id: string; tip: TipDocumentDb; versiune: number; nume
   canal: d.canal,
   formularNr: d.formularNr ?? null,
   avertizari: d.avertizari ?? null,
+  // S31, oprirea 3 (BUG-32, M21 c): un document abia generat e la zi; lista le calculeaza (stareaDocumentelor)
+  peOfertaVeche: false,
+  totalPeDocument: null as string | null,
+  totalAcum: null as string | null,
 });
+
+// S31, oprirea 3 (BUG-32): PDF-urile unei liste (a ofertei sau a comenzii) fata de oferta de acum
+export const starePdfuri = (ofertaId: string | null | undefined, documente: Parameters<typeof stareaDocumentelor>[1]) => stareaDocumentelor(ofertaId, documente, contextDocument);
 
 documenteRouter.get("/", async (req, res) => {
   const u = req.utilizator!;
@@ -161,7 +169,9 @@ documenteRouter.get("/", async (req, res) => {
   const moment = await momentulLivrariiBilka(o.id);
   // S30 (BUG-28): formularele generate pe alt necesar decat cel de acum - "generat pe necesarul vechi"
   const amprenta = await amprentaPentruLista(o.id, documente);
-  res.json({ documente: documente.filter((d) => poateVedeaDocument(u, o, d.tip)).map((d) => ({ ...spreRaspuns(d), inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, moment), peNecesarulVechi: peNecesarulVechi(d, amprenta) })), tipuriPermise: TIPURI.filter((t) => poateVedeaDocument(u, o, t)) });
+  // S31, oprirea 3 (BUG-32, M21 c): PDF-urile generate pe alta oferta decat cea de acum - "generat pe oferta veche"
+  const pdfuri = await starePdfuri(o.id, documente);
+  res.json({ documente: documente.filter((d) => poateVedeaDocument(u, o, d.tip)).map((d) => ({ ...spreRaspuns(d), ...pdfuri.get(d.id), inainteDeSchimbareaLivrarii: inainteDeSchimbareaLivrarii(d, moment), peNecesarulVechi: peNecesarulVechi(d, amprenta) })), tipuriPermise: TIPURI.filter((t) => poateVedeaDocument(u, o, t)) });
 });
 
 documenteRouter.post("/", async (req, res) => {

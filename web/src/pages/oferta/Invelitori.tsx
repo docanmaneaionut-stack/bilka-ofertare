@@ -9,6 +9,7 @@ import { DialogSchimbareInvelitoare, EtichetaAltaCuloare, useIntrebari, type Pro
 import { aceeasiCuloare, idInvelitoare, randuriCulori, treceRubricaPeCuloare } from "./culori";
 import { locAltaCheie, MESAJ_RAND, stareaRandului } from "./probleme";
 import { accesoriiPeAltaCheie, aplicaTrecerea, cheiePotrivire, liniiLegate, type Potrivire } from "./schimbareCheie";
+import { useAcordTransmisa } from "./Transmisa";
 import { useRandInLucru } from "./randInLucru";
 
 type Props = { catalog: Catalog; stare: StareEditor; set: (f: (s: StareEditor) => StareEditor) => void; poate: boolean; structura: StructuraOferta | null };
@@ -27,6 +28,8 @@ const textCheieNoua = (i: { finisaj: string; grosime: string; culoare: string })
 
 export function Invelitori({ catalog, stare, set, poate, structura }: Props) {
   const { potriviri, intreabaCuloare } = useIntrebari();
+  // S31, oprirea 3 (M19, pct. 14): pe oferta transmisa, fereastra de mai jos vine DUPA intrebarea „variantă sau aici”
+  const cuAcord = useAcordTransmisa();
   const aplica = (cheie: string, schimba: (i: InvelitoareUI) => InvelitoareUI) => set((s) => ({ ...s, invelitori: s.invelitori.map((i) => (i.cheie === cheie ? schimba(i) : i)) }));
   // S31 (BUG-31): ultima stare COMPLETA (cu produs) a fiecarei invelitori - fata de ea se vede ca s-au schimbat
   // finisajul, grosimea sau culoarea, si la ea revine invelitoarea la „Nu”. Cat cascada e la mijloc (fara
@@ -88,7 +91,7 @@ export function Invelitori({ catalog, stare, set, poate, structura }: Props) {
     const culoareSchimbata = stare.invelitori[0]?.cheie === cheie && Boolean(culoareVeche) && Boolean(noua.culoare) && !aceeasiCuloare(culoareVeche, noua.culoare);
     if (!cheieSchimbata && !culoareSchimbata) return aplica(cheie, schimba);
     if (!cheieSchimbata && randuriCulori(stare, catalog.ref, culoareVeche, noua.culoare, catalog.invelitori).length === 0) return aplica(cheie, schimba);
-    void propune(veche, noua, culoareSchimbata ? culoareVeche : null);
+    cuAcord(() => void propune(veche, noua, culoareSchimbata ? culoareVeche : null));
   };
   // culoarea aleasa de om: la invelitoarea secundara, alta decat a principalei -> intrebarea de la M18
   const alegeCuloarea = (inv: InvelitoareUI, idx: number, culoare: string) => {
@@ -136,7 +139,7 @@ export function Invelitori({ catalog, stare, set, poate, structura }: Props) {
           onSchimba={(f) => seteaza(inv.cheie, f)}
           onAlegeCuloarea={(v) => alegeCuloarea(inv, idx, v)}
           peAltaCheie={poate && inv.produsId ? accesoriiPeAltaCheie(stare, inv, { finisaj: inv.finisaj, grosime: inv.grosime }, potriviri) : null}
-          onTreceAccesoriile={() => void propune(inv, null, null)}
+          onTreceAccesoriile={() => cuAcord(() => void propune(inv, null, null))}
           onSterge={idx > 0 ? () => set((s) => ({ ...s, invelitori: s.invelitori.filter((i) => i.cheie !== inv.cheie), linii: s.linii.filter((l) => l.invelitoare !== inv.cheie) })) : undefined}
           produseLegate={stare.linii.filter((l) => l.invelitoare === inv.cheie).length}
         />

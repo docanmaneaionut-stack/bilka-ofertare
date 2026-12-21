@@ -2190,6 +2190,16 @@ td.mesaj-rand {
 }
 
 /* eticheta mica „altă culoare decât învelitoarea” (doar instiintare: nu opreste nimic) */
+/* S31, oprirea 3 (M19): fereastra tine cursorul pe ea, nu pe un buton - fara chenar de focus pe cutie */
+.dialog-transmisa:focus {
+  outline: none;
+}
+
+/* S31, oprirea 3 (BUG-32, M21 c): PDF generat inainte de o modificare a ofertei */
+.marcaj-oferta-veche {
+  color: var(--avertizare-text);
+}
+
 .eticheta.alta-culoare {
   background: #fef3c7;
   color: #92400e;
@@ -2244,4 +2254,19 @@ tr.rand-alta-cheie > td {
     margin: 2px 0 0;
     width: fit-content;
   }
+}
+
+/* S31, oprirea 3 (BUG-34 a): oprirea din randul de jos al filei Produse - text cu clic spre locul de corectat */
+.oprire-jos {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.oprire-jos:hover strong {
+  text-decoration: underline;
 }

@@ -23,6 +23,7 @@ import { euro, lei, textRo } from "../lib/numere";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
 import { CorectieComanda } from "./comenzi/CorectieComanda";
+import { mentiuneOfertaVeche } from "./oferta/ofertaVeche";
 import { campuriCorectate } from "./comenzi/corectie";
 
 // Tabelul de comenzi (S19; FISA-COMENZI cap. 1, 3, 4b, 6; macheta docs/design/ecran-tabel-comenzi):
@@ -766,6 +767,7 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
                     {" "}
                     · {dataRo(doc.generatLa)}
                     {doc.transmisLa ? ` · transmis ${dataRo(doc.transmisLa)}` : ""}
+                    {doc.peOfertaVeche ? <span className="marcaj-oferta-veche"> · {mentiuneOfertaVeche(doc)}</span> : null}
                     {doc.peNecesarulVechi ? " · ⚠ generat pe necesarul vechi" : ""}
                     {doc.inainteDeSchimbareaLivrarii ? " · ⚠ generat înainte de schimbarea livrării" : ""}
                   </span>

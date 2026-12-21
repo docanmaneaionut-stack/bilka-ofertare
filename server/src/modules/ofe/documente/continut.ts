@@ -82,7 +82,7 @@ export function textCuloare(ral: string | null | undefined, finisaj: string | nu
   return /^\d+$/.test(c) ? `RAL ${c}` : c;
 }
 
-function textCheie(c: { ral: string; finisaj: string; grosime: string | null }): string {
+export function textCheie(c: { ral: string; finisaj: string; grosime: string | null }): string {
   return [[finisajScurt(c.finisaj), c.grosime].filter(Boolean).join(" "), textCuloare(c.ral, c.finisaj)].filter(Boolean).join(" · ");
 }
 

@@ -8,7 +8,7 @@
 //   BUG-22 - adresa lucrarii intra in fisa clientului doar cand localitatea lucrarii e a clientului;
 //   BUG-23 - comanda manuala se corecteaza dupa creare, cu istoric (asterisc rosu, „Vezi istoric”).
 // Desktop si 390 px. Folosire: node s30-corectii.cjs <adresa> <parola> <folder-capturi>
-const { pauza, asteapta, verificari, porneste, conectat, scrieIn } = require("./comun.cjs");
+const { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeModificAici } = require("./comun.cjs");
 const [BAZA, PAROLA, CAPTURI] = process.argv.slice(2);
 const v = verificari();
 const S = "@exemplu.local";
@@ -100,7 +100,11 @@ const ral = (c) => (/^\d{4}$/.test(String(c).trim()) ? `RAL ${String(c).trim()}`
   const n = f.length;
   v.verifica("BUG-28: formularele abia generate nu au niciun marcaj, ecranul nu cere nimic", n >= 1 && f.every((x) => !x.vechi) && (await cerere()) === "", JSON.stringify(f));
 
+  // S31, oprirea 3 (M19): oferta e „De comandat”, deci transmisa - prima modificare din pagina intreaba „variantă
+  // sau aici”; scriptul raspunde „Modific aici”, iar intrebarea nu se mai repeta cat pagina ramane deschisa
+  const m19 = await raspundeModificAici(page);
   v.verifica("BUG-28: cantitatea schimbată din ecran (10 → 12) se salvează", (await cantitate2ml("12")) === "salvat");
+  v.verifica("M19 (S31, oprirea 3): pe oferta „De comandat”, prima modificare din ecran întreabă; cu „Modific aici” modificarea se face", m19.cate() === 1, String(m19.cate()));
   await laDocumente();
   f = await formulare();
   const c1 = await cerere();

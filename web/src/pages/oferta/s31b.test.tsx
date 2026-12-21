@@ -14,6 +14,7 @@ import { problemeEditor } from "./probleme";
 import type { Catalog } from "./Produse";
 import { accesoriiPeAltaCheie, aplicaTrecerea, cheiePotrivire, daCuloareOrfanelor, liniiOrfane, mutaOrfaneleLaInvelitoare, type Potrivire } from "./schimbareCheie";
 import { Speciale2ML } from "./Speciale2ML";
+import { PoartaTransmisa, useAcordTransmisa } from "./Transmisa";
 
 // S31, oprirea 2 (docs/MODIFICARI-S31.md v1.7, „Decizii la planul S31” pct. 6-8, 12 si 13; docs/CERERI-BUG-S25.md):
 // - BUG-33 (b) strans: invelitoarea fara culoare e „incompleta” - e in oferta, dar opreste statusul si documentele;
@@ -403,12 +404,96 @@ describe("M18 - alta culoare decat invelitoarea", () => {
     const inv = { id: "i1", culoare: "RAL 7016", finisaj: "mat" };
     const l = (rubrica: string, invelitoareId: string | null, culoareRal: string | null) => ({ rubrica, invelitoareId, culoareRal });
     const oferta = (linii: unknown[]) => ({ invelitori: [inv], linii }) as unknown as OfertaDetaliu;
-    expect(culoriInComanda(oferta([l(RUBRICI.standard, "i1", null), l(RUBRICI.pluvial, null, "RAL 3011")]))).toBe("Culori în comandă: învelitoare și accesorii RAL 7016 mat · sistem pluvial RAL 3011");
-    expect(culoriInComanda(oferta([l(RUBRICI.standard, "i1", null), l(RUBRICI.pluvial, null, "RAL 7016"), l(RUBRICI.sipca, null, "8017")]))).toBe("Culori în comandă: învelitoare, accesorii și sistem pluvial RAL 7016 mat · șipcă RAL 8017");
+    expect(culoriInComanda(oferta([l(RUBRICI.standard, "i1", null), l(RUBRICI.pluvial, null, "RAL 3011")]))).toBe("Culori în comandă: învelitoare (mat) și accesorii RAL 7016 · sistem pluvial RAL 3011");
+    expect(culoriInComanda(oferta([l(RUBRICI.standard, "i1", null), l(RUBRICI.pluvial, null, "RAL 7016"), l(RUBRICI.sipca, null, "8017")]))).toBe("Culori în comandă: învelitoare (mat), accesorii și sistem pluvial RAL 7016 · șipcă RAL 8017");
     // o singura culoare: randul nu apare
     expect(culoriInComanda(oferta([l(RUBRICI.standard, "i1", null), l(RUBRICI.pluvial, null, "RAL 7016")]))).toBeNull();
 
-    render(<DialogLivrareBilka etichetaConfirmare="Pune „De comandat”" culori="Culori în comandă: învelitoare și accesorii RAL 7016 mat · sistem pluvial RAL 3011" onConfirma={async () => undefined} onRenunta={() => undefined} />);
-    expect(screen.getByText("Culori în comandă: învelitoare și accesorii RAL 7016 mat · sistem pluvial RAL 3011")).toBeInTheDocument();
+    render(<DialogLivrareBilka etichetaConfirmare="Pune „De comandat”" culori="Culori în comandă: învelitoare (mat) și accesorii RAL 7016 · sistem pluvial RAL 3011" onConfirma={async () => undefined} onRenunta={() => undefined} />);
+    expect(screen.getByText("Culori în comandă: învelitoare (mat) și accesorii RAL 7016 · sistem pluvial RAL 3011")).toBeInTheDocument();
+  });
+});
+
+// S31, oprirea 3 (M19; „Decizii la planul S31” pct. 14): pe oferta transmisa clientului, cand prima modificare
+// e una care deschide o fereastra a opririi 2, intai vine intrebarea „variantă sau aici”; la „Modific aici”
+// urmeaza fereastra opririi 2; la „Creează variantă” modificarea inceputa nu se aplica. Niciodata doua deodata.
+describe("pct. 14 - ordinea ferestrelor pe oferta transmisa", () => {
+  // editorul de proba pe o oferta transmisa: „set”-ul trece prin poarta, ca in fila Produse
+  function EditorTransmis({ initial, children }: { initial: StareEditor; children: (stare: StareEditor, set: (f: (s: StareEditor) => StareEditor) => void) => ReactNode }) {
+    const cuAcord = useAcordTransmisa();
+    const [s, setS] = useState(initial);
+    ultima = s;
+    const potriviri = usePotriviri(s, true);
+    return (
+      <Intrebari stare={s} potriviri={potriviri}>
+        {children(s, (f) => cuAcord(() => setS(f)))}
+      </Intrebari>
+    );
+  }
+  const peTransmisa = (initial: StareEditor, varianta: () => void, copii: (stare: StareEditor, set: (f: (s: StareEditor) => StareEditor) => void) => ReactNode) =>
+    render(
+      <PoartaTransmisa ofertaId="o1" transmisa onVarianta={varianta}>
+        <EditorTransmis initial={initial}>{copii}</EditorTransmis>
+      </PoartaTransmisa>,
+    );
+  const singuraFereastra = async (nume: string) => {
+    const f = await screen.findByRole("dialog", { name: nume });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    return f;
+  };
+  const TRANSMISA = "Oferta a fost transmisă clientului";
+
+  it("schimbarea finisajului: intai intrebarea M19, apoi - la „Modific aici” - fereastra „Învelitoarea se schimbă”", async () => {
+    const u = userEvent.setup();
+    const varianta = vi.fn();
+    peTransmisa(stare([legata("a", BORD_MAT, "12")]), varianta, (s, set) => <Invelitori catalog={catalog} stare={s} set={set} poate structura={null} />);
+    await u.selectOptions(selectia("Finisaj"), "lucios");
+    const intrebare = await singuraFereastra(TRANSMISA);
+    expect(ultima.invelitori[0]).toMatchObject({ finisaj: "mat", produsId: "t18-mat-50" });
+    await u.click(within(intrebare).getByRole("button", { name: "Modific aici" }));
+    const fereastra = await singuraFereastra("Învelitoarea se schimbă");
+    expect(within(fereastra).getByText("Accesoriul completat trece și el pe lucios · 0,50 · RAL 7016.")).toBeInTheDocument();
+    await u.click(within(fereastra).getByRole("button", { name: "Da, continuă" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(ultima.invelitori[0]).toMatchObject({ finisaj: "lucios", produsId: "t18-lucios-50" });
+    expect(linia("a")).toMatchObject({ produs: { id: "bord-luc" }, cantitate: "12" });
+    expect(varianta).not.toHaveBeenCalled();
+  });
+
+  it("schimbarea finisajului si „Creează variantă”: nicio a doua fereastra, invelitoarea si accesoriile raman cum erau", async () => {
+    const u = userEvent.setup();
+    const varianta = vi.fn();
+    peTransmisa(stare([legata("a", BORD_MAT, "12")]), varianta, (s, set) => <Invelitori catalog={catalog} stare={s} set={set} poate structura={null} />);
+    await u.selectOptions(selectia("Finisaj"), "lucios");
+    await u.click(within(await singuraFereastra(TRANSMISA)).getByRole("button", { name: "Creează variantă" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(varianta).toHaveBeenCalledTimes(1);
+    expect(ultima.invelitori[0]).toMatchObject({ finisaj: "mat", produsId: "t18-mat-50", culoare: "RAL 7016" });
+    expect(linia("a")).toMatchObject({ produs: { id: "bord-mat" }, cantitate: "12" });
+    expect(selectia("Finisaj").value).toBe("mat");
+  });
+
+  it("butonul „Trece accesoriile pe cheia învelitorii”: intai intrebarea M19, apoi fereastra lui", async () => {
+    const u = userEvent.setup();
+    const salvata = stare([legata("a", BORD_MAT, "12")], { produsId: "t18-lucios-50", finisaj: "lucios" });
+    peTransmisa(salvata, () => undefined, (s, set) => <Invelitori catalog={catalog} stare={s} set={set} poate structura={null} />);
+    await u.click(await screen.findByRole("button", { name: "Trece accesoriile pe cheia învelitorii" }));
+    await u.click(within(await singuraFereastra(TRANSMISA)).getByRole("button", { name: "Modific aici" }));
+    await u.click(within(await singuraFereastra("Accesoriile trec pe cheia învelitorii")).getByRole("button", { name: "Da, continuă" }));
+    expect(linia("a")).toMatchObject({ produs: { id: "bord-luc" }, cantitate: "12" });
+  });
+
+  it("alta culoare intr-o rubrica: intai intrebarea M19, apoi „Altă culoare decât învelitoarea”", async () => {
+    const u = userEvent.setup();
+    peTransmisa(stare([pluvial("p1", "RAL 7016")]), () => undefined, (s, set) => <Pluvial catalog={catalog} stare={s} set={set} poate structura={null} />);
+    const panou = async () => (await screen.findByText(/^Sistem pluvial A/)).closest(".panou") as HTMLElement;
+    await waitFor(async () => expect(camp(await panou(), "Culoare").value).toBe("RAL 7016"));
+    await u.selectOptions(camp(await panou(), "Culoare"), "RAL 3011");
+    await u.click(within(await singuraFereastra(TRANSMISA)).getByRole("button", { name: "Modific aici" }));
+    const culoare = await singuraFereastra("Altă culoare decât învelitoarea");
+    expect(within(culoare).getByText("Învelitoarea e RAL 7016 mat. La sistemul pluvial ai ales RAL 3011. Rămâne așa?")).toBeInTheDocument();
+    await u.click(within(culoare).getByRole("button", { name: "Da, rămâne" }));
+    await waitFor(async () => expect(camp(await panou(), "Culoare").value).toBe("RAL 3011"));
+    expect(linia("p1")).toMatchObject({ culoare: { ral: "RAL 3011" } });
   });
 });

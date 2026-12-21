@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiDocumente, type DocumentOferta, type OfertaDetaliu, type TipDocument, type TipDocumentOrice } from "../../api";
 import { Mesaj, textEroare } from "../../components/ui";
 import { cerereRegenerare } from "./formulareVechi";
+import { mentiuneOfertaVeche } from "./ofertaVeche";
 
 // Documentele ofertei (FISA-OFERTARE cap. 13.6, 14): generate pe server din
 // rezultatul motorului (la "Comandat" din cel salvat), pastrate cu tipul, varianta,
@@ -15,7 +16,7 @@ const CANALE = [
   { canal: "PRINT", eticheta: "print" },
 ] as const;
 
-export function Documente({ oferta, reincarca, mentiuni, onSchimbare, inainteDeActiune }: { oferta: OfertaDetaliu; reincarca: number; mentiuni: string; onSchimbare?: () => void; inainteDeActiune?: () => Promise<boolean> }) {
+export function Documente({ oferta, reincarca, mentiuni, onSchimbare, onTransmis, inainteDeActiune }: { oferta: OfertaDetaliu; reincarca: number; mentiuni: string; onSchimbare?: () => void; /* S31 (M19): un PDF a fost marcat „transmis” */ onTransmis?: () => void; inainteDeActiune?: () => Promise<boolean> }) {
   const [documente, setDocumente] = useState<DocumentOferta[]>([]);
   const [tipuri, setTipuri] = useState<TipDocument[]>([]);
   const [eroare, setEroare] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, inainteDeA
     setLucru(d.id);
     try {
       await apiDocumente.transmis(oferta.id, d.id, canal, mentiuni.trim() || null);
+      onTransmis?.();
       await incarca();
       onSchimbare?.();
     } catch (e) {
@@ -117,6 +119,7 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, inainteDeA
                       {d.nume} · {marime(d.marime)}
                       {d.pagini ? ` · ${d.pagini} pag.` : ""}
                     </div>
+                    {d.peOfertaVeche && <div className="mic marcaj-oferta-veche">{mentiuneOfertaVeche(d)}</div>}
                     {d.peNecesarulVechi && (
                       <div className="mic marcaj-necesar-vechi" style={{ color: "var(--avertizare-text)" }}>
                         ⚠ generat pe necesarul vechi

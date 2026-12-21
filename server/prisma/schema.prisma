@@ -1482,7 +1482,13 @@ model OfertaDocument {
   // S30 (BUG-28, migrarea 25): "amprenta" necesarului ofertei la generarea formularului Bilka (produse, culori,
   // cantitati, lungimi x bucati, panotaj, tronsoane) - ofe/formularBilka/amprenta.ts. Comparata la afisare cu
   // cea de acum: difera = "generat pe necesarul vechi". NULL = formular dinainte de S30 (nu se marcheaza) sau PDF.
+  // S31, oprirea 3 (BUG-32, fara migrare): aceeasi coloana tine si amprenta PDF-urilor de oferta - ce apare pe
+  // document din oferta, pe tipul lui (ofe/documente/amprenta.ts; prefixul "pdf1:"). Difera de cea de acum =
+  // "generat pe oferta veche". NULL = PDF dinainte de S31, oprirea 3 (nu se marcheaza).
   amprentaNecesar String?
+  // S31, oprirea 3 (M21 c, migrarea 28): totalul final scris pe PDF la generare (cel de plata, in lei). La un PDF
+  // "generat pe oferta veche", lista arata totalul de pe document si pe cel de acum. NULL = fara total tinut minte.
+  totalLaGenerare Decimal? @db.Decimal(14, 2)
 
   @@index([ofertaId, generatLa])
   @@map("oferta_document")

@@ -45,20 +45,29 @@ export function BaraRubrici({ numere, activa, onSalt }: { numere: Record<IdRubri
 
 // Jos, in fila Produse: rezultatul pe scurt (se poate comanda / de ce nu, cate formulare) si "Mergi la
 // Preturi"; rezultatul intreg (mp si coli pe invelitoare, formularele, pachetele) e in fila Preturi si documente.
-export function RezultatPeScurt({ structura, onMergiLaPreturi }: { structura: { rezultat: StructuraOferta | null; eroare: string | null } | null; onMergiLaPreturi: () => void }) {
+// S31, oprirea 3 (BUG-34 a): cat oferta e oprita (rand incomplet, invelitoare / accesorii fara culoare, accesorii
+// pe alta cheie, salvare refuzata), randul spune oprirea - cu numele de pe marcajul de sus si clicul care duce
+// la loc -, nu „Oferta se poate comanda”: rezultatul motorului nu stie de opriri. Numarul de formulare ramane.
+export function RezultatPeScurt({ structura, oprire = null, onMergiLaPreturi }: { structura: { rezultat: StructuraOferta | null; eroare: string | null } | null; oprire?: { nume: string; onDu: () => void } | null; onMergiLaPreturi: () => void }) {
   const r = structura?.rezultat ?? null;
   return (
     <section className="panou rezultat-scurt" aria-live="polite">
       {structura?.eroare && <Mesaj tip="eroare">Motorul nu poate calcula oferta: {structura.eroare}</Mesaj>}
       <div className="rand-rezultat-scurt">
         <span>
-          {!r && !structura?.eroare && <span className="text-secundar">Rezultatul apare după ce oferta are produse.</span>}
+          {!r && !structura?.eroare && !oprire && <span className="text-secundar">Rezultatul apare după ce oferta are produse.</span>}
+          {oprire && (
+            <button type="button" className="oprire-jos" tabIndex={-1} onClick={oprire.onDu} title="Du-mă la ce e de corectat">
+              <strong className="text-rosu">Oferta e oprită: {oprire.nume}</strong> — statusul și documentele nu merg până e corectat.
+            </button>
+          )}
           {r && !r.comandabil.da && (
             <>
+              {oprire && " "}
               <strong className="text-rosu">Nu se poate comanda:</strong> {r.comandabil.motive.join("; ")}
             </>
           )}
-          {r && r.comandabil.da && r.cantitati.invelitori.length > 0 && <strong>Oferta se poate comanda.</strong>}
+          {r && r.comandabil.da && r.cantitati.invelitori.length > 0 && !oprire && <strong>Oferta se poate comanda.</strong>}
           {r && <span className="text-secundar"> {r.textFormulare.replace(/:.*$/, ".")}</span>}
         </span>
         <button className="buton secundar" type="button" tabIndex={-1} onClick={onMergiLaPreturi}>

@@ -7,7 +7,7 @@ import { MeniuActiuni, type ActiuneMeniu } from "../components/MeniuActiuni";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
-import { ancoraFilei, ETICHETA_OPRIRE, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
+import { ancoraFilei, ETICHETA_OPRIRE, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, oprireaOfertei, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
 import { PazaPlecarii } from "../lib/pazaPlecarii";
 import { LocatieLucrare } from "./oferta/LocatieLucrare";
 import { Istoric, NotiteAtasamente } from "./oferta/IstoricNotite";
@@ -17,6 +17,7 @@ import type { Problema } from "./oferta/probleme";
 import { idRubricaPeEcran } from "./oferta/rubrici";
 import { Produse } from "./oferta/Produse";
 import { Statusuri } from "./oferta/Statusuri";
+import { PoartaTransmisa } from "./oferta/Transmisa";
 import { Structura } from "./oferta/Structura";
 
 // Pagina ofertei: antetul si clientul, statusurile (cap. 14), zona produselor
@@ -56,6 +57,8 @@ export function OfertaDetaliu() {
   const [mentiuni, setMentiuni] = useState("");
   const [lucru, setLucru] = useState<string | null>(null);
   const [reincarcaIstoric, setReincarcaIstoric] = useState(0);
+  // S31, oprirea 3 (M19): oferta pe care tocmai s-a marcat un PDF „transmis” (pana se reciteste oferta)
+  const [transmisaAici, setTransmisaAici] = useState<string | null>(null);
   const navigate = useNavigate();
   // S26a (M6): propunerea de legare - telefonul completat e deja al unui client existent;
   // clientul ales din sugestii se leaga direct (alegerea lui e raspunsul)
@@ -345,6 +348,8 @@ export function OfertaDetaliu() {
   // S31, oprirea 2: ce opreste oferta fara sa fie rand incomplet - punctul rosu si mentiunea, cu clic spre loc
   const oprire = oferta.poateModifica && !refuzProduse && !mentiuneRand ? problemeProduse.oprire : null;
   const etichetaOprire = oprire?.motiv ? ETICHETA_OPRIRE[oprire.motiv] : null;
+  // S31, oprirea 3 (BUG-34 a): ce opreste oferta acum - rezultatul din fila Preturi o spune, in locul lui „se poate comanda”
+  const oprita = oferta.poateModifica ? oprireaOfertei({ refuz: refuzProduse, incomplet: problemeProduse.incomplet, nrIncomplete: incomplete, oprire: problemeProduse.oprire }) : null;
   const rezumate = rezumatFile(oferta, { produseNesalvate: salvareProduse === "eroare", randuriIncomplete: incomplete, oprire: oferta.poateModifica && problemeProduse.oprire?.motiv ? ETICHETA_OPRIRE[problemeProduse.oprire.motiv] : null });
   const total = oferta.preturi?.rezultat ? lei(oferta.preturi.rezultat.totaluri.documentTotalLei) : null;
   const pretAjustat = comandata && Boolean(oferta.comanda?.pretAjustat);
@@ -373,7 +378,7 @@ export function OfertaDetaliu() {
   );
 
   return (
-    <>
+    <PoartaTransmisa ofertaId={oferta.id} transmisa={oferta.poateModifica && (Boolean(oferta.aFostTransmisa) || transmisaAici === oferta.id)} onVarianta={cuPoarta(() => void actiune("varianta", async () => (await apiPreturi.varianta(oferta.id)).oferta))}>
       {paza}
       {/* ------------------------------------------------ cele trei randuri fixe (+ bara de rubrici, in fila Produse) */}
       <div className="oferta-fix" ref={refFix}>
@@ -797,7 +802,7 @@ export function OfertaDetaliu() {
       {/* ------------------------------------------------ fila 3: Preturi si documente */}
       <div className="fila" role="tabpanel" id="fila-preturi" aria-labelledby="tab-preturi" hidden={fila !== "preturi"}>
         {campMentiuni}
-        <Structura structura={oferta.structura ?? null} />
+        <Structura structura={oferta.structura ?? null} oprire={oprita ? { nume: oprita.nume, onDu: () => mergiLa("produse", { problema: oprita.problema }) } : null} />
 
         {(oferta.versiuni?.length ?? 0) > 1 && (
           <section className="panou" id="versiuni">
@@ -823,7 +828,7 @@ export function OfertaDetaliu() {
         )}
 
         <Preturi oferta={oferta} onOferta={preia} mentiuni={mentiuni} inainteDeActiune={inainteDeActiune} />
-        <Documente oferta={oferta} reincarca={reincarcaIstoric} mentiuni={mentiuni} onSchimbare={() => setReincarcaIstoric((n) => n + 1)} inainteDeActiune={inainteDeActiune} />
+        <Documente oferta={oferta} reincarca={reincarcaIstoric} mentiuni={mentiuni} onSchimbare={() => setReincarcaIstoric((n) => n + 1)} onTransmis={() => setTransmisaAici(oferta.id)} inainteDeActiune={inainteDeActiune} />
 
         <Ajutor>
           <ul>
@@ -833,6 +838,6 @@ export function OfertaDetaliu() {
           </ul>
         </Ajutor>
       </div>
-    </>
+    </PoartaTransmisa>
   );
 }

@@ -8,7 +8,7 @@
 //   M18 si pct. 12  - intrebarea la alta culoare decat a invelitorii, eticheta „altă culoare decât învelitoarea”,
 //                     fereastra cu bife la schimbarea culorii invelitorii, randul „Culori în comandă” la „De comandat”.
 // Desktop si 390 px. Folosire: node s31b-cheie-culoare.cjs <adresa> <parola> <folder-capturi>
-const { pauza, asteapta, verificari, porneste, conectat } = require("./comun.cjs");
+const { pauza, asteapta, verificari, porneste, conectat, raspundeModificAici } = require("./comun.cjs");
 const [BAZA, PAROLA, CAPTURI] = process.argv.slice(2);
 const v = verificari();
 const S = "-s31b@exemplu.local";
@@ -351,9 +351,13 @@ const PLUVIAL = "Sistem pluvial";
   v.verifica("M18: culorile diferite nu opresc nimic (statusul „Transmisă” trece)", (await A.api(`/api/oferte/${o5.id}/status`, { method: "PUT", body: { status: "TRANSMISA" } })).status === 200);
 
   // pct. 12: schimbarea culorii invelitorii - bifele
+  // S31, oprirea 3 (M19, pct. 14): oferta e de-acum „Transmisă” - intai vine intrebarea „variantă sau aici”
+  // (scriptul raspunde „Modific aici”), apoi fereastra cu bifele
+  const m19 = await raspundeModificAici(page);
   await deschide(o5.id);
   v.verifica(`pct. 12: schimb culoarea învelitorii din ${C1} în ${NOUA}`, (await alegeInv("Culoare", NOUA)) === "ok");
   f5 = await asteaptaFereastra("Învelitoarea se schimbă");
+  v.verifica("pct. 14 (S31, oprirea 3): pe oferta transmisă, întâi a venit întrebarea M19 (o dată), apoi fereastra cu bifele", m19.cate() === 1 && f5?.nume === "Învelitoarea se schimbă", String(m19.cate()));
   const bifaA = f5?.bife.find((b) => b.text.includes(`(${C1})`));
   const bifaB = f5?.bife.find((b) => b.text.includes(`(${ALTA})`));
   v.verifica("pct. 12: fereastra întreabă pentru fiecare rubrică aflată pe altă culoare decât cea nouă, cu bifa „trece și pe …”", f5?.bife.length === 2 && f5.bife.every((b) => b.text.includes(`trece și pe ${NOUA}`)), JSON.stringify(f5?.bife));
@@ -376,7 +380,8 @@ const PLUVIAL = "Sistem pluvial";
   // randul „Culori în comandă” in fereastra livrarii de la „De comandat”
   await apasaStatus("De comandat");
   const livrare = await asteaptaFereastra("Livrarea de la Bilka");
-  const asteptat = `Culori în comandă: învelitoare, accesorii și sistem pluvial ${NOUA} mat · sistem pluvial ${ALTA}`;
+  // S31, oprirea 3 (BUG-34 b): finisajul sta langa „învelitoare”, nu la sfarsitul grupului
+  const asteptat = `Culori în comandă: învelitoare (mat), accesorii și sistem pluvial ${NOUA} · sistem pluvial ${ALTA}`;
   v.verifica("M18: fereastra de la „De comandat” are rândul „Culori în comandă: …”", (livrare?.text ?? "").includes(asteptat), livrare?.text.slice(0, 260));
   await capturi("f-12-m18-culori-in-comanda-la-de-comandat");
   await apasaInFereastra("Renunță");

@@ -4,6 +4,7 @@ import { apiCatalogEditor, apiProduseOferta, EroareCerere, type OfertaDetaliu, t
 import { Ajutor, Mesaj, textEroare } from "../../components/ui";
 import { BandaRubrica, BaraRubrici, RezultatPeScurt } from "./Benzi";
 import { Intrebari, usePotriviri } from "./Intrebari";
+import { useAcordTransmisa } from "./Transmisa";
 import { Invelitori } from "./Invelitori";
 import { Lungimi } from "./Lungimi";
 import { Pluvial } from "./Pluvial";
@@ -12,7 +13,7 @@ import { Sipca } from "./Sipca";
 import { Speciale2ML } from "./Speciale2ML";
 import { ZonaB } from "./ZonaB";
 import { catalogulLiniilor, categorieInvelitoare, idurileLiniilor, RUBRICI, spreServer, stareDinOferta, stareGoala, type StareEditor } from "./editor";
-import type { StareSalvareProduse } from "./file";
+import { oprireaOfertei, type StareSalvareProduse } from "./file";
 import { problemaDinRefuz, problemeEditor, type Problema } from "./probleme";
 import { idRubricaPeEcran, numarPeRubrici, rezumatRubrica, RUBRICI_BARA, type IdRubrica } from "./rubrici";
 import { navigheazaTastatura } from "./tastatura";
@@ -53,6 +54,8 @@ type Props = {
 export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBara = null, onStareSalvare, salvareAcum, onProbleme, duLaProblema, onMergiLaPreturi }: Props) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [stare, setStare] = useState<StareEditor | null>(null);
+  // S31, oprirea 3 (M19): pe oferta transmisa clientului, prima modificare intreaba intai (varianta sau aici)
+  const cuAcord = useAcordTransmisa();
   const [salvare, setSalvare] = useState<StareSalvareProduse>("salvat");
   const [eroare, setEroare] = useState<string | null>(null);
   // S29b: salvarea refuzata, cu randul ei (cat tine, nimic din ce se scrie nu ajunge in oferta)
@@ -241,7 +244,8 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
   if (!catalog || !stare) return <p className="text-secundar">Se încarcă catalogul…</p>;
 
   const poate = oferta.poateModifica;
-  const set = (schimba: (s: StareEditor) => StareEditor) => setStare((s) => (s ? schimba(s) : s));
+  // singurul loc prin care rubricile schimba oferta - toate schimbarile omului trec prin intrebarea de la M19
+  const set = (schimba: (s: StareEditor) => StareEditor) => cuAcord(() => setStare((s) => (s ? schimba(s) : s)));
   const rezultat = structura?.rezultat ?? null;
   const comuta = (id: IdRubrica) =>
     setStranse((v) => {
@@ -261,8 +265,7 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
     requestAnimationFrame(() => document.getElementById(idRubricaPeEcran(id))?.scrollIntoView({ block: "start" }));
   };
   // S29b: la randul cu problema - rubrica se deschide, randul vine in mijlocul ecranului, cursorul in casuta lui
-  if (duLaProblema)
-    duLaProblema.current = (p: Problema) => {
+  const duLa = (p: Problema) => {
       if (p.rubrica) {
         const rubrica = p.rubrica;
         setStranse((v) => {
@@ -286,6 +289,9 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
         setTimeout(() => rand.classList.remove("dus-aici"), 2600);
       });
     };
+  if (duLaProblema) duLaProblema.current = duLa;
+  // S31, oprirea 3 (BUG-34 a): ce opreste oferta acum - randul de jos o spune, in locul lui „se poate comanda”
+  const oprita = poate ? oprireaOfertei({ refuz: salvare === "eroare" ? refuz : null, incomplet, nrIncomplete: incomplete.length, oprire }) : null;
   const banda = (id: IdRubrica) => ({ id, stransa: stranse.has(id), onComuta: () => comuta(id), rezumat: rezumatRubrica(id, stare, rezultat) });
 
   return (
@@ -331,7 +337,7 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
         <ZonaB stare={stare} set={set} poate={poate} />
       </BandaRubrica>
 
-      <RezultatPeScurt structura={structura} onMergiLaPreturi={() => onMergiLaPreturi?.()} />
+      <RezultatPeScurt structura={structura} oprire={oprita ? { nume: oprita.nume, onDu: () => duLa(oprita.problema) } : null} onMergiLaPreturi={() => onMergiLaPreturi?.()} />
 
       <Ajutor>
         <ul>
@@ -354,7 +360,7 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
           <li>Învelitoarea se alege în cascadă: tip → model → finisaj → grosime → culoare; cantitatea în mp direct, prin panotaj (lungime × bucăți, cu Tab și săgeți) sau amândouă. Prima învelitoare e principală; „Adaugă învelitoare” pentru secundare.</li>
           <li>Fiecare rubrică arată lista implicită pentru categoria învelitorii principale; restul produselor sunt sub „+ Adaugă…”, căutate în catalog pe rubrică și pe cheia de culoare. Produsul adăugat apare fără cantitate și rămâne pe ecran până îl scoți din coș; cât e gol nu intră în calcul și în documente. Cantitățile sunt manuale, fără calcule.</li>
           <li>Accesoriile standard, speciale 2 ML și fixarea iau culoarea învelitorii principale; pentru o învelitoare secundară cu altă cheie există „Adaugă pentru învelitoarea secundară”. Pluvialul, șipca și accesoriile la lungimi își aleg finisajul și culoarea.</li>
-          <li>Rezultatul de jos e pe scurt (se poate comanda sau nu, câte formulare); rezultatul întreg — mp și coli, pachetele și formularele Bilka — e în fila „Prețuri și documente”.</li>
+          <li>Rezultatul de jos e pe scurt (se poate comanda sau nu, câte formulare; cât oferta e oprită, spune ce o oprește și un clic te duce acolo); rezultatul întreg — mp și coli, pachetele și formularele Bilka — e în fila „Prețuri și documente”.</li>
           <li>Tastatură: Tab trece la următoarea căsuță completabilă (sare peste coșuri și butoane); Enter trece pe lungimea poziției următoare (1…8, apoi 9…16; pe ultima adaugă o poziție) sau pe cantitatea rândului următor; săgețile ↑ ↓ mută pe același câmp. Ștergerea doar cu clic pe coș. Alt + 1 / 2 / 3 schimbă fila.</li>
         </ul>
       </Ajutor>

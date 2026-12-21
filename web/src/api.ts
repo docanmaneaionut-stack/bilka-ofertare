@@ -678,6 +678,9 @@ export type OfertaDetaliu = {
   comanda?: ComandaMinima | null;
   rezultatSalvatLa?: string | null;
   areIstoric?: boolean;
+  // S31, oprirea 3 (M19): oferta a fost transmisa clientului (statusul nu mai e „În lucru” sau are un PDF marcat
+  // „transmis”) - la prima modificare de produse sau preturi, pagina intreaba: varianta noua sau modifici aici
+  aFostTransmisa?: boolean;
   sumeModificate?: string[];
   // S31 (BUG-33 b): invelitorile salvate fara culoare (id-urile lor) - se pot oferta, dar opresc „Comandat” si formularul Bilka
   invelitoriFaraCuloare?: string[];
@@ -844,7 +847,7 @@ export const apiStatus = {
 export type TipDocument = "OFERTA" | "REZUMAT" | "DETALIATA" | "TABEL_FACTURARE";
 // S16b: formularul de comanda Bilka apare in lista documentelor, dar nu se genereaza din "PDF ▾"
 export type TipDocumentOrice = TipDocument | "FORMULAR_BILKA";
-export type DocumentOferta = { id: string; tip: TipDocumentOrice; eticheta: string; versiune: number; nume: string; marime: number; pagini: number | null; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; avertizari: string | null; inainteDeSchimbareaLivrarii?: boolean; /* S30 (BUG-28): produsele ofertei s-au schimbat dupa generare */ peNecesarulVechi?: boolean };
+export type DocumentOferta = { id: string; tip: TipDocumentOrice; eticheta: string; versiune: number; nume: string; marime: number; pagini: number | null; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; avertizari: string | null; inainteDeSchimbareaLivrarii?: boolean; /* S30 (BUG-28): produsele ofertei s-au schimbat dupa generare */ peNecesarulVechi?: boolean; /* S31, oprirea 3 (BUG-32): PDF de oferta generat inainte de o modificare; (M21 c) totalul de pe el si cel de acum, doar la cel marcat */ peOfertaVeche?: boolean; totalPeDocument?: string | null; totalAcum?: string | null };
 
 export const apiDocumente = {
   lista: (id: string) => cerere<{ documente: DocumentOferta[]; tipuriPermise: TipDocument[] }>(`/api/oferte/${id}/documente`),
@@ -1272,7 +1275,7 @@ export type IncasareComanda = { id: string; sumaLei: string; data: string; ceRep
 export type IntrareIstoricComanda = { id: string; moment: string; numeUtilizatorLaMoment: string; tip: string; camp: string | null; valoareInainte: string | null; valoareDupa: string | null; mentiuni: string | null };
 export type ObservatieComanda = { id: string; moment: string; numeUtilizatorLaMoment: string; text: string };
 export type AtasamentComanda = { id: string; nume: string; tipMime: string | null; marime: number | null; moment: string; incarcatDe: string | null };
-export type DocumentComanda = { id: string; tip: string; eticheta: string; versiune: number; nume: string; marime: number; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; inainteDeSchimbareaLivrarii?: boolean; peNecesarulVechi?: boolean };
+export type DocumentComanda = { id: string; tip: string; eticheta: string; versiune: number; nume: string; marime: number; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; inainteDeSchimbareaLivrarii?: boolean; peNecesarulVechi?: boolean; /* S31, oprirea 3 (BUG-32): PDF de oferta generat inainte de o modificare; (M21 c) totalul de pe el si cel de acum, doar la cel marcat */ peOfertaVeche?: boolean; totalPeDocument?: string | null; totalAcum?: string | null };
 export type ComandaDetaliu = Omit<RandComanda, "retururi"> & {
   drepturi: { logistic: boolean; detalii: boolean; livrare: boolean; alocare: boolean; bani: boolean; comision: boolean; retur: boolean; anuleazaRetur: boolean; notaPalet: boolean; statusPalet: boolean; aviz: boolean; documente: boolean; fisaSoferului: boolean; locatie: boolean; livrareBilka: boolean; ajustarePret: boolean; montator: boolean; recomandare: boolean; /* S30 (BUG-23) */ corectie: boolean };
   ajustariPret: AjustarePret[];

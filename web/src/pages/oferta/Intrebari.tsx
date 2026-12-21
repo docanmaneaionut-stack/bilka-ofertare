@@ -3,6 +3,7 @@ import { apiCatalogEditor } from "../../api";
 import { altaCuloare, intrebareAltaCuloare, textEticheta, type RandCuloare } from "./culori";
 import { invelitoriTrimise, type LinieUI, type StareEditor } from "./editor";
 import { cheiePotrivire, liniiLegate, type Potrivire, type Potriviri } from "./schimbareCheie";
+import { useAcordTransmisa } from "./Transmisa";
 
 // S31, oprirea 2 (BUG-31, MODIFICAREA M18): intrebarile editorului de produse si ce stie ecranul despre cheia
 // accesoriilor legate - puse la indemana rubricilor printr-un context, ca fiecare rubrica sa intrebe la fel.
@@ -55,13 +56,16 @@ export function usePotriviri(stare: StareEditor, activ: boolean): Potriviri {
 
 export function Intrebari({ stare, potriviri = FARA_POTRIVIRI, children }: { stare: StareEditor; potriviri?: Potriviri; children: ReactNode }) {
   const [intrebare, setIntrebare] = useState<{ text: string; aplica: () => void } | null>(null);
+  // S31, oprirea 3 (M19, pct. 14): pe oferta transmisa, intai intrebarea „variantă sau aici”, apoi aceasta
+  const cuAcord = useAcordTransmisa();
   const intreabaCuloare = useCallback(
-    (c: CerereCuloare) => {
-      const text = intrebareAltaCuloare(stare, c);
-      if (!text) c.aplica();
-      else setIntrebare({ text, aplica: c.aplica });
-    },
-    [stare],
+    (c: CerereCuloare) =>
+      cuAcord(() => {
+        const text = intrebareAltaCuloare(stare, c);
+        if (!text) c.aplica();
+        else setIntrebare({ text, aplica: c.aplica });
+      }),
+    [stare, cuAcord],
   );
   const valoare = useMemo(() => ({ intreabaCuloare, potriviri, stare }), [intreabaCuloare, potriviri, stare]);
   return (

@@ -12,7 +12,7 @@ const { execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { pauza, asteapta, verificari, porneste, conectat, scrieIn } = require("./comun.cjs");
+const { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeModificAici } = require("./comun.cjs");
 const [BAZA, EMAIL, PAROLA, CAPTURI] = process.argv.slice(2);
 const v = verificari();
 const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
@@ -235,6 +235,9 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   await page.evaluate(() => window.scrollTo(0, 0));
   await apasaStatus("Transmisă");
   v.verifica("decizia 1: pozitia goala (rand gol de produs, BUG-20) nu opreste nimic - statusul trece pe „Transmisă”", (await statusul()) === "TRANSMISA", await statusul());
+  // S31, oprirea 3 (M19): de aici oferta e „Transmisă” - prima modificare din pagina intreaba „variantă sau aici”;
+  // scriptul raspunde „Modific aici” si lucreaza mai departe, ca pana acum
+  const m19 = await raspundeModificAici(page);
 
   // ================= BUG-25: eliminarea blocului, in antet, cu confirmare =================
   await page.evaluate(() => document.getElementById("rubrica-lungimi").scrollIntoView({ block: "start" }));
@@ -248,6 +251,8 @@ const LUNGIMI = "#rubrica-lungimi .bloc-randuri";
   await apasa(LUNGIMI, "Nu", 0);
   v.verifica("BUG-25: „Nu” lasa totul neatins", (await peEcran())[0].randuri.length === 5 && (await page.evaluate((B) => !document.querySelectorAll(B)[0].querySelector('[role="alertdialog"]'), LUNGIMI)));
   await apasa(LUNGIMI, "Scoate accesoriul", 2);
+  await pauza(500);
+  v.verifica("M19 (S31, oprirea 3): pe oferta devenită „Transmisă”, prima modificare întreabă o dată; cu „Modific aici” se lucrează mai departe", m19.cate() === 1, String(m19.cate()));
   v.verifica("BUG-25: pozitia goala dispare fara intrebare", (await peEcran()).length === 2);
   // cosul ultimului rand goleste randul, nu scoate pozitia
   await apasa("#rubrica-lungimi", "+ Adaugă accesoriu la lungimi");
