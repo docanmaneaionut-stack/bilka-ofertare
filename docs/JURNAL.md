@@ -867,3 +867,31 @@ Fiecare intrare: data, obiectivul sesiunii, rezultatul, următorul pas propus.
 - **Documentele lui Claude chat** intrate în commit: `MODIFICARI-S31.md` (v1.5), `PLAN.md` (v0.53, cu hotărârea V13 notată în statusul S30), `OBSERVATII-ECRAN.md` (v1.8), `CERERI-BUG-S25.md`, `FISA-OFERTARE.md` (v1.13), `docs/import/Bilka/README.md`.
 
 **Următorul pas propus:** hotărârea lui Ionuț pe capturi pentru BUG-33 (c) și (d); apoi oprirea 2 (BUG-31, M18), care începe cu lista ofertelor de pe baza de lucru cu accesorii pe altă cheie decât învelitoarea.
+
+## 2026-12-21 — S31, după prima oprire: hotărârile lui Ionuț și lista implicită de pe baza de lucru
+
+**Obiectiv:** răspunsurile lui Ionuț la raportul primei opriri — aducerea la zi a celor șase rânduri de holțșuruburi zincate din lista implicită de pe baza de lucru și notarea hotărârilor. Fără cod nou; oprirea 2 nu a pornit.
+
+**Rezultat:**
+- **Lista implicită de pe baza de lucru, adusă la zi** (cerere scrisă a lui Ionuț: doar cele șase rânduri, doar trei câmpuri). Întâi, doar citind: cele șase „Holțșuruburi în culoare, …” erau pe ordinea 2–7, active, fără finisaj. Apoi, într-o singură tranzacție, rândurile „Holțșuruburi zincate, …” (rubrica „Fixare și etanșare”, „toate învelitorile”):
+
+  | Rândul | Înainte (ordine · finisaj · stare) | După |
+  |---|---|---|
+  | lemn 4,8 × 35 | 7 · — · dezactivat | 2 · zincat · activ |
+  | lemn 4,8 × 20 | 8 · — · dezactivat | 3 · zincat · activ |
+  | lemn 4,8 × 55 | 6 · — · dezactivat | 4 · zincat · activ |
+  | lemn 4,8 × 70 | 5 · — · dezactivat | 5 · zincat · activ |
+  | metal 4,8 × 19 | 11 · — · dezactivat | 6 · zincat · activ |
+  | metal 4,8 × 35 | 12 · — · dezactivat | 7 · zincat · activ |
+
+  Lista are tot 87 de rânduri; nimic altceva nu a fost atins (nici oferte, nici alte rânduri).
+- **BUG-33 (c)** și **BUG-33 (d)**: hotărâte de Ionuț pe capturi — **rămân așa**.
+- **BUG-33 (b) se strânge** (hotărârea lui Ionuț din 21.12.2026; `CERERI-BUG-S25.md` v2.20, `MODIFICARI-S31.md` v1.7 punctul 13, `FISA-OFERTARE.md` v1.14): învelitoarea fără culoare e „incompletă”, ca un rând incomplet — oprește toate statusurile și toate documentele. **Neconstruit**: intră la începutul opririi 2. Până atunci softul oprește doar „Comandat” și formularul Bilka.
+
+**Verificare:** pe baza de lucru, doar citind, cu aceeași funcție din care își ia lista ecranul ofertei: la cheia **zincat · 0,50** lista de fixare are pe ordinea 2–7 cele șase holțșuruburi zincate (codurile `SUZLE408035`, `SUZLE408020`, `SUZLE408055`, `SUZLE408070`, `SUZME408019`, `SUZME408035`), iar la **mat · 0,50** pe cele în culoare (`SUC…`), ca înainte. Nicio ofertă nu a fost creată sau schimbată pentru verificare; în ecranul bazei de lucru nu s-a verificat. Testele nu au fost rulate din nou: de la suita verde a primei opriri nu s-a schimbat niciun fișier de cod.
+
+**De știut:**
+- La cheia zincată, „Capac coamă” rămâne negăsit în catalog (mesajul vechi, dinainte de S31).
+- Documentele lui Claude chat intrate în commit: `CERERI-BUG-S25.md` (v2.20), `MODIFICARI-S31.md` (v1.7), `FISA-OFERTARE.md` (v1.14), `PLAN.md` (v0.54), `MODIFICARI-S33.md` (nou).
+
+**Următorul pas propus:** oprirea 2 (BUG-31, M18), la cuvântul lui Ionuț; începe cu BUG-33 (b) strâns și cu lista, doar citită, a ofertelor de pe baza de lucru cu accesorii pe altă cheie decât învelitoarea.
