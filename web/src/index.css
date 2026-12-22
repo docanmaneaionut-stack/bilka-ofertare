@@ -2270,3 +2270,67 @@ tr.rand-alta-cheie > td {
 .oprire-jos:hover strong {
   text-decoration: underline;
 }
+
+/* S31, oprirea 4 (M16, M17): metoda de plata si felul incasarii - bifele rapide (un clic alege, al doilea scoate) */
+.alege-metoda {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.alege-metoda .eticheta-bife {
+  font-size: 0.82rem;
+  color: var(--text-secundar);
+}
+.bife-rapide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bife-rapide .bifa-rapida.aleasa,
+.bife-rapide .bifa-rapida[aria-pressed="true"] {
+  background: var(--antracit);
+  border-color: var(--antracit);
+  color: #fff;
+}
+.metoda-comenzii {
+  margin: 0 0 8px;
+}
+.metoda-comenzii .schimba-metoda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tabel-incasari td.suma .fel-metoda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 2px;
+  font-weight: 400;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.tabel-incasari .eticheta-fel,
+.tabel-incasari .metoda-sumei {
+  padding: 0 6px;
+  border: 1px solid var(--contur);
+  border-radius: 10px;
+  color: var(--text-secundar);
+}
+.tabel-incasari .eticheta-fel {
+  color: var(--text);
+  font-weight: 600;
+}
+.formular-incasare .ramane-dupa {
+  display: block;
+  margin-top: 2px;
+}
+.dialog-comandat:focus {
+  outline: none;
+}
+.dialog-comandat .alege-metoda {
+  margin: 10px 0 4px;
+}

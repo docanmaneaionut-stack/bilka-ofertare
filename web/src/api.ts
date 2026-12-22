@@ -802,7 +802,7 @@ export const apiPreturi = {
 };
 
 export const apiOptiuni = {
-  lista: (lista: "motiv_completare" | "sursa_client" | "ordine_finisaj") => cerere<{ lista: string; optiuni: { valoare: string; ordine: number }[] }>(`/api/oferte/optiuni/${lista}`),
+  lista: (lista: "motiv_completare" | "sursa_client" | "ordine_finisaj" | "metoda_plata") => cerere<{ lista: string; optiuni: { valoare: string; ordine: number }[] }>(`/api/oferte/optiuni/${lista}`),
 };
 
 export type PretRapid = {
@@ -831,7 +831,8 @@ export type Notita = { id: string; text: string; numeUtilizatorLaMoment: string;
 export type Atasament = { id: string; nume: string; tipMime: string | null; marime: number | null; moment: string; incarcatDe: string | null };
 
 export const apiStatus = {
-  schimba: (id: string, status: StatusOferta, extra: { avansLei?: string | null; mentiuni?: string | null; livrareBilka?: AlegereLivrareBilka } = {}) =>
+  // S31, oprirea 4 (M16): la „Comandat” pleaca si metoda de plata a comenzii, cand e aleasa (optionala)
+  schimba: (id: string, status: StatusOferta, extra: { avansLei?: string | null; mentiuni?: string | null; livrareBilka?: AlegereLivrareBilka; metodaPlata?: string | null } = {}) =>
     cererePreturi<{ oferta: OfertaDetaliu }>(`/api/oferte/${id}/status`, { method: "PUT", body: JSON.stringify({ status, ...extra }) }),
   // S26a (M7): alegerea livrarii de la Bilka, cat oferta nu e "Comandat"
   livrareBilka: (id: string, alegere: AlegereLivrareBilka, mentiuni: string | null) =>
@@ -1207,6 +1208,8 @@ export type RandComanda = {
   facturare: { firma: string | null; cui: string | null; adresa: string | null } | null;
   // S20
   incasare: { status: StatusIncasare; eticheta: string; incasatLei: string; restLei: string; propuseLei: string; propuse: number; confirmate: number };
+  // S31, oprirea 4 (M16): cum plateste clientul ce a ramas de platit; null = fara metoda
+  metodaPlata?: string | null;
   comision: { lei: string; achitat: boolean; achitatLa: string | null; achitatDe: string | null } | null;
   inchisa: boolean;
   // S22: nota si statusul paletului; retururile active pe scurt
@@ -1240,6 +1243,10 @@ export type BlocFisa = {
   livrareBilka: string | null;
   montator: { nume: string; telefon: string | null } | null;
   restLei: string;
+  // S31, oprirea 4 (M16): metoda comenzii si ce inseamna pentru sofer (true = se incaseaza la livrare, false = nu,
+  // null = ca pana la S31: fara metoda sau fara nimic de incasat)
+  metodaPlata?: string | null;
+  seIncaseazaLaLivrare?: boolean | null;
   statusLogistic: StatusLogistic;
   avize: { id: string; numar: number; dataLivrarii: string; partial: boolean; documentId: string | null }[];
 };
@@ -1271,13 +1278,15 @@ export type ReturComanda = {
 };
 export type LinieReturnabila = { linieId: string; cod: string; denumire: string; um: string; cantitateComandata: string; cantitateReturnata: string; pretDocumentEur: string; achizitieRealaEur: string };
 export type StatusIncasare = "NEINCASAT" | "PARTIAL" | "INCASAT";
-export type IncasareComanda = { id: string; sumaLei: string; data: string; ceReprezinta: string; stare: "PROPUSA" | "CONFIRMATA" | "ANULATA"; notatDe: string; moment: string; confirmatLa: string | null; confirmatDe: string | null; anulatLa: string | null; anulatDe: string | null; motivAnulare: string | null };
+export type IncasareComanda = { id: string; sumaLei: string; data: string; ceReprezinta: string; stare: "PROPUSA" | "CONFIRMATA" | "ANULATA"; notatDe: string; moment: string; confirmatLa: string | null; confirmatDe: string | null; anulatLa: string | null; anulatDe: string | null; motivAnulare: string | null; /* S31, oprirea 4: metoda sumei (M16) si felul ei (M17); null la incasarile de pana atunci */ metodaPlata?: string | null; fel?: "AVANS" | "PLATA_PARTIALA" | "REST_DE_PLATA" | null; felEticheta?: string | null };
 export type IntrareIstoricComanda = { id: string; moment: string; numeUtilizatorLaMoment: string; tip: string; camp: string | null; valoareInainte: string | null; valoareDupa: string | null; mentiuni: string | null };
 export type ObservatieComanda = { id: string; moment: string; numeUtilizatorLaMoment: string; text: string };
 export type AtasamentComanda = { id: string; nume: string; tipMime: string | null; marime: number | null; moment: string; incarcatDe: string | null };
 export type DocumentComanda = { id: string; tip: string; eticheta: string; versiune: number; nume: string; marime: number; generatLa: string; generatDe: string | null; transmisLa: string | null; canal: string | null; formularNr: number | null; inainteDeSchimbareaLivrarii?: boolean; peNecesarulVechi?: boolean; /* S31, oprirea 3 (BUG-32): PDF de oferta generat inainte de o modificare; (M21 c) totalul de pe el si cel de acum, doar la cel marcat */ peOfertaVeche?: boolean; totalPeDocument?: string | null; totalAcum?: string | null };
 export type ComandaDetaliu = Omit<RandComanda, "retururi"> & {
-  drepturi: { logistic: boolean; detalii: boolean; livrare: boolean; alocare: boolean; bani: boolean; comision: boolean; retur: boolean; anuleazaRetur: boolean; notaPalet: boolean; statusPalet: boolean; aviz: boolean; documente: boolean; fisaSoferului: boolean; locatie: boolean; livrareBilka: boolean; ajustarePret: boolean; montator: boolean; recomandare: boolean; /* S30 (BUG-23) */ corectie: boolean };
+  drepturi: { logistic: boolean; detalii: boolean; livrare: boolean; alocare: boolean; bani: boolean; comision: boolean; retur: boolean; anuleazaRetur: boolean; notaPalet: boolean; statusPalet: boolean; aviz: boolean; documente: boolean; fisaSoferului: boolean; locatie: boolean; livrareBilka: boolean; ajustarePret: boolean; montator: boolean; recomandare: boolean; /* S30 (BUG-23) */ corectie: boolean; /* S31, oprirea 4 (M16) */ metodaPlata?: boolean };
+  // S31, oprirea 4 (M16): metodele de plata din care se alege (valorile active ale listei de referinta)
+  metodePlata?: string[];
   ajustariPret: AjustarePret[];
   incasari: IncasareComanda[];
   retururi: ReturComanda[];
@@ -1309,6 +1318,8 @@ export type ComandaManualaNoua = {
   totalLei: string;
   totalCuTvaEur?: string;
   avansLei?: string;
+  // S31, oprirea 4 (M16): metoda de plata a comenzii, optionala
+  metodaPlata?: string | null;
   montator?: { nume: string; telefon: string } | null;
   recomandare?: { nume: string; telefon?: string | null } | null;
   contAlocatId?: string | null;
@@ -1382,8 +1393,11 @@ export const apiComenzi = {
     return raspuns.blob();
   },
   // S20
-  incasare: (id: string, i: { sumaLei: string; data: string; ceReprezinta: string }) => cerere<{ incasare: IncasareComanda; comanda: RandComanda }>(`${BAZA_COM}/${id}/incasari`, { method: "POST", body: JSON.stringify(i) }),
-  confirmaIncasare: (id: string, iid: string) => cerere<{ incasare: IncasareComanda; comanda: RandComanda }>(`${BAZA_COM}/${id}/incasari/${iid}/confirma`, { method: "PUT", body: "{}" }),
+  incasare: (id: string, i: { sumaLei: string; data: string; ceReprezinta: string; fel?: "AVANS" | "PLATA_PARTIALA" | "REST_DE_PLATA" | null; metodaPlata?: string | null }) => cerere<{ incasare: IncasareComanda; comanda: RandComanda }>(`${BAZA_COM}/${id}/incasari`, { method: "POST", body: JSON.stringify(i) }),
+  // S31, oprirea 4 (M16): la confirmare se alege si metoda sumei (null = fara metoda)
+  confirmaIncasare: (id: string, iid: string, metodaPlata?: string | null) => cerere<{ incasare: IncasareComanda; comanda: RandComanda }>(`${BAZA_COM}/${id}/incasari/${iid}/confirma`, { method: "PUT", body: JSON.stringify(metodaPlata === undefined ? {} : { metodaPlata }) }),
+  // S31, oprirea 4 (M16): metoda de plata a comenzii (cum plateste clientul ce a ramas); null = o scoate
+  metodaPlata: (id: string, metodaPlata: string | null) => cerere<{ comanda: RandComanda }>(`${BAZA_COM}/${id}/metoda-plata`, { method: "PUT", body: JSON.stringify({ metodaPlata }) }),
   anuleazaIncasare: (id: string, iid: string, motiv: string) => cerere<{ incasare: IncasareComanda; comanda: RandComanda }>(`${BAZA_COM}/${id}/incasari/${iid}/anuleaza`, { method: "PUT", body: JSON.stringify({ motiv }) }),
   comision: (id: string, comisionLei: string | null, mentiuni: string | null) => cerere<{ comanda: RandComanda }>(`${BAZA_COM}/${id}/comision`, { method: "PUT", body: JSON.stringify({ comisionLei, mentiuni }) }),
   comisionAchitat: (id: string, achitat: boolean) => cerere<{ comanda: RandComanda }>(`${BAZA_COM}/${id}/comision/achitat`, { method: "PUT", body: JSON.stringify({ achitat }) }),

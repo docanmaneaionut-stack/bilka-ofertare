@@ -1188,6 +1188,12 @@ model Comanda {
   // S26b (MODIFICAREA M5): ajustarile pretului de vanzare, in ordinea versiunilor
   ajustariPret ComandaAjustarePret[]
 
+  // S31, oprirea 4 (MODIFICAREA M16, migrarea 29): metoda de plata a comenzii - cum plateste clientul ce a ramas
+  // de platit; o valoare din lista de referinta "metoda_plata" (numerar · card · transfer bancar (OP)), optionala,
+  // pusa la „Comandat” sau dupa de agentul comenzii si de Administratorul firmei, cu istoric; pe fisa soferului
+  // hotaraste daca restul se incaseaza la livrare. NULL = fara metoda (comenzile de pana la S31)
+  metodaPlata String?
+
   istoric    ComandaIstoric[]
   observatii ComandaObservatie[]
   atasamente ComandaAtasament[]
@@ -1289,6 +1295,11 @@ model ComandaIncasare {
   anulatLa          DateTime?
   anulatDeNume      String?
   motivAnulare      String?
+  // S31, oprirea 4 (migrarea 29): metoda aleasa pe FIECARE suma (M16; din lista de referinta "metoda_plata") si
+  // felul incasarii (M17: AVANS / PLATA_PARTIALA / REST_DE_PLATA - cele trei sunt fixe). NULL = incasarile de pana
+  // la S31, care raman doar cu textul lor
+  metodaPlata       String?
+  fel               String?
 
   @@index([comandaId, data])
   @@map("comanda_incasare")

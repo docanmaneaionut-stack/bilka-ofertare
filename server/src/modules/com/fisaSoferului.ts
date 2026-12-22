@@ -13,6 +13,7 @@ import { includeProduse } from "../ofe/intrareMot.js";
 import { rangDeAfisare } from "../ofe/ordineAfisare.js";
 import { textLivrareBilka } from "../ofe/livrareBilka.js";
 import { includeAviz, spreAviz } from "./avize.js";
+import { seIncaseazaLaLivrare } from "../adm/optiuniListe.js";
 import { EroareComanda, includeRand, localitateaComenzii, rezumatIncasari } from "./comenzi.js";
 import { CSS_COMENZI, dataDoar, dataLocala, dataRoDinIso, telefonApelabil } from "./sablonComenzi.js";
 import { poateFaceFisaSoferului, poateVedeaComanda } from "./vizibilitate.js";
@@ -58,6 +59,11 @@ export interface BlocFisa {
   livrareBilka: string | null;
   montator: { nume: string; telefon: string | null } | null;
   restLei: string;
+  // S31, oprirea 4 (M16): metoda de plata a comenzii si ce inseamna ea pentru sofer - true = restul se incaseaza
+  // la livrare (numerar), false = nu se incaseaza la livrare (card, transfer bancar), null = ca pana la S31 (comanda
+  // fara metoda sau fara nimic de incasat)
+  metodaPlata: string | null;
+  seIncaseazaLaLivrare: boolean | null;
   statusLogistic: string;
   avize: { id: string; numar: number; dataLivrarii: string; partial: boolean; documentId: string | null }[];
 }
@@ -103,6 +109,7 @@ export async function dateFisa(u: Utilizator, cerere: z.infer<typeof schemaFisa>
         }
       }
     }
+    const restLei = rezumatIncasari(c).restLei;
     blocuri.push({
       comandaId: c.id,
       numarComplet: numarComplet(c.serie, c.numar),
@@ -118,7 +125,9 @@ export async function dateFisa(u: Utilizator, cerere: z.infer<typeof schemaFisa>
       livrareBilka: textLivrareBilka(c),
       // S26b (M8): montatorul de executie (cel care e in santier la livrare), nu recomandarea
       montator: c.montatorExecutieNume ? { nume: c.montatorExecutieNume, telefon: c.montatorExecutieTelefon } : null,
-      restLei: rezumatIncasari(c).restLei,
+      restLei,
+      metodaPlata: c.metodaPlata,
+      seIncaseazaLaLivrare: c.metodaPlata && Number(restLei) > 0 ? seIncaseazaLaLivrare(c.metodaPlata) : null,
       statusLogistic: c.statusLogistic,
       avize: c.avize.map((a) => ({ id: a.id, numar: a.numar, dataLivrarii: dataDoar(a.dataLivrarii), partial: a.partial, documentId: spreAviz(a).documentId })),
     });
@@ -139,6 +148,13 @@ export async function dateFisa(u: Utilizator, cerere: z.infer<typeof schemaFisa>
   };
 }
 
+// S31, oprirea 4 (M16): randul banilor, pe cele trei cazuri - numerar: „De încasat”, mare, cu metoda langa suma;
+// card / transfer bancar: „Rest … — nu se încasează la livrare”, fara evidentiere; fara metoda: ca pana la S31
+function randIncasare(b: BlocFisa): string {
+  if (b.seIncaseazaLaLivrare === false) return `<span class="k">Rest</span><span class="v">${ro(b.restLei)} lei · ${esc(b.metodaPlata ?? "")} — nu se încasează la livrare</span>`;
+  return `<span class="k">De încasat</span><span class="v big">${ro(b.restLei)} lei${b.seIncaseazaLaLivrare ? ` · ${esc(b.metodaPlata ?? "")}` : ""}</span>`;
+}
+
 export function htmlFisa(f: DateFisa): { html: string; subsolStanga: string } {
   const sigla = f.firma.logo ? imagineDataUri(path.resolve(env.dateDir, f.firma.logo)) : null;
   const blocuri = f.blocuri
@@ -151,7 +167,7 @@ export function htmlFisa(f: DateFisa): { html: string; subsolStanga: string } {
     <span class="k">Marfa</span><span class="v">${esc(b.rezumat)}${sub ? `<br><span class="sub">${esc(sub)}</span>` : ""}</span>
     <span class="k">Livrare</span><span class="v">${esc(b.livrare.indicatii ?? "")}${b.livrare.data ? `${b.livrare.indicatii ? " · " : ""}ziua: ${dataRoDinIso(b.livrare.data)}` : ""}${!b.livrare.indicatii && !b.livrare.data ? "—" : ""}${b.livrareBilka ? `<br><b>${esc(b.livrareBilka)}</b>` : ""}</span>
     <span class="k">Montator</span><span class="v">${b.montator ? `${esc(b.montator.nume)}${b.montator.telefon ? ` &nbsp;·&nbsp; ${telefonApelabil(b.montator.telefon)}` : ""}` : "—"}</span>
-    <span class="k">De încasat</span><span class="v big">${ro(b.restLei)} lei</span>
+    ${randIncasare(b)}
     <span class="k">Predat</span><span class="v"><span class="cb"></span> marfă &nbsp;&nbsp; <span class="cb"></span> bani &nbsp;&nbsp; <span class="cb"></span> aviz semnat</span>
   </div>
 </div>`;

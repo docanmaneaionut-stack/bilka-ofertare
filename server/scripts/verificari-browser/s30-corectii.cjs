@@ -8,7 +8,7 @@
 //   BUG-22 - adresa lucrarii intra in fisa clientului doar cand localitatea lucrarii e a clientului;
 //   BUG-23 - comanda manuala se corecteaza dupa creare, cu istoric (asterisc rosu, „Vezi istoric”).
 // Desktop si 390 px. Folosire: node s30-corectii.cjs <adresa> <parola> <folder-capturi>
-const { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeModificAici } = require("./comun.cjs");
+const { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeModificAici, raspundeComandat } = require("./comun.cjs");
 const [BAZA, PAROLA, CAPTURI] = process.argv.slice(2);
 const v = verificari();
 const S = "@exemplu.local";
@@ -26,6 +26,8 @@ const ral = (c) => (/^\d{4}$/.test(String(c).trim()) ? `RAL ${String(c).trim()}`
   const A = await conectat(browser, BAZA, `agent1-s30${S}`, PAROLA, CAPTURI);
   const { page } = A;
   v.verifica("conectare cu agentul de test (firma cu șablon Bilka)", A.ok);
+  // S31, oprirea 4 (M16): confirmarea de la „Comandat” e o fereastra a paginii; scriptul apasa „Pune „Comandat””
+  const comandat = await raspundeComandat(page);
 
   const ref = await A.api("/api/oferte/catalog/referinte");
   const culoare = (finisaj, grosime) => ral(ref.culori.find((c) => c.finisaj === finisaj && c.grosime.replace(/\s/g, "") === grosime.replace(/\s/g, "")).culoare);
@@ -139,6 +141,7 @@ const ral = (c) => (/^\d{4}$/.test(String(c).trim()) ? `RAL ${String(c).trim()}`
   await asteapta(async () => (await baza()).status === "COMANDAT", 15000);
   const dupaComandat = await baza();
   v.verifica("BUG-28: „Continui așa” duce la „Comandat” (regulile statusurilor sunt cele de până acum)", dupaComandat.status === "COMANDAT", `${dupaComandat.status} · ${await page.evaluate(() => [...document.querySelectorAll(".mesaj")].map((m) => m.textContent.trim()).join(" | "))}`);
+  v.verifica("S31 (M16, pct. 16): fereastra „Comandat” a venit după întrebarea de la BUG-28 — o singură dată, doar la „Continui așa”", comandat.cate() === 1, `de ${comandat.cate()} ori`);
   if (dupaComandat.status === "COMANDAT") {
     const cmd = (await A.api(`/api/comenzi?${q({ q: "Probă Browser S30 Formulare" })}`)).comenzi?.[0];
     const det = cmd ? (await A.api(`/api/comenzi/${cmd.id}`)).comanda : null;

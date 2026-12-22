@@ -8,6 +8,7 @@ import { calculeazaOferta } from "../mot/calcul.js";
 import { finisajScurt, numarRal, numeModel } from "../mot/pachete.js";
 import type { IntrareOferta, RezultatOferta } from "../mot/tipuri.js";
 import { includeProduse, intrareMot, type OfertaCuProduse } from "./intrareMot.js";
+import { metodaDinCerere } from "../com/plata.js";
 import { scrieIstoric } from "./istoric.js";
 import { aceeasiLivrareBilka, descriereLivrareBilka, ETICHETA_LIVRARE_BILKA, MESAJ_FARA_LIVRARE_BILKA, schemaLivrareBilka, valoriLivrareBilka } from "./livrareBilka.js";
 
@@ -42,6 +43,9 @@ export const schemaStatus = z.object({
   mentiuni: z.string().trim().max(2000).nullish(),
   // S26a (M7): unde livreaza Bilka - la "De comandat" / "Comandat"
   livrareBilka: schemaLivrareBilka.nullish(),
+  // S31, oprirea 4 (M16): metoda de plata a comenzii, aleasa - optional - in pasul de confirmare de la „Comandat”
+  // (o valoare din lista de referinta "metoda_plata"); la orice alt status nu se tine minte nicaieri
+  metodaPlata: z.string().trim().max(100).nullish(),
 });
 
 export const MESAJ_FARA_TELEFON = "Telefonul clientului lipsește — completează-l înainte de comandă.";
@@ -120,6 +124,9 @@ export async function schimbaStatus(ofertaId: string, date: z.infer<typeof schem
     if (!rezultat.comandabil.da) throw new EroareStatus("Nu se poate comanda: o învelitoare nu e integral în lungimi × bucăți", 409, rezultat.comandabil.motive);
   }
 
+  // S31, oprirea 4 (M16): metoda lasata goala nu opreste nimic; una din afara listei e refuzata inainte de orice scriere
+  const metodaPlata = date.status === "COMANDAT" ? await metodaDinCerere(date.metodaPlata, (mesaj) => new EroareStatus(mesaj, 400)) : null;
+
   const avansNou = date.avansLei === undefined ? o.avansLei : date.avansLei === null ? null : nr(date.avansLei);
   const acum = new Date();
   await prisma.$transaction(async (tx) => {
@@ -189,15 +196,19 @@ export async function schimbaStatus(ofertaId: string, date: z.infer<typeof schem
           // S30 (M13): locatia lucrarii trece pe comanda, in campul din S23 (de acum se corecteaza din comanda)
           locatieUrl: o.locatieUrl,
           livrareBilkaLa: livrareSchimbata ? acum : o.livrareBilkaLa,
+          // S31, oprirea 4 (M16): cum plateste clientul ce a ramas de platit (optional)
+          metodaPlata,
         },
       });
+      if (metodaPlata) await tx.comandaIstoric.create({ data: { comandaId: comanda.id, utilizatorId: u.id, numeUtilizatorLaMoment: u.nume, tip: "plata", camp: "metodaPlata", valoareInainte: null, valoareDupa: metodaPlata } });
       // (telefonul clientului e verificat mai sus: la "Comandat" nu lipseste)
       await tx.comandaIstoric.create({ data: { comandaId: comanda.id, utilizatorId: u.id, numeUtilizatorLaMoment: u.nume, tip: "status", camp: "statusLogistic", valoareInainte: null, valoareDupa: "Comandat" } });
       // S20 (cap. 2): avansul de la "Avans luat" intra ca incasare PROPUSA, confirmata de
-      // Administratorul firmei cand banii ajung la birou; pana atunci nu intra in suma incasata
+      // Administratorul firmei cand banii ajung la birou; pana atunci nu intra in suma incasata.
+      // S31, oprirea 4 (M17): primeste singur felul „Avans”; metoda lui se alege la confirmare (M16)
       if (avans.gt(0)) {
         await tx.comandaIncasare.create({
-          data: { comandaId: comanda.id, sumaLei: avans, data: comanda.data, ceReprezinta: "avans luat de agent (la „Avans luat”)", stare: "PROPUSA", notatDeId: u.id, numeNotatLaMoment: u.nume },
+          data: { comandaId: comanda.id, sumaLei: avans, data: comanda.data, ceReprezinta: "avans luat de agent (la „Avans luat”)", fel: "AVANS", stare: "PROPUSA", notatDeId: u.id, numeNotatLaMoment: u.nume },
         });
       }
     }

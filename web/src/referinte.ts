@@ -138,10 +138,10 @@ export const REFERINTE: ConfigReferinta[] = [
 REFERINTE.push({
   cheie: "optiuni-liste",
   cale: "optiuni-liste",
-  titlu: "Liste de opțiuni (motivele completării, sursa clientului, ordinea finisajelor)",
+  titlu: "Liste de opțiuni (motivele completării, sursa clientului, ordinea finisajelor, metodele de plată)",
   titluScurt: "Liste de opțiuni",
   descriere:
-    "Valorile din listele derulante ale ofertei: „motiv_completare” (cap. 2b) și „sursa_client” (cap. 2). Lista „ordine_finisaj” dă ordinea în care apar finisajele peste tot unde se alege unul (învelitori, secțiuni de sine stătătoare, accesorii la lungimi, șipcă, sistem pluvial, „Află preț”): valoarea e numele finisajului, exact ca în catalog, iar coloana Ordine îi dă locul; un finisaj care nu e în listă apare la sfârșit, alfabetic. Valorile inițiale vin din docs/import/configurare/optiuni-liste.csv prin npm run seed; aici se adaugă, se reordonează sau se dezactivează — nimic nu se șterge.",
+    "Valorile din listele derulante ale ofertei: „motiv_completare” (cap. 2b) și „sursa_client” (cap. 2). Lista „ordine_finisaj” dă ordinea în care apar finisajele peste tot unde se alege unul (învelitori, secțiuni de sine stătătoare, accesorii la lungimi, șipcă, sistem pluvial, „Află preț”): valoarea e numele finisajului, exact ca în catalog, iar coloana Ordine îi dă locul; un finisaj care nu e în listă apare la sfârșit, alfabetic. Lista „metoda_plata” dă metodele de plată din care se alege pe comandă și pe fiecare sumă încasată (numerar · card · transfer bancar (OP)); pe fișa șoferului, restul se încasează la livrare doar când metoda comenzii e „numerar”. Valorile inițiale vin din docs/import/configurare/optiuni-liste.csv prin npm run seed; aici se adaugă, se reordonează sau se dezactivează — nimic nu se șterge.",
   coloane: [
     {
       cheie: "lista",
@@ -154,6 +154,7 @@ REFERINTE.push({
         { valoare: "motiv_completare", eticheta: "motiv_completare" },
         { valoare: "sursa_client", eticheta: "sursa_client" },
         { valoare: "ordine_finisaj", eticheta: "ordine_finisaj" },
+        { valoare: "metoda_plata", eticheta: "metoda_plata" },
       ],
     },
     { cheie: "valoare", eticheta: "Valoare", tip: "text", obligatoriu: true },

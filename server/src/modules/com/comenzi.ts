@@ -19,8 +19,10 @@ import { ajustarePublica, pretAjustat, selectAjustare } from "./pretAjustat.js";
 import { urmatorulNumar } from "../ofe/numerotare.js";
 import { avizeRouter, includeAviz, spreAviz } from "./avize.js";
 import { fisaRouter } from "./fisaSoferului.js";
+import { optiunileListei } from "../adm/optiuniListe.js";
+import { etichetaFel, FELURI_INCASARE, metodaDinCerere } from "./plata.js";
 import { includeRetur, retururiRouter, spreRetur } from "./retururi.js";
-import { filtruVizibilitateComenzi, poateAloca, poateCreaComandaManuala, poateFaceFisaSoferului, poateGeneraAviz, poateModificaComision, poateModificaDetalii, poateOperaLogistic, poateSchimbaStatusPalet, poateScrieBani, poateVedeaComanda, vedeDocumentulComenzii } from "./vizibilitate.js";
+import { filtruVizibilitateComenzi, poateAloca, poateCreaComandaManuala, poateFaceFisaSoferului, poateGeneraAviz, poateModificaComision, poateModificaDetalii, poateSchimbaMetodaPlata, poateOperaLogistic, poateSchimbaStatusPalet, poateScrieBani, poateVedeaComanda, vedeDocumentulComenzii } from "./vizibilitate.js";
 
 // Tabelul de comenzi (S19; FISA-COMENZI cap. 1, 3, 4b, 6; FISA-OFERTARE cap. 16):
 // lista comuna cu numaratorile din cap, cautarea, filtrele, ordinea (invers cronologic
@@ -102,6 +104,9 @@ const schemaFiltre = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+// S31, oprirea 4 (M16): metoda de plata - text din lista de referinta "metoda_plata"; gol / null = fara metoda
+const metodaOptionala = z.string().trim().max(100).nullish();
+
 const schemaComandaManuala = z.object({
   firmaId: z.string().trim().min(1).optional(),
   // clientul: nume, telefon, localitate (cap. 4b); S26a (M6): telefonul ramane obligatoriu aici
@@ -124,6 +129,8 @@ const schemaComandaManuala = z.object({
   indicatiiLivrare: textOptional,
   dataLivrarii: dataIso.nullish(),
   observatie: textOptional,
+  // S31, oprirea 4 (M16): metoda de plata a comenzii, optionala (o valoare din lista de referinta)
+  metodaPlata: metodaOptionala,
 });
 
 const schemaStatus = z.object({
@@ -156,7 +163,11 @@ const schemaFiltrePaleti = z.object({ recuperati: z.enum(["da", "nu", "toti"]).d
 const schemaAlocare = z.object({ contAlocatId: z.string().trim().min(1).nullable(), mentiuni: textOptional });
 const schemaObservatie = z.object({ text: z.string().trim().min(1, "observația e goală").max(4000) });
 // S20
-const schemaIncasare = z.object({ sumaLei: suma, data: dataIso, ceReprezinta: z.string().trim().min(1, "scrie ce reprezintă încasarea").max(500) });
+// S31, oprirea 4: metoda pe fiecare suma (M16) si felul incasarii (M17). „Ce reprezinta” ramane obligatoriu DOAR
+// fara fel: cu fel si fara text, textul e numele felului (regula e in ruta, ca sa aiba mesajul ei)
+const schemaIncasare = z.object({ sumaLei: suma, data: dataIso, ceReprezinta: z.string().trim().max(500).nullish(), fel: z.enum(FELURI_INCASARE).nullish(), metodaPlata: metodaOptionala });
+const schemaConfirmare = z.object({ metodaPlata: metodaOptionala });
+const schemaMetodaPlata = z.object({ metodaPlata: z.string().trim().max(100).nullable(), mentiuni: textOptional });
 const schemaAnulare = z.object({ motiv: z.string().trim().min(1, "anularea cere un motiv").max(500) });
 const schemaComision = z.object({ comisionLei: suma.nullable(), mentiuni: textOptional });
 const schemaAchitat = z.object({ achitat: z.boolean() });
@@ -277,6 +288,8 @@ export function spreRand(c: ComandaCuRelatii) {
     corectat: CAMPURI_CORECTIE.filter((camp) => c.istoric.some((i) => i.camp === camp)),
     // S26a (M7): livrarea de la Bilka - textul apare doar la "direct in santier"; null = fara alegere
     livrareBilka: livrareBilkaPublic(c),
+    // S31, oprirea 4 (M16): cum plateste clientul ce a ramas de platit; null = fara metoda
+    metodaPlata: c.metodaPlata,
   };
 }
 
@@ -293,7 +306,16 @@ const spreIncasare = (i: ComandaCuRelatii["incasari"][number]) => ({
   anulatLa: i.anulatLa,
   anulatDe: i.anulatDeNume,
   motivAnulare: i.motivAnulare,
+  // S31, oprirea 4: metoda sumei (M16) si felul ei (M17); null la incasarile de pana atunci
+  metodaPlata: i.metodaPlata,
+  fel: i.fel,
+  felEticheta: etichetaFel(i.fel),
 });
+
+const refuzMetoda = (mesaj: string) => new EroareComanda(mesaj, 400);
+// ce se scrie in istoric despre o incasare: suma · data · ce reprezinta · felul (cand nu e chiar textul) · metoda
+const textIncasare = (i: { sumaLei: Prisma.Decimal; ceReprezinta: string; fel: string | null; metodaPlata: string | null }, data?: string) =>
+  [`${i.sumaLei.toFixed(2)} lei`, data, i.ceReprezinta, etichetaFel(i.fel) !== i.ceReprezinta ? etichetaFel(i.fel) : null, i.metodaPlata].filter(Boolean).join(" · ");
 
 // ------------------------------------------------------------------ lista
 
@@ -429,6 +451,8 @@ function drepturi(u: Utilizator, c: ComandaCuRelatii) {
     // S20: banii - doar Administratorul firmei; comisionul ca suma - contul ofertei si Administratorul lui
     bani: poateScrieBani(u, c),
     comision: poateModificaComision(u, c),
+    // S31, oprirea 4 (M16): metoda de plata a comenzii - agentul ei si Administratorul firmei
+    metodaPlata: poateSchimbaMetodaPlata(u, c),
     // S22: returul - orice cont care vede comanda, doar la comenzile din oferta; anularea si
     // regularizarea - Administratorul firmei; nota de palet - Gestiune / Administratori;
     // statusul paletului - orice Administrator si Admin general
@@ -500,6 +524,8 @@ comenziRouter.get("/:id", async (req, res) => {
     comanda: {
       ...spreRand(c),
       drepturi: drepturi(u, c),
+      // S31, oprirea 4 (M16): metodele de plata din care se alege (valorile active ale listei de referinta)
+      metodePlata: (await optiunileListei(prisma, "metoda_plata")).map((o) => o.valoare),
       incasari: c.incasari.map(spreIncasare),
       // S22: retururile complete (cu linii), active si anulate; S23: avizele (unul per livrare)
       retururi: retururi.map(spreRetur),
@@ -544,6 +570,8 @@ export async function creeazaComandaManuala(date: z.infer<typeof schemaComandaMa
   }
   const total = new Prisma.Decimal(date.totalLei);
   const avans = new Prisma.Decimal(date.avansLei ?? "0");
+  // S31, oprirea 4 (M16): metoda de plata, optionala; o valoare din afara listei e refuzata inainte de orice scriere
+  const metodaPlata = await metodaDinCerere(date.metodaPlata, refuzMetoda);
   const acum = new Date();
   return prisma.$transaction(async (tx) => {
     // S28 (BUG-18): adresa lucrarii scrisa efectiv ajunge si in fisa clientului (ca la oferta), cu jurnal;
@@ -585,6 +613,7 @@ export async function creeazaComandaManuala(date: z.infer<typeof schemaComandaMa
         indicatiiLivrareNume: date.indicatiiLivrare?.trim() ? u.nume : null,
         indicatiiLivrareLa: date.indicatiiLivrare?.trim() ? acum : null,
         dataLivrarii: date.dataLivrarii ? new Date(`${date.dataLivrarii}T00:00:00Z`) : null,
+        metodaPlata,
       },
       include: includeRand,
     });
@@ -592,6 +621,7 @@ export async function creeazaComandaManuala(date: z.infer<typeof schemaComandaMa
       { tip: "creare", camp: "tip", dupa: "manuală" },
       { tip: "status", camp: "statusLogistic", inainte: null, dupa: ETICHETA_STATUS_LOGISTIC.COMANDAT },
       { tip: "alocare", camp: "contAlocat", inainte: null, dupa: contAlocat?.nume ?? "neidentificată" },
+      ...(metodaPlata ? [{ tip: "plata", camp: "metodaPlata", inainte: null, dupa: metodaPlata }] : []),
     ]);
     if (date.observatie?.trim()) await tx.comandaObservatie.create({ data: { comandaId: c.id, utilizatorId: u.id, numeUtilizatorLaMoment: u.nume, text: date.observatie.trim() } });
     // S27 (BUG-16): montatorul scris la introducere intra in lista contului alocat (daca exista)
@@ -1112,12 +1142,18 @@ comenziRouter.post("/:id/incasari", async (req, res) => {
     const c = await cuDrepturi(req, u, (x) => poateScrieBani(u, x), "Încasările le notează doar Administratorul firmei comenzii");
     const sumaLei = new Prisma.Decimal(date.sumaLei);
     if (sumaLei.lte(0)) throw new EroareComanda("Suma încasată trebuie să fie mai mare ca zero", 400);
+    // S31, oprirea 4 (M17): o incasare are mereu o explicatie - felul, textul sau amandoua; cu fel si fara text,
+    // textul e numele felului. (M16) metoda sumei, optionala, din lista de referinta
+    const fel = date.fel ?? null;
+    const ceReprezinta = date.ceReprezinta?.trim() || etichetaFel(fel);
+    if (!ceReprezinta) throw new EroareComanda("Scrie ce reprezintă încasarea sau alege felul ei (avans, plată parțială, rest de plată)", 400);
+    const metodaPlata = await metodaDinCerere(date.metodaPlata, refuzMetoda);
     const acum = new Date();
     const dupa = await prisma.$transaction(async (tx) => {
       const i = await tx.comandaIncasare.create({
-        data: { comandaId: c.id, sumaLei, data: new Date(`${date.data}T00:00:00Z`), ceReprezinta: date.ceReprezinta, stare: "CONFIRMATA", notatDeId: u.id, numeNotatLaMoment: u.nume, confirmatLa: acum, confirmatDeNume: u.nume },
+        data: { comandaId: c.id, sumaLei, data: new Date(`${date.data}T00:00:00Z`), ceReprezinta, fel, metodaPlata, stare: "CONFIRMATA", notatDeId: u.id, numeNotatLaMoment: u.nume, confirmatLa: acum, confirmatDeNume: u.nume },
       });
-      await scrieIstoricComanda(tx, c.id, u, [{ tip: "incasare", camp: "incasare", inainte: null, dupa: `${sumaLei.toFixed(2)} lei · ${date.data} · ${date.ceReprezinta}` }]);
+      await scrieIstoricComanda(tx, c.id, u, [{ tip: "incasare", camp: "incasare", inainte: null, dupa: textIncasare(i, date.data) }]);
       await actualizeazaRestul(tx, c.id);
       return i;
     });
@@ -1135,10 +1171,13 @@ comenziRouter.put("/:id/incasari/:iid/confirma", async (req, res) => {
     const i = c.incasari.find((x) => x.id === String(req.params.iid));
     if (!i) throw new EroareComanda("Încasarea nu există", 404);
     if (i.stare !== "PROPUSA") throw new EroareComanda(`Încasarea e deja ${i.stare === "CONFIRMATA" ? "confirmată" : "anulată"}`, 409);
+    // S31, oprirea 4 (M16): la confirmare se alege si metoda sumei (optional); fara ea, incasarea ramane cum era
+    const cerere = schemaConfirmare.parse(req.body ?? {});
+    const metodaPlata = cerere.metodaPlata === undefined ? i.metodaPlata : await metodaDinCerere(cerere.metodaPlata, refuzMetoda);
     const acum = new Date();
     const dupa = await prisma.$transaction(async (tx) => {
-      const d = await tx.comandaIncasare.update({ where: { id: i.id }, data: { stare: "CONFIRMATA", confirmatLa: acum, confirmatDeNume: u.nume } });
-      await scrieIstoricComanda(tx, c.id, u, [{ tip: "incasare", camp: "confirmare", inainte: "propusă", dupa: `confirmată · ${i.sumaLei.toFixed(2)} lei · ${i.ceReprezinta}` }]);
+      const d = await tx.comandaIncasare.update({ where: { id: i.id }, data: { stare: "CONFIRMATA", confirmatLa: acum, confirmatDeNume: u.nume, metodaPlata } });
+      await scrieIstoricComanda(tx, c.id, u, [{ tip: "incasare", camp: "confirmare", inainte: "propusă", dupa: `confirmată · ${textIncasare(d)}` }]);
       await actualizeazaRestul(tx, c.id);
       return d;
     });
@@ -1165,6 +1204,29 @@ comenziRouter.put("/:id/incasari/:iid/anuleaza", async (req, res) => {
       return d;
     });
     res.json({ incasare: spreIncasare(dupa), comanda: spreRand((await comandaVizibila(u, c.id))!) });
+  } catch (e) {
+    raspunde(res, e);
+  }
+});
+
+// ------------------------------------------------------------------ S31, oprirea 4 (M16): metoda de plata a comenzii
+
+// Cum plateste clientul ce a ramas de platit: optionala, din lista de referinta "metoda_plata". O schimba agentul
+// pe comenzile lui si Administratorul firmei comenzii, cu istoric (cine, cand, ce era inainte); null = o scoate.
+// Nu schimba nimic din bani: statusul incasarii si restul rezulta tot din sumele confirmate.
+comenziRouter.put("/:id/metoda-plata", async (req, res) => {
+  const u = req.utilizator!;
+  const date = schemaMetodaPlata.parse(req.body);
+  try {
+    const c = await cuDrepturi(req, u, (x) => poateSchimbaMetodaPlata(u, x), "Metoda de plată o schimbă agentul comenzii și Administratorul firmei");
+    const metodaPlata = await metodaDinCerere(date.metodaPlata, refuzMetoda);
+    if (metodaPlata !== c.metodaPlata) {
+      await prisma.$transaction(async (tx) => {
+        await tx.comanda.update({ where: { id: c.id }, data: { metodaPlata } });
+        await scrieIstoricComanda(tx, c.id, u, [{ tip: "plata", camp: "metodaPlata", inainte: c.metodaPlata, dupa: metodaPlata, mentiuni: date.mentiuni }]);
+      });
+    }
+    res.json({ comanda: spreRand((await comandaVizibila(u, c.id))!) });
   } catch (e) {
     raspunde(res, e);
   }

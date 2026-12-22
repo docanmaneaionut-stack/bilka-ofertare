@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { apiDocumente, apiStatus, dataRo, EroareCerere, ETICHETA_STATUS, STATUSURI_OFERTA, type AlegereLivrareBilka, type OfertaDetaliu, type StatusOferta } from "../../api";
+import { apiDocumente, apiOptiuni, apiStatus, dataRo, EroareCerere, ETICHETA_STATUS, STATUSURI_OFERTA, type AlegereLivrareBilka, type OfertaDetaliu, type StatusOferta } from "../../api";
 import { DialogLivrareBilka, textAlegereLivrare } from "../../components/DialogLivrareBilka";
 import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
 import { lei } from "../../lib/numere";
+import { AlegeMetoda } from "../comenzi/AlegeMetoda";
 import { culoriInComanda } from "./culori";
 import { formularePeNecesarulVechi } from "./formulareVechi";
 
@@ -20,6 +21,12 @@ import { formularePeNecesarulVechi } from "./formulareVechi";
 // „Comandat” toate opt raman la vedere, stinse. Doua bucati din vechea caseta "Status" s-au mutat in fila
 // "Date generale", prin sloturile primite: "Livrarea de la Bilka" (cu „Schimbă”) si caseta "Comandă" (textul
 // „Oferta e comandată din…”, rezumatul comenzii, total · avans · rest, nota de pret ajustat).
+//
+// S31, oprirea 4 (MODIFICAREA M16; „Decizii la planul S31” pct. 10 si 16): la „Comandat”, intrebarea browserului
+// („e ireversibil… Continui?”) e inlocuita de o FEREASTRA A PAGINII cu acelasi text si campul optional „Metoda de
+// plată” (din lista de referinta; lasat gol nu opreste nimic). Ferestrele vin una cate una, in ordinea de pana
+// acum: livrarea de la Bilka (cand nu e aleasa) -> intrebarea de la BUG-28 (cand e cazul) -> fereastra aceasta.
+// Cursorul nu sta pe niciun buton al ei: Enter-ul care a pornit statusul nu confirma nimic.
 type Props = {
   oferta: OfertaDetaliu;
   onOferta: (o: OfertaDetaliu) => void;
@@ -47,10 +54,19 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
   // S30 (BUG-28): la „Comandat”, cand formularele Bilka din lista sunt pe necesarul vechi, pagina intreaba intai
   // („Regenerează” / „Continui așa”). E intrebare, nu oprire: regulile statusurilor raman cele de pe server.
   const [intrebareFormulare, setIntrebareFormulare] = useState<{ avansLei?: string; livrare?: { alegere?: AlegereLivrareBilka; aleasa?: boolean } } | null>(null);
+  // S31, oprirea 4 (M16): fereastra de confirmare de la „Comandat”, cu metoda de plata optionala
+  const [confirmareComandat, setConfirmareComandat] = useState<{ avansLei?: string; livrare?: { alegere?: AlegereLivrareBilka; aleasa?: boolean } } | null>(null);
+  const [metodePlata, setMetodePlata] = useState<string[]>([]);
+  const [metodaPlata, setMetodaPlata] = useState<string | null>(null);
+  const cutieComandat = useRef<HTMLDivElement>(null);
+  const fereastraComandat = confirmareComandat !== null;
+  useEffect(() => {
+    if (fereastraComandat) cutieComandat.current?.focus();
+  }, [fereastraComandat]);
   const comandata = oferta.status === "COMANDAT";
   const poate = oferta.poateModificaSume ?? oferta.poateModifica;
 
-  async function schimba(status: StatusOferta, avansLei?: string, livrare?: { alegere?: AlegereLivrareBilka; aleasa?: boolean }, formulareVazute = false) {
+  async function schimba(status: StatusOferta, avansLei?: string, livrare?: { alegere?: AlegereLivrareBilka; aleasa?: boolean }, formulareVazute = false, comandat?: { metodaPlata: string | null }) {
     setEroare(null);
     setEroareCerere(null);
     setMotive([]);
@@ -73,10 +89,22 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
         return;
       }
     }
-    if (status === "COMANDAT" && !window.confirm("„Comandat” e ireversibil: oferta se îngheață (produse, cantități, prețuri), rezultatul se salvează și se creează rândul de comandă. Continui?")) return;
+    // S31, oprirea 4 (M16): ultima fereastra - „e ireversibil…”, cu metoda de plata optionala
+    if (status === "COMANDAT" && !comandat) {
+      let metode: string[] = [];
+      try {
+        metode = (await apiOptiuni.lista("metoda_plata")).optiuni.map((o) => o.valoare);
+      } catch {
+        // lista nu se poate citi: campul e optional, „Comandat” merge mai departe fara el
+      }
+      setMetodePlata(metode);
+      setMetodaPlata(null);
+      setConfirmareComandat({ avansLei, livrare });
+      return;
+    }
     setLucru(true);
     try {
-      const { oferta: dupa } = await apiStatus.schimba(oferta.id, status, { ...(avansLei !== undefined ? { avansLei } : {}), ...(livrare?.alegere ? { livrareBilka: livrare.alegere } : {}), mentiuni: mentiuni.trim() || null });
+      const { oferta: dupa } = await apiStatus.schimba(oferta.id, status, { ...(avansLei !== undefined ? { avansLei } : {}), ...(livrare?.alegere ? { livrareBilka: livrare.alegere } : {}), ...(comandat?.metodaPlata ? { metodaPlata: comandat.metodaPlata } : {}), mentiuni: mentiuni.trim() || null });
       onOferta(dupa);
       setAvansPentru(null);
       setDialogLivrare(null);
@@ -258,6 +286,33 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
                 Continui așa
               </button>
               <button className="buton secundar" type="button" onClick={() => setIntrebareFormulare(null)}>
+                Renunță
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmareComandat && (
+        <div className="fundal-dialog" role="dialog" aria-modal="true" aria-label="Comandat">
+          <div className="dialog dialog-ingust dialog-plecare dialog-comandat" tabIndex={-1} ref={cutieComandat}>
+            <h2>Pui „Comandat”?</h2>
+            <p>„Comandat” e ireversibil: oferta se îngheață (produse, cantități, prețuri), rezultatul se salvează și se creează rândul de comandă.</p>
+            <AlegeMetoda metode={metodePlata} valoare={metodaPlata} onAlege={setMetodaPlata} eticheta="Metoda de plată (opțional)" />
+            {metodePlata.length > 0 && <p className="mic text-secundar">Cum plătește clientul ce a rămas de plătit. Lăsată goală nu oprește nimic: se poate alege sau schimba și după, de pe comandă.</p>}
+            <div className="actiuni">
+              <button
+                className="buton"
+                type="button"
+                onClick={() => {
+                  const p = confirmareComandat;
+                  setConfirmareComandat(null);
+                  void schimba("COMANDAT", p.avansLei, p.livrare ?? { aleasa: true }, true, { metodaPlata });
+                }}
+              >
+                Pune „Comandat”
+              </button>
+              <button className="buton secundar" type="button" onClick={() => setConfirmareComandat(null)}>
                 Renunță
               </button>
             </div>

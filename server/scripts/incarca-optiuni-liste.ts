@@ -1,4 +1,4 @@
-// Incarca listele de optiuni (motivele completarii, sursa clientului, ordinea finisajelor - M14) din
+// Incarca listele de optiuni (motivele completarii, sursa clientului, ordinea finisajelor - M14, metodele de plata - M16) din
 // docs/import/configurare/optiuni-liste.csv in baza din .env, fara restul seed-ului (nu atinge conturi, categorii
 // sau alte tabele). Idempotent: adauga DOAR valorile care lipsesc; ce exista deja - si ce a schimbat sau a
 // dezactivat Admin general din Zona tehnica -> Referinte - ramane neatins. Nimic nu se sterge.

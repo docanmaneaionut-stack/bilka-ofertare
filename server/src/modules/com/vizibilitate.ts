@@ -119,6 +119,12 @@ export function poateScrieBani(u: Utilizator, c: ComandaPentruDrepturi): boolean
   return u.rol === "ADMINISTRATOR" && u.firmaId !== null && u.firmaId === c.firmaId;
 }
 
+// S31, oprirea 4 (M16): metoda de plata a comenzii (cum plateste clientul ce a ramas) o schimba agentul pe
+// comenzile lui (contul alocat; colaboratorul la fel, pe ale lui) si Administratorul firmei comenzii - nimeni altcineva
+export function poateSchimbaMetodaPlata(u: Utilizator, c: ComandaPentruDrepturi): boolean {
+  return poateScrieBani(u, c) || ((u.rol === "AGENT" || u.rol === "COLABORATOR") && c.contAlocatId === u.id);
+}
+
 // comisionul ca suma (OFERTARE cap. 12): contul ofertei (contul alocat) si Administratorul lui
 export function poateModificaComision(u: Utilizator, c: ComandaPentruDrepturi): boolean {
   return poateScrieBani(u, c) || ((u.rol === "AGENT" || u.rol === "COLABORATOR") && c.contAlocatId === u.id);

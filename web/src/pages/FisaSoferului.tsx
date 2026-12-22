@@ -3,8 +3,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { apiComenzi, dataRo, type FisaSoferului as DateFisa } from "../api";
 import { BtnSterge } from "../components/BtnSterge";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
-import { lei, textRo } from "../lib/numere";
+import { textRo } from "../lib/numere";
 import { CasetaAviz } from "./Comenzi";
+import { incasareFisa } from "./comenzi/plata";
 
 // Fisa soferului (S23; FISA-COMENZI cap. 4c; macheta docs/design/macheta-fisa-soferului.html):
 // comenzile bifate in tabel (in adresa: ?c=id1,id2,...) -> fisa generata pe loc, pentru Gestiune
@@ -195,9 +196,16 @@ export function FisaSoferului() {
               "—"
             )}
           </p>
-          <p>
-            <strong>De încasat:</strong> <span className="numar-mare">{lei(b.restLei)}</span>
-          </p>
+          {/* S31, oprirea 4 (M16): numerar - „De încasat”, mare; card / transfer - „Rest … — nu se încasează la livrare” */}
+          {(() => {
+            const r = incasareFisa(b);
+            return (
+              <p className="incasare-fisa">
+                <strong>{r.eticheta}:</strong> <span className={r.mare ? "numar-mare" : undefined}>{r.suma}</span>
+                {r.dupa}
+              </p>
+            );
+          })()}
           <div className="actiuni" style={{ gap: 6, flexWrap: "wrap" }}>
             {b.avize.map((a) =>
               a.documentId ? (
@@ -225,7 +233,7 @@ export function FisaSoferului() {
         <ul>
           <li>Fișa se generează pe loc din comenzile bifate în tabelul de comenzi; softul n-o reține — cine vrea s-o păstreze salvează PDF-ul. Mașina și data intră doar în PDF.</li>
           <li>Ordinea blocurilor e ordinea propusă a traseului; o schimbi cu săgețile. Telefoanele din PDF se pot apela cu o atingere (legături „tel:”), iar „locația pe hartă” deschide linkul salvat pe comandă (caseta „Livrare și facturare”).</li>
-          <li>„De încasat” e restul comenzii din încasările confirmate. La întoarcere, fișa semnată și banii ajung la Gestiune.</li>
+          <li>„De încasat” e restul comenzii din încasările confirmate. Când comanda are metoda de plată „numerar”, ea apare lângă sumă; la card sau transfer bancar rândul devine „Rest … — nu se încasează la livrare”; fără metodă, ca până acum. La întoarcere, fișa semnată și banii ajung la Gestiune.</li>
           <li>Din fiecare bloc generezi avizul de însoțire a mărfii pentru livrarea respectivă (cu cantitățile ajustabile) și tabelul de facturare; amândouă rămân în „Doc.” al comenzii. Trimiterea pe WhatsApp e manuală: „Descarcă pentru WhatsApp”, apoi atașezi fișierul.</li>
           <li>Telefonul Gestiunii de pe fișă e telefonul contului tău („Contul meu”).</li>
         </ul>

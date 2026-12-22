@@ -22,3 +22,6 @@ ordine_finisaj;dubluvopsit mat;10;da
 ordine_finisaj;dubluvopsit mat SSAB;11;da
 ordine_finisaj;Magnelis;12;da
 ordine_finisaj;Aluzinc;13;da
+metoda_plata;numerar;1;da
+metoda_plata;card;2;da
+metoda_plata;transfer bancar (OP);3;da

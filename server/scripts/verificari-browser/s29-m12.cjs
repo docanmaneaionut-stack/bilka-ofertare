@@ -3,7 +3,7 @@
 // benzile care se strang / deschid fara nicio schimbare in oferta, bara de rubrici, statusul dintr-un clic,
 // saltul la fila si la camp cand „Comandat” e blocat, „Salvează”, „Grupă %”, oferta comandata, telefonul.
 // Folosire: node s29-m12.cjs <adresa> <cont-agent> <parola> <folder-capturi>
-const { pauza, asteapta, verificari, porneste, conectat, scrieIn } = require("./comun.cjs");
+const { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeComandat } = require("./comun.cjs");
 const [BAZA, EMAIL, PAROLA, CAPTURI] = process.argv.slice(2);
 const v = verificari();
 
@@ -12,6 +12,8 @@ const v = verificari();
   const A = await conectat(browser, BAZA, EMAIL, PAROLA, CAPTURI);
   const { page } = A;
   v.verifica("conectare cu agentul de test", A.ok);
+  // S31, oprirea 4 (M16): confirmarea de la „Comandat” e o fereastra a paginii; scriptul apasa „Pune „Comandat””
+  const comandat = await raspundeComandat(page);
   const scrieri = [];
   page.on("request", (r) => {
     if (r.method() !== "GET" && r.url().includes("/api/")) scrieri.push(`${r.method()} ${new URL(r.url()).pathname}`);
@@ -212,12 +214,13 @@ const v = verificari();
   await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] button')].find((b) => /De comandat/.test(b.textContent)).click());
   await asteapta(async () => (await detaliu()).status === "DE_COMANDAT", 8000);
   await pauza(300);
-  await (await status("Comandat")).asElement().click(); // confirmarea „ireversibil” e acceptata de script
+  await (await status("Comandat")).asElement().click(); // confirmarea „ireversibil” (fereastra paginii, de la S31) e acceptata de script
   await asteapta(async () => (await filaActiva()) === "generale", 8000);
   await pauza(600);
   const blocaj = await page.evaluate(() => ({ fila: document.querySelector('.rand-file [aria-selected="true"]')?.id, focus: document.activeElement?.getAttribute("type"), inClient: Boolean(document.activeElement?.closest("#client")), mesaj: document.querySelector("#client .camp.cu-eroare .eroare-camp")?.textContent ?? "", subStatus: document.querySelector(".sub-statusuri")?.textContent ?? "" }));
   v.verifica("„Comandat” fără telefon: softul trece singur în Date generale, cu cursorul pe Telefon și mesajul sub câmp", blocaj.fila === "tab-generale" && blocaj.focus === "tel" && blocaj.inClient && /lipsește/i.test(blocaj.mesaj) && (await detaliu()).status === "DE_COMANDAT", `${blocaj.mesaj} · sub statusuri: ${blocaj.subStatus.slice(0, 70)}`);
   await A.captura("b-08-m12-comandat-blocat-salt-la-telefon");
+  v.verifica("S31 (M16): confirmarea de la „Comandat” a fost fereastra paginii, o singură dată", comandat.cate() === 1, `de ${comandat.cate()} ori`);
   const livrareInGenerale = await page.evaluate(() => document.getElementById("livrare-bilka")?.textContent ?? "");
   v.verifica("„Livrarea de la Bilka” (cu „Schimbă”) e în fila Date generale", /depozit/i.test(livrareInGenerale) && /Schimbă/.test(livrareInGenerale), livrareInGenerale.replace(/\s+/g, " ").slice(0, 80));
 

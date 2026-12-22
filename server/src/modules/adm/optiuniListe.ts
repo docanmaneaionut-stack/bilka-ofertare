@@ -13,7 +13,9 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 
 // S29b (M14): "ordine_finisaj" - ordinea finisajelor in listele de selectie (valoarea = numele finisajului din
 // catalog, ordinea = locul lui); o lista de referinta, nu o lista derulanta a ofertei
-export const LISTE_OPTIUNI = ["motiv_completare", "sursa_client", "ordine_finisaj"] as const;
+// S31, oprirea 4 (M16): "metoda_plata" - metodele de plata (numerar · card · transfer bancar (OP)), alese pe comanda
+// si pe fiecare suma incasata; valorile stau aici, nu in cod, si le schimba Admin general din Referinte
+export const LISTE_OPTIUNI = ["motiv_completare", "sursa_client", "ordine_finisaj", "metoda_plata"] as const;
 export type ListaOptiuni = (typeof LISTE_OPTIUNI)[number];
 
 export const CALE_CSV_OPTIUNI = fileURLToPath(new URL("../../../../docs/import/configurare/optiuni-liste.csv", import.meta.url));
@@ -60,6 +62,22 @@ export async function incarcaOptiuniListe(prisma: Client, randuri: RandOptiune[]
     adaugate += 1;
   }
   return adaugate;
+}
+
+// S31, oprirea 4 (M16): pe fisa soferului, restul se incaseaza la livrare doar cand metoda comenzii e aceasta
+// („daca nu e numerar, stie ca nu incaseaza el”); orice alta metoda din lista = „nu se incaseaza la livrare”
+export const METODA_INCASATA_LA_LIVRARE = "numerar";
+export const seIncaseazaLaLivrare = (metoda: string): boolean => metoda.trim().toLowerCase() === METODA_INCASATA_LA_LIVRARE;
+
+export class EroareMetodaPlata extends Error {}
+
+// metoda de plata primita de la ecran: null / gol = fara metoda; altfel trebuie sa fie o valoare ACTIVA a listei
+export async function metodaPlataValida(prisma: Client, metoda: string | null | undefined): Promise<string | null> {
+  const m = (metoda ?? "").trim();
+  if (!m) return null;
+  const active = (await optiunileListei(prisma, "metoda_plata")).map((o) => o.valoare);
+  if (!active.includes(m)) throw new EroareMetodaPlata(`Metoda de plată „${m}” nu e în listă (${active.join(" · ")})`);
+  return m;
 }
 
 // valorile active ale unei liste, in ordine (pentru ecrane)

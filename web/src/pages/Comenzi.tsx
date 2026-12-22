@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   apiComenzi,
+  apiOptiuni,
   EroareCerere,
   dataRo,
   ETICHETA_STATUS_LOGISTIC,
@@ -23,6 +24,8 @@ import { euro, lei, textRo } from "../lib/numere";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
 import { CorectieComanda } from "./comenzi/CorectieComanda";
+import { CasetaIncasari } from "./comenzi/Incasari";
+import { AlegeMetoda } from "./comenzi/AlegeMetoda";
 import { mentiuneOfertaVeche } from "./oferta/ofertaVeche";
 import { campuriCorectate } from "./comenzi/corectie";
 
@@ -298,6 +301,7 @@ export function Comenzi() {
           <li>Prima coloană arată doar numărul și data comenzii; cine a trimis-o („Responsabil: trimisă de …”, la cele manuale „adăugat de … pentru: …”) e prima linie din rândul desfășurat. Clientul apare cu localitatea și adresa lucrării (ale ofertei sau cele scrise pe comanda manuală — niciodată cele din fișa clientului); căutarea găsește și după adresă.</li>
           <li>Agentul vede toate comenzile, de la toate firmele, ca Administratorii: filtrul „Firma” alege una, „Doar ale mele” le lasă doar pe ale lui, iar numărătorile din cap urmează ce e afișat. Detaliile (contacte, observații, livrare, montator, comision) le modifică doar pe comenzile lui; documentele, avizul și returul le poate face pe orice comandă pe care o vede.</li>
           <li>Coloana „Montator” arată montatorul de execuție (cine montează și e în șantier la livrare — apare și pe fișa șoferului); îl schimbă contul comenzii, orice Administrator și Gestiunea. Recomandarea (cine a adus lucrarea) și comisionul ei sunt dedesubt și merg în tabelul de vânzări; le schimbă contul ofertei și Administratorul firmei.</li>
+          <li>„Metoda de plată” a comenzii (numerar · card · transfer bancar) spune cum plătește clientul ce a rămas de plătit: se alege, opțional, la „Comandat” sau din caseta Încasări, de agentul comenzii și de Administratorul firmei, cu istoric; apare în coloana „Încasat” și pe fișa șoferului. La fiecare sumă notată se aleg felul ei (Avans · Plată parțială · Rest de plată — completează singur „Ce reprezintă”) și metoda ei, care pornește de la cea a comenzii.</li>
           <li>„Ajustează prețul de vânzare” (doar Administratorul firmei comenzii, în caseta Încasări): suma nouă cu TVA și motivul; cât comanda nu e încasată integral și nu sub achiziție. Totalul ajustat poartă asteriscul roșu, iar istoricul e în aceeași casetă.</li>
           <li>Responsabilul e contul care a trimis comanda la furnizor; comenzile manuale (seria CM) arată „adăugat de … pentru: …” sau „neidentificată” până se află a cui e — alocarea o schimbă doar Administratorii.</li>
           <li>Statusul logistic, livrarea și nota lipsurilor le schimbă orice Administrator și Gestiunea; agentul modifică doar detaliile comenzilor lui (contacte, observații, livrarea); Contabilitatea doar vede și deschide documentele.</li>
@@ -407,6 +411,7 @@ function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaz
           <div className="mic text-secundar">rest {lei(c.incasare.restLei)}</div>
           <span className={`status-incasare ${c.incasare.status}`}>{c.incasare.eticheta}</span>
           {c.incasare.propuse > 0 && <div className="mic text-secundar">avans propus {lei(c.incasare.propuseLei)} — de confirmat</div>}
+          {c.metodaPlata && <div className="mic text-secundar metoda-rand">plată: {c.metodaPlata}</div>}
         </td>
         <td onClick={onComuta}>
           <span className={`status-logistic ${c.statusLogistic}`}>
@@ -532,10 +537,15 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
         c={c}
         ocupat={ocupat}
         ruleaza={ruleaza}
-        dupa={async () => {
-          await incarca();
-          onSchimbat();
-        }}
+        ajustare={
+          <AjustarePret
+            c={c}
+            dupa={async () => {
+              await incarca();
+              onSchimbat();
+            }}
+          />
+        }
       />
 
       <section className="caseta">
@@ -849,7 +859,7 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
               {altIstoric.map((i) => (
                 <li key={i.id}>
                   {i.tip}
-                  {i.camp ? ` · ${i.camp === "livrareBilka" ? "livrarea de la Bilka" : i.camp}` : ""}: {i.valoareInainte ?? "—"} → {i.valoareDupa ?? "—"}
+                  {i.camp ? ` · ${i.camp === "livrareBilka" ? "livrarea de la Bilka" : i.camp === "metodaPlata" ? "metoda de plată" : i.camp}` : ""}: {i.valoareInainte ?? "—"} → {i.valoareDupa ?? "—"}
                   {i.mentiuni ? ` — ${i.mentiuni}` : ""} <span className="text-secundar">({dataOra(i.moment)}, {i.numeUtilizatorLaMoment})</span>
                 </li>
               ))}
@@ -1307,10 +1317,18 @@ function FormularComandaManuala({ firme, conturi, onInchide, onCreata }: { firme
   const [eroare, setEroare] = useState<string | null>(null);
   const [ocupat, setOcupat] = useState(false);
   const [conturiToate, setConturiToate] = useState(conturi);
+  // S31, oprirea 4 (M16): metodele de plata, din lista de referinta
+  const [metode, setMetode] = useState<string[]>([]);
 
   useEffect(() => {
     if (conturi.length === 0) apiComenzi.conturi().then((r) => setConturiToate(r.conturi)).catch(() => setConturiToate([]));
   }, [conturi]);
+  useEffect(() => {
+    apiOptiuni
+      .lista("metoda_plata")
+      .then((r) => setMetode(r.optiuni.map((o) => o.valoare)))
+      .catch(() => setMetode([]));
+  }, []);
 
   const trimite = (e: FormEvent) => {
     e.preventDefault();
@@ -1324,6 +1342,7 @@ function FormularComandaManuala({ firme, conturi, onInchide, onCreata }: { firme
       adresaLucrarii: date.adresaLucrarii?.trim() || null,
       totalCuTvaEur: date.totalCuTvaEur || undefined,
       avansLei: date.avansLei || undefined,
+      metodaPlata: date.metodaPlata || null,
       montator: montatorNume.trim() ? { nume: montatorNume.trim(), telefon: montatorTelefon.trim() } : null,
       recomandare: recomandareNume.trim() ? { nume: recomandareNume.trim(), telefon: recomandareTelefon.trim() || null } : null,
       contAlocatId: date.contAlocatId || null,
@@ -1396,6 +1415,7 @@ function FormularComandaManuala({ firme, conturi, onInchide, onCreata }: { firme
             <input value={date.avansLei ?? ""} onChange={(e) => setDate({ ...date, avansLei: e.target.value })} inputMode="decimal" />
           </Camp>
         </div>
+        <AlegeMetoda metode={metode} valoare={date.metodaPlata ?? null} onAlege={(m) => setDate({ ...date, metodaPlata: m })} eticheta="Metoda de plată (opțional)" titlu="Metoda de plată (opțional) — cum plătește clientul ce a rămas de plătit" />
         <div className="rand-campuri">
           <Camp eticheta="Montator (execuție)">
             <input value={montatorNume} onChange={(e) => setMontatorNume(e.target.value)} />
@@ -1440,119 +1460,7 @@ function FormularComandaManuala({ firme, conturi, onInchide, onCreata }: { firme
   );
 }
 
-// ------------------------------------------------------------------ S20: caseta Incasari (cap. 2)
-
-function CasetaIncasari({ c, ocupat, ruleaza, dupa }: { c: ComandaDetaliu; ocupat: boolean; ruleaza: (f: () => Promise<unknown>) => Promise<void>; dupa: () => Promise<void> }) {
-  const [suma, setSuma] = useState("");
-  const [data, setData] = useState(new Date().toISOString().slice(0, 10));
-  const [ce, setCe] = useState("");
-  const [motivId, setMotivId] = useState<string | null>(null);
-  const [motiv, setMotiv] = useState("");
-  const poate = c.drepturi.bani;
-  return (
-    <section className="caseta">
-      <h4>Încasări</h4>
-      {c.incasari.length === 0 && <p className="text-secundar mic">nicio încasare notată</p>}
-      <table className="tabel-incasari">
-        <tbody>
-          {c.incasari.map((i) => (
-            <tr key={i.id} className={i.stare === "ANULATA" ? "anulata" : i.stare === "PROPUSA" ? "propusa" : undefined}>
-              <td className="mic">{dataRo(i.data)}</td>
-              <td className="mic">
-                {i.ceReprezinta}
-                {i.stare === "PROPUSA" && <span className="eticheta-propusa">propusă — de confirmat</span>}
-                {i.stare === "ANULATA" && (
-                  <span className="mic text-secundar">
-                    {" "}
-                    · anulată: {i.motivAnulare} ({i.anulatDe})
-                  </span>
-                )}
-                <div className="text-secundar">
-                  notată de {i.notatDe}
-                  {i.confirmatDe && i.stare === "CONFIRMATA" && i.confirmatDe !== i.notatDe ? ` · confirmată de ${i.confirmatDe}` : ""}
-                </div>
-              </td>
-              <td className="suma">{lei(i.sumaLei)}</td>
-              {poate && (
-                <td className="mic" style={{ whiteSpace: "nowrap" }}>
-                  {i.stare === "PROPUSA" && (
-                    <button className="buton mic" disabled={ocupat} onClick={() => void ruleaza(() => apiComenzi.confirmaIncasare(c.id, i.id))}>
-                      Confirmă
-                    </button>
-                  )}
-                  {i.stare !== "ANULATA" && (
-                    <button className="buton secundar mic" disabled={ocupat} onClick={() => setMotivId(motivId === i.id ? null : i.id)}>
-                      Anulează
-                    </button>
-                  )}
-                  {motivId === i.id && (
-                    <form
-                      className="formular-mic"
-                      onSubmit={(e: FormEvent) => {
-                        e.preventDefault();
-                        if (!motiv.trim()) return;
-                        void ruleaza(() => apiComenzi.anuleazaIncasare(c.id, i.id, motiv.trim())).then(() => {
-                          setMotivId(null);
-                          setMotiv("");
-                        });
-                      }}
-                    >
-                      <input value={motiv} onChange={(e) => setMotiv(e.target.value)} placeholder="motivul anulării" aria-label="Motivul anulării" />
-                      <button className="buton mic sterge" disabled={ocupat || !motiv.trim()}>
-                        Anulează cu motiv
-                      </button>
-                    </form>
-                  )}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="rest-incasat">
-        <strong>Rest de încasat: {lei(c.incasare.restLei)}</strong> <span className={`status-incasare ${c.incasare.status}`}>{c.incasare.eticheta}</span>
-        <span className="mic text-secundar">
-          {" "}
-          · încasat {lei(c.incasare.incasatLei)} din {lei(c.totalLei)}
-          {c.pretAjustat && (
-            <span className="asterisc" title="preț ajustat după „Comandat” — vezi istoricul de mai jos">
-              *
-            </span>
-          )}
-        </span>
-      </p>
-      <AjustarePret c={c} dupa={dupa} />
-      {poate ? (
-        <form
-          className="formular-mic"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            if (!suma.trim() || !ce.trim()) return;
-            void ruleaza(() => apiComenzi.incasare(c.id, { sumaLei: suma.trim(), data, ceReprezinta: ce.trim() })).then(() => {
-              setSuma("");
-              setCe("");
-            });
-          }}
-        >
-          <Camp eticheta="Suma (lei)" obligatoriu>
-            <input value={suma} onChange={(e) => setSuma(e.target.value)} inputMode="decimal" style={{ minWidth: 110 }} />
-          </Camp>
-          <Camp eticheta="Data" obligatoriu>
-            <input type="date" value={data} onChange={(e) => setData(e.target.value)} />
-          </Camp>
-          <Camp eticheta="Ce reprezintă" obligatoriu>
-            <input value={ce} onChange={(e) => setCe(e.target.value)} placeholder="ex. tranșa 2, numerar la birou; 600 € la 5,05" />
-          </Camp>
-          <button className="buton mic adauga" disabled={ocupat || !suma.trim() || !ce.trim()}>
-            + Notează încasare
-          </button>
-        </form>
-      ) : (
-        <p className="mic text-secundar">Încasările le notează și le confirmă doar Administratorul firmei.</p>
-      )}
-    </section>
-  );
-}
+// (S20) caseta Incasari e in ./comenzi/Incasari.tsx - mutata la S31, oprirea 4, odata cu M16 si M17
 
 // ------------------------------------------------------------------ S26b (M5): ajustarea pretului de vanzare
 

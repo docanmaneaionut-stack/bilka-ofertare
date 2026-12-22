@@ -13,7 +13,7 @@
 // Desktop si 390 px. Folosire: node s31a-chei-culori.cjs <adresa> <parola> <folder-capturi>
 const fs = require("fs");
 const path = require("path");
-const { pauza, asteapta, verificari, porneste, conectat, scrieIn } = require("./comun.cjs");
+const { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeComandat } = require("./comun.cjs");
 const [BAZA, PAROLA, CAPTURI] = process.argv.slice(2);
 const v = verificari();
 const S = "-s31a@exemplu.local";
@@ -25,6 +25,8 @@ const BLOC = "#rubrica-lungimi .bloc-randuri";
   const A = await conectat(browser, BAZA, `agent1${S}`, PAROLA, CAPTURI);
   const { page } = A;
   v.verifica("conectare cu agentul de test (firma cu șablon Bilka)", A.ok);
+  // S31, oprirea 4 (M16): daca pagina ajunge la confirmarea de la „Comandat” (fereastra paginii), scriptul o accepta
+  await raspundeComandat(page);
 
   const invelitori = (await A.api("/api/oferte/catalog/invelitori")).produse;
   if (!invelitori?.length) throw new Error("catalogul de test lipseste - ruleaza intai tests/ofe-s31a.test.ts");

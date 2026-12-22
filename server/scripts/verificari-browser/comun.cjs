@@ -106,4 +106,28 @@ async function raspundeModificAici(page) {
   return { cate: () => cate };
 }
 
-module.exports = { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeModificAici };
+// S31, oprirea 4 (M16): la „Comandat”, intrebarea browserului („e ireversibil… Continui?”) a devenit o fereastra a
+// PAGINII, cu campul optional „Metoda de plată”. Scripturile care pun „Comandat” din ecran si acceptau intrebarea
+// browserului apasa acum „Pune „Comandat”” pe loc (fara metoda) si numara de cate ori a aparut fereastra.
+async function raspundeComandat(page) {
+  let cate = 0;
+  await page.exposeFunction("__comandatIntrebat", () => {
+    cate += 1;
+  });
+  const instaleaza = () => {
+    const cauta = () => {
+      const d = [...document.querySelectorAll('.fundal-dialog[role="dialog"]')].find((x) => x.getAttribute("aria-label") === "Comandat");
+      const b = d && [...d.querySelectorAll("button")].find((x) => x.textContent.trim() === "Pune „Comandat”");
+      if (!b || d.dataset.raspuns) return;
+      d.dataset.raspuns = "da";
+      window.__comandatIntrebat();
+      b.click();
+    };
+    new MutationObserver(cauta).observe(document, { childList: true, subtree: true });
+  };
+  await page.evaluateOnNewDocument(instaleaza);
+  await page.evaluate(instaleaza);
+  return { cate: () => cate };
+}
+
+module.exports = { pauza, asteapta, verificari, porneste, conectat, scrieIn, raspundeModificAici, raspundeComandat };

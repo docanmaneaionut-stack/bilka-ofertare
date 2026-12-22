@@ -971,3 +971,57 @@ Fiecare intrare: data, obiectivul sesiunii, rezultatul, următorul pas propus.
 - La regenerarea clientului bazei de date, redenumirea motorului a fost refuzată (fișierul e ținut de serverul de lucru, care rulează); clientul are câmpul nou și totul merge. În `server/node_modules/.prisma/client` au rămas fișiere temporare `query_engine-windows.dll.node.tmp*` (nu sunt în git); se pot șterge când serverul de lucru e oprit.
 
 **Următorul pas propus:** oprirea 4 (M16, M17), la cuvântul lui Ionuț.
+
+## 2026-12-22 — S31, oprirea 4 (ultima): metoda de plată (M16), felul încasării (M17)
+
+**Obiectiv:** a patra și ultima oprire a S31 (`docs/MODIFICARI-S31.md` v1.9: M16, M17; „Decizii la planul S31” punctele 2, 10, 11 și 16): metoda de plată pe comandă și pe fiecare sumă încasată, felul încasării, fereastra paginii la „Comandat”.
+
+**Înainte:** cele patru fișiere din `docs/` aduse la zi de Claude chat (MODIFICARI-S31 v1.9, FISA-OFERTARE v1.16, MODIFICARI-S33 v0.3, PLAN v0.55) au fost citite și comise separat („docs: S31 după oprirea 3 — cele șapte alegeri confirmate (punctul 15), precizările pentru oprirea 4 (punctul 16)”). Testele „dinainte” nu au mai fost rulate o dată: față de commitul opririi 3, pe care suita completă a trecut cu o zi înainte (51 de fișiere / 502 teste, 14 etaloane, 127 de teste de ecran), s-au schimbat doar aceste patru fișiere de documentație.
+
+**Rezultat:**
+- **M16, lista** — numerar · card · transfer bancar (OP) e listă de referință (`metoda_plata`), nu cod: Admin general o schimbă din Zona tehnică → Referințe. Cele trei rânduri le-a scris Code în `docs/import/configurare/optiuni-liste.csv` (excepția punctuală din M16).
+- **M16, la „Comandat”** — întrebarea browserului e înlocuită de o fereastră a paginii, cu textul de până acum („„Comandat” e ireversibil: oferta se îngheață …”) și câmpul opțional „Metoda de plată”. Fără alegere nu se oprește nimic. Ferestrele vin una câte una: livrarea de la Bilka → întrebarea de la BUG-28 → fereastra aceasta.
+- **M16, pe comandă** — în caseta Încasări, deasupra listei: „Metoda de plată: transfer bancar (OP) [Schimbă]” — cum plătește clientul ce a rămas de plătit. O schimbă contul comenzii și Administratorul firmei, cu istoric (cine, când, ce era înainte); ceilalți o văd. La comanda manuală e câmp opțional. În tabelul de comenzi, metoda stă pe rândul mic din coloana „Încasat” („plată: transfer bancar (OP)”) — propunerea de la punctul 16.
+- **M16, pe fiecare sumă** — la „+ Notează încasare” metoda pornește de la cea a comenzii și se poate schimba; la confirmarea avansului propus se alege atunci. În listă: „4.000,00 lei · Avans · numerar”.
+- **M16, fișa șoferului** (ecran și PDF) — numerar: „De încasat: 8.000,00 lei · numerar”, mare; card sau transfer: „Rest: 8.000,00 lei · transfer bancar (OP) — nu se încasează la livrare”, fără evidențiere; fără metodă: ca până acum.
+- **M17** — trei bife rapide lângă sumă: Avans · Plată parțială · Rest de plată (cel mult una; al doilea clic o scoate). Bifa completează singură „Ce reprezintă”; fără bifă textul se scrie de mână; fără bifă și fără text încasarea e refuzată. „Rest de plată” pe o sumă necompletată pune restul de încasat, iar sub sumă se vede cât rămâne („rămâne după această încasare: 8.000,00 lei”) — propunerea de la punctul 16. Avansul de la „Avans luat” primește singur felul „Avans”. Încasările de până acum rămân neschimbate.
+- **Nu s-au atins:** statusul încasării (tot din sumele confirmate), cine notează / confirmă / anulează încasările (doar Administratorul firmei), documentele pentru client, motorul.
+
+**Migrarea 29** (`20261222100000_metoda_plata_felul_incasarii`, aditivă): trei coloane opționale — metoda pe comandă, metoda și felul pe încasare. **Aplicată pe baza de lucru înaintea codului** (`prisma migrate deploy`, din sesiune). Înainte: 51 de comenzi, 34 de încasări, suma încasărilor 229.098,36 lei, niciuna dintre coloane; după: aceleași 51 / 34 / 229.098,36 lei, aceeași ultimă modificare de comandă, cele trei coloane goale. Intră singure în export și în restaurare (test).
+
+**Cele trei rânduri `metoda_plata` pe baza de lucru** (încărcate din sesiune, doar rândurile acestei liste care lipseau): **înainte** — 0 rânduri `metoda_plata` (23 de rânduri în toate listele de opțiuni); **după** — 3 rânduri: 1 · numerar · activ | 2 · card · activ | 3 · transfer bancar (OP) · activ (26 în total). Celelalte liste, neatinse.
+
+**Verificare:** server `npm test` **52 de fișiere, 525 de teste** (23 noi, în `tests/com-s31d.test.ts`; 22 scrise și văzute roșii înaintea codului, al 23-lea doar lasă datele pentru browser; înainte: 51 / 502); **13 oferte-model la zero, 14 teste** în suita de etaloane; web `npm test` **150 de teste** (23 noi, în `web/src/pages/comenzi/s31d.test.tsx`; înainte 127), `tsc` și build curate; `git diff v0.4-comenzi -- server/src/modules/mot` = 0 linii, fișierele etalon neatinse. În browser, pe instanța de test: `s31d-plati.cjs` **36 din 36**, desktop și 390 px; capturile `h-01` … `h-12` (cu variantele `-390`) și PDF-ul fișei șoferului (`h-08-….pdf`) în `docs/verificari/S31-capturi/`.
+
+**Scripturile de browser dinainte, rulate din nou** (toate cele 16): `s25-s27-pagina-ofertei` 26 din 26 · `s29-bug20-21` 18 din 18 · `s26a-comenzi-livrare` 11 din 11 · `s26b-ajustare-montator` 24 din 24 · `s27-tabel-comenzi` 11 din 11 · `s27b-comanda-manuala` 15 din 15 · `s28-comenzi-clienti` 28 din 28 · `s29b-editor` 46 din 46 · `s29b-m14-finisaje` 12 din 12 · `s30-toate-paginile` 59 din 59 · `s30-m13-locatie` 30 din 30 · `s31b-cheie-culoare` 59 din 59 · `s31c-pdf-vechi-transmisa` 49 din 49 — neschimbate. **Trei au fost aduse la fereastra nouă de la „Comandat”** (apăsau „Comandat” din ecran și răspundeau întrebării browserului): `s29-m12` 50 din 50, `s30-corectii` 48 din 48 — fiecare cu o verificare în plus (fereastra a venit o singură dată; la `s30-corectii`, după întrebarea de la BUG-28) — și `s31a-chei-culori` 33 din 33. Răspund printr-un ajutor comun (`comun.cjs`: `raspundeComandat`).
+
+**Teste vechi actualizate, pe cererea scrisă (M16):** `tests/export-restore.test.ts` — încasarea și comanda de probă poartă felul și metoda, verificate după restaurare; `tests/com-comenzi.test.ts` — lista exactă a drepturilor de pe comandă are un drept în plus (schimbarea metodei de plată; Contabilitatea nu îl are). La prima rulare completă acest test a picat exact acolo (523 din 524); adus la zi, suita e verde.
+
+**Alegerile lui Code, de confirmat:**
+- **Ce se încasează la livrare** e hotărât într-un singur loc: valoarea „numerar” a listei. Orice altă metodă — și una adăugată mai târziu de Admin general — apare pe fișă „nu se încasează la livrare”. Dacă „numerar” e redenumit în Referințe, fișa nu îl mai recunoaște: numele acesta trebuie păstrat.
+- **Colaboratorul** schimbă metoda pe comenzile lui, ca agentul (fișa spune „agentul pe comenzile lui”). Admin general, Gestiunea și Contabilitatea o văd, nu o schimbă.
+- **La confirmarea avansului** e un pas în plus: „Confirmă” → metoda sumei → „Confirmă încasarea”. Nimic nu e ales de la sine (metoda comenzii e pentru ce a rămas de plătit, nu pentru avans); se poate confirma și fără metodă.
+- **Fereastra de la „Comandat” nu are buton implicit**: Enter nu confirmă, se răspunde cu clic (ca la fereastra M19).
+- **O metodă dezactivată în Referințe** rămâne scrisă pe comenzile și încasările care o aveau, dar nu mai poate fi aleasă.
+- **„depășește restul de încasat cu …”** sub sumă e doar înștiințare; nu oprește notarea (ca până acum).
+- **Comanda încasată integral** rămâne pe fișa șoferului „De încasat: 0,00 lei”, ca până acum, oricare ar fi metoda.
+- **Metoda pusă la „Comandat” și la comanda manuală** intră în istoricul comenzii, ca orice schimbare a ei.
+- **Bifa nu calcă textul scris de mână** la „Ce reprezintă”: îl completează doar când câmpul e gol sau are numele altei bife. Când textul e chiar numele felului, în listă nu se scrie de două ori.
+- **Felul încasării** e ținut ca text, cu cele trei valori fixe în cod — așa migrarea are exact cele trei coloane de la punctul 11.
+- **Pe baza de lucru** s-au încărcat doar rândurile `metoda_plata`, nu tot fișierul de opțiuni (celelalte liste sunt schimbate de mână acolo).
+
+**Găsit pe parcurs, lăsat neatins (nu ține de M16 / M17):** pe telefon (390 px), bara fixă de sus a paginii ofertei (de la M12, S29) iese cu 4 px din lățimea ecranului — pagina se poate trage puțin în lateral. E așa și fără fereastra nouă; scenariul din browser măsoară de aceea fereastra, nu pagina. De hotărât dacă intră ca BUG într-o sesiune următoare.
+
+**De știut:**
+- Serverul de lucru a preluat singur codul; migrarea era deja aplicată. După migrare, pe baza de lucru nicio comandă nu avea metodă și nicio încasare nu avea fel — nimic nu s-a completat de la sine.
+- `origin/main` era la `d7e7bf7` la închidere — push-ul (cu commiturile opririlor 2, 3 și 4 și cele două de documentație) îl face Ionuț: `git push origin main`.
+- La regenerarea clientului bazei de date, redenumirea motorului a fost din nou refuzată (fișierul e ținut de serverul de lucru); clientul are câmpurile noi. Fișierele temporare `query_engine-windows.dll.node.tmp*` din `server/node_modules/.prisma/client` (nu sunt în git) se pot șterge când serverul de lucru e oprit.
+
+**Ce a rămas deschis din S31** (toate cele patru opriri sunt construite):
+- alegerile de mai sus, de confirmat de Ionuț;
+- **de urmărit în folosire** (punctul 15): întrebarea M19 vine și pe ofertele „Acceptată”, „Avans luat”, „De comandat” și „Neacceptată”; dacă deranjează, se restrânge la „Transmisă” și „De revizionat”, la cuvântul lui Ionuț;
+- bara fixă a ofertei pe telefon (cei 4 px de mai sus);
+- `docs/FISA-COMENZI.md` spune încă „de construit în S31” la M16 și M17 — o aduce la zi Claude chat;
+- celelalte propuneri M21 rămân în `MODIFICARI-S33.md`; ciorna (M15) e în S32.
+
+**Următorul pas propus:** verificarea opririi 4 de către Claude chat și Ionuț (capturile `h-01` … `h-12`), apoi S32 (ciorna), la cuvântul lui Ionuț.
