@@ -2475,3 +2475,6 @@ tr.rand-alta-cheie > td {
 .actiuni-trecere {
   justify-content: flex-end;
 }
+.oferta-primeste .fara-intoarcere {
+  margin: 6px 0 0;
+}

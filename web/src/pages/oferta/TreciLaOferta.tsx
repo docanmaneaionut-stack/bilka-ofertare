@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { apiCiorne, dataRo, type Client, type ClientDate, type OfertaDetaliu, type TrecereCiorna, type TotaluriTrecere } from "../../api";
 import { clientGol, dinClient, FormularClient } from "../../components/FormularClient";
 import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
@@ -28,7 +28,8 @@ export function TreciLaOferta({ oferta, onInapoi, onTrecuta }: { oferta: OfertaD
       .catch((e) => setEroarePrimeste(textEroare(e)));
   }, [oferta.id]);
   useEffect(() => {
-    formular.current?.querySelector<HTMLInputElement>('input[type="text"]')?.focus();
+    // cursorul porneste in primul camp - telefonul, cel care propune clientul existent (pct. 11)
+    formular.current?.querySelector<HTMLInputElement>("input")?.focus();
     const laTasta = (e: KeyboardEvent) => {
       if (e.key === "Escape") onInapoi();
     };
@@ -115,6 +116,8 @@ export function TreciLaOferta({ oferta, onInapoi, onTrecuta }: { oferta: OfertaD
                 )}
               </li>
             </ul>
+            {/* pct. 11: trecerea e singurul pas din ciorna care nu se poate desface - scris la vedere (indiciul butonului nu se vede pe telefon) */}
+            {!primeste.faraSerie && <p className="fara-intoarcere">După trecere nu mai e cale de întoarcere: oferta rămâne în listă, cu numărul ei, și nu se mai șterge.</p>}
           </div>
         )}
         {primeste?.avertizareCurs && <Mesaj tip="avertizare">{primeste.avertizareCurs}</Mesaj>}
@@ -130,5 +133,23 @@ export function TreciLaOferta({ oferta, onInapoi, onTrecuta }: { oferta: OfertaD
         </div>
       </form>
     </div>
+  );
+}
+
+// Dupa trecere (BUG-35): pagina ramane in fila in care erai, dar urca la inceputul ei - mesajul „Ciorna a devenit
+// oferta …” si mentiunea totalului stau in capul paginii si trebuie vazute (mentiunea se spune o singura data si
+// nu se tine minte nicaieri). Urca o data, la aparitie; „Am văzut” scoate doar mentiunea totalului.
+export function DupaTrecere({ total, onVazut }: { total: string | null; onVazut: () => void }) {
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  if (!total) return null;
+  return (
+    <Mesaj tip="avertizare">
+      <span className="total-la-trecere">{total}</span>{" "}
+      <button type="button" className="buton secundar mic" onClick={onVazut}>
+        Am văzut
+      </button>
+    </Mesaj>
   );
 }

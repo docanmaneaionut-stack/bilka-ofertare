@@ -8,7 +8,7 @@ import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
 import { LAMURIRE_CIORNA, textTrecere } from "./oferta/ciornaText";
-import { TreciLaOferta } from "./oferta/TreciLaOferta";
+import { DupaTrecere, TreciLaOferta } from "./oferta/TreciLaOferta";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
 import { ancoraFilei, ETICHETA_OPRIRE, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, numeFilei, oprireaOfertei, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
 import { PazaPlecarii } from "../lib/pazaPlecarii";
@@ -85,6 +85,8 @@ export function OfertaDetaliu() {
   // spus o data, sus, pana il inchizi sau pleci din pagina
   const [fereastraTrecere, setFereastraTrecere] = useState(false);
   const [totalLaTrecere, setTotalLaTrecere] = useState<string | null>(null);
+  // BUG-35: oferta tocmai trecuta din ciorna in aceasta pagina - pagina urca la inceputul filei, cu mesajele la vedere
+  const [trecutaAici, setTrecutaAici] = useState<string | null>(null);
   useEffect(() => {
     if (ciornaStearsa) navigate("/oferte");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -587,14 +589,7 @@ export function OfertaDetaliu() {
       {c.avertizareCurs && <Mesaj tip="avertizare">{c.avertizareCurs}</Mesaj>}
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
       {mesaj && <Mesaj tip="ok">{mesaj}</Mesaj>}
-      {totalLaTrecere && !ciorna && (
-        <Mesaj tip="avertizare">
-          <span className="total-la-trecere">{totalLaTrecere}</span>{" "}
-          <button type="button" className="buton secundar mic" onClick={() => setTotalLaTrecere(null)}>
-            Am văzut
-          </button>
-        </Mesaj>
-      )}
+      {trecutaAici === oferta.id && !ciorna && <DupaTrecere total={totalLaTrecere} onVazut={() => setTotalLaTrecere(null)} />}
       {ciorna && fereastraTrecere && (
         <TreciLaOferta
           oferta={oferta}
@@ -605,6 +600,9 @@ export function OfertaDetaliu() {
             setEroare(null);
             setMesaj(`Ciorna a devenit oferta ${o.numarComplet}, „În lucru”: e în lista de oferte, cu tot ce ai lucrat în ea.`);
             setTotalLaTrecere(textTrecere(t));
+            // BUG-35: fila ramane, dar locul tinut minte al ei nu mai e bun - pagina urca la inceput (<DupaTrecere>)
+            pozitii.current[fila] = 0;
+            setTrecutaAici(o.id);
           }}
         />
       )}

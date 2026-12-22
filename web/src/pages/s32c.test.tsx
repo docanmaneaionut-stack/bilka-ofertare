@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EroareCerere, type OfertaDetaliu } from "../api";
-import { TreciLaOferta } from "./oferta/TreciLaOferta";
+import { DupaTrecere, TreciLaOferta } from "./oferta/TreciLaOferta";
 import { textTrecere } from "./oferta/ciornaText";
 
 // S32, oprirea 3 (docs/MODIFICARI-S32.md v1.5, M15 - ciorna, partea 2; „Decizii la planul S32” pct. 6, 7, 8):
@@ -12,6 +12,12 @@ import { textTrecere } from "./oferta/ciornaText";
 //   cursul zilei, preturile), „Înapoi la ciornă” si „Treci la ofertă”;
 // - contul fara serie isi afla mesajul inainte sa completeze ceva;
 // - dupa trecere, cand totalul difera de cel din ciorna, oferta o spune o data, sus (pct. 8).
+// Pasul scurt de dupa inchiderea S32 (MODIFICARI-S32.md v1.6, pct. 11; CERERI-BUG-S25.md, BUG-35):
+// - in caseta „Oferta primește”, sub lista, scris la vedere: „După trecere nu mai e cale de întoarcere…” (nu si
+//   contului fara serie); cursorul ferestrei porneste in primul camp (telefonul);
+// - BUG-35: dupa trecere pagina urca la inceputul filei, ca mesajul trecerii si mentiunea totalului sa fie la vedere.
+
+const FARA_INTOARCERE = "După trecere nu mai e cale de întoarcere: oferta rămâne în listă, cu numărul ei, și nu se mai șterge.";
 
 const mocks = vi.hoisted(() => ({ cePrimeste: vi.fn(), trece: vi.fn(), cauta: vi.fn() }));
 vi.mock("../api", async (original) => {
@@ -62,6 +68,25 @@ describe("M15 - fereastra „Treci la ofertă”", () => {
     expect(primeste).toHaveTextContent("prețurile rămân cele din ciornă — cursul e același");
     expect(within(f).getByRole("button", { name: "Înapoi la ciornă" })).toBeEnabled();
     expect(within(f).getByRole("button", { name: /^Treci la ofertă/ })).toBeEnabled();
+  });
+
+  it("scris la vedere, in caseta „Oferta primește”, sub lista: dupa trecere nu mai e cale de intoarcere - un rand obisnuit", async () => {
+    fereastra();
+    const primeste = await screen.findByRole("list", { name: "Oferta primește" });
+    const rand = screen.getByText(FARA_INTOARCERE);
+    // in aceeasi caseta cu lista, dupa ea; un rand de text, nu un mesaj de eroare si nu ceva de bifat sau de apasat
+    expect(rand.closest(".oferta-primeste")).toBe(primeste.closest(".oferta-primeste"));
+    expect(primeste.compareDocumentPosition(rand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rand.tagName).toBe("P");
+    expect(rand.closest(".mesaj")).toBeNull();
+    expect(rand.closest("[role=alert]")).toBeNull();
+    expect(rand.querySelector("input, button")).toBeNull();
+  });
+
+  it("cursorul ferestrei porneste in primul camp - telefonul, cel care propune clientul existent", async () => {
+    fereastra();
+    const f = await screen.findByRole("dialog", { name: "Treci la ofertă" });
+    expect(within(f).getByLabelText(/^Telefon/)).toHaveFocus();
   });
 
   it("ciorna inceputa pe alt curs: fereastra spune ca preturile se recalculeaza si cat era totalul in ciorna", async () => {
@@ -125,6 +150,8 @@ describe("M15 - fereastra „Treci la ofertă”", () => {
     expect(await within(f).findByText(/Contul nu are serie de ofertă; Administratorul o setează în Utilizatori/)).toBeInTheDocument();
     expect(within(f).getByText(/Ciorna rămâne în „Ciornele mele”/)).toBeInTheDocument();
     expect(within(f).queryByText(/următorul pe seria ta/)).toBeNull();
+    // nu are ce trece: randul „nu mai e cale de întoarcere” nu i se arata
+    expect(within(f).queryByText(FARA_INTOARCERE)).toBeNull();
     expect(within(f).getByRole("button", { name: /^Treci la ofertă/ })).toBeDisabled();
     expect(within(f).getByRole("button", { name: "Înapoi la ciornă" })).toBeEnabled();
   });
@@ -162,5 +189,31 @@ describe("M15 - totalul din ciorna fata de cel de la trecere (pct. 8)", () => {
     expect(textTrecere({ totalCiornaLei: null, totalLei: null })).toBeNull();
     expect(textTrecere({ totalCiornaLei: null, totalLei: "100.00" })).toBeNull();
     expect(textTrecere({ totalCiornaLei: "100.00", totalLei: null })).toBeNull();
+  });
+});
+
+describe("BUG-35 - dupa trecere pagina urca la inceputul filei, cu mesajele la vedere", () => {
+  it("urca o data, la aparitie; mentiunea totalului are „Am văzut”", async () => {
+    const urca = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const onVazut = vi.fn();
+    const { rerender } = render(<DupaTrecere total="Totalul din ciornă era 14.200,00 lei; pe cursul de azi e 14.310,00 lei (+110,00 lei)." onVazut={onVazut} />);
+    expect(urca).toHaveBeenCalledTimes(1);
+    expect(urca).toHaveBeenCalledWith(0, 0);
+    expect(screen.getByRole("status")).toHaveTextContent("Totalul din ciornă era 14.200,00 lei; pe cursul de azi e 14.310,00 lei (+110,00 lei).");
+    await userEvent.click(screen.getByRole("button", { name: "Am văzut" }));
+    expect(onVazut).toHaveBeenCalledTimes(1);
+    // „Am văzut” scoate doar mentiunea: pagina nu mai urca inca o data
+    rerender(<DupaTrecere total={null} onVazut={onVazut} />);
+    expect(screen.queryByText(/Totalul din ciornă era/)).toBeNull();
+    expect(urca).toHaveBeenCalledTimes(1);
+    urca.mockRestore();
+  });
+
+  it("urca si cand totalul e acelasi (fara mentiune): mesajul trecerii trebuie vazut oricum", () => {
+    const urca = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(<DupaTrecere total={null} onVazut={() => {}} />);
+    expect(urca).toHaveBeenCalledWith(0, 0);
+    expect(screen.queryByRole("button", { name: "Am văzut" })).toBeNull();
+    urca.mockRestore();
   });
 });

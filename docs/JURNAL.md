@@ -1177,3 +1177,28 @@ Din sesiune nu s-a scris nimic altceva pe baza de lucru. Clientul tehnic și con
 - Push-ul îl face Ionuț: `git push origin main`.
 
 **Următorul pas propus:** verificarea opririi 3 de către Claude chat și Ionuț (capturile `c-01` … `c-08`), confirmarea alegerilor, apoi S33 — atenționări lângă preț (M21, `docs/MODIFICARI-S33.md`), cu planul întâi.
+
+## 2026-12-23 — S32, pasul scurt de după închidere: „nu mai e cale de întoarcere” la vedere, cursorul în primul câmp, BUG-35
+
+**Obiectiv:** cele trei lucruri hotărâte de Ionuț la închiderea S32 (`docs/MODIFICARI-S32.md` v1.6, „Decizii la planul S32” punctul 11; `docs/CERERI-BUG-S25.md` v2.22, BUG-35) — doar pe ecran: fără migrare, fără server, nimic scris pe baza de lucru, motorul neatins.
+
+**Înainte:** cele patru documente aduse la zi de Claude chat (`MODIFICARI-S32.md` v1.6, `FISA-OFERTARE.md` v1.17, `CERERI-BUG-S25.md` v2.22, `PLAN.md` v0.58) au fost citite și comise separat („docs: S32 după oprirea 3 — cele șapte alegeri confirmate, pasul scurt de după închidere (punctul 11), BUG-35 …”). Testele dinainte: suita completă a trecut la închiderea opririi 3 (55 de fișiere / 582 de teste, 14 de etalon, 185 de ecran); de atunci s-au schimbat doar documente.
+
+**Rezultat:**
+- **„Nu mai e cale de întoarcere”, scris la vedere.** În fereastra „Treci la ofertă”, în caseta „Oferta primește”, sub listă: „După trecere nu mai e cale de întoarcere: oferta rămâne în listă, cu numărul ei, și nu se mai șterge.” — un rând obișnuit (culoarea textului din listă, nu roșu), fără bifă și fără clic în plus. Contului fără serie nu i se arată (nu are ce trece).
+- **Cursorul ferestrei pornește în primul câmp — telefonul** (până acum pornea în „Nume”). Telefonul e cel care propune clientul existent.
+- **BUG-35.** După trecere pagina rămâne în fila în care erai, dar urcă la începutul ei: mesajul „Ciorna a devenit oferta …” și mențiunea totalului („Totalul din ciornă era …; pe cursul de azi e … (+ …)”) sunt în ecran, pe desktop și pe telefon, oricât era derulată pagina. Urcă și când totalul e același (fără mențiune): mesajul trecerii se vede oricum.
+- **Nu s-au atins:** serverul (niciun fișier de cod), regulile trecerii, motorul, documentele, comenzile, „+ Ofertă nouă”.
+
+**Verificare:** **189 de teste de ecran** (4 noi, în `s32c.test.tsx`, scrise înaintea codului și văzute roșii — toate 4), `tsc` curat, `vite build` curat, verificarea de stil fără avertismente noi (40, ca înainte). Server `npm test` **55 de fișiere, 582 de teste** și **14 teste de etalon** — rulate din nou, deși codul de server nu s-a schimbat: s-a schimbat un fișier de test (vezi „De știut”). Motorul neatins (`git diff v0.4-comenzi -- server/src/modules/mot` = 0 linii), fișierele etalon neatinse. **În browser**, pe instanța de test, desktop și 390 px: `s32c-treci-la-oferta.cjs` **47 din 47** (10 verificări noi). Pentru BUG-35: ciornă începută pe alt curs, pagina derulată în jos cu 900 px înaintea trecerii; după trecere pagina e la început (derularea 0), iar scriptul măsoară **poziția** celor două mesaje — amândouă întregi între marginea de jos a rândurilor fixe și marginea de jos a ecranului: pe desktop la 183–215 și 221–259 px (rândurile fixe se termină la 173, ecranul are 900), pe telefon la 193–246 și 252–310 px (rândurile fixe la 183, ecranul are 844). Capturile noi: `docs/verificari/S32-capturi/d-01` … `d-05` (`d-03` — pe telefon, pagina derulată înaintea trecerii; `d-04` — pe telefon, după trecere, cu mențiunea totalului la vedere).
+
+**Scripturile de browser dinainte, rulate din nou** (toate cele 19): s25-s27-pagina-ofertei 26/26, s29-bug20-21 18/18, s29-m12 50/50, s26a-comenzi-livrare 11/11, s26b-ajustare-montator 24/24, s27-tabel-comenzi 11/11, s27b-comanda-manuala 15/15, s28-comenzi-clienti 28/28, s29b-editor 46/46, s29b-m14-finisaje 12/12, s30-toate-paginile 59/59, s30-corectii 48/48, s30-m13-locatie 30/30, s31a-chei-culori 33/33, s31b-cheie-culoare 59/59, s31c-pdf-vechi-transmisa 49/49, s31d-plati 36/36, s32a-incasat-la-livrare 25/25, s32b-ciorna 43/43.
+
+**De știut:**
+- **Un fișier de test de server s-a schimbat, fără niciun cod de server**: `tests/ofe-s32c.test.ts` lasă acum pentru browser trei ciorne în loc de două — a doua ciornă „pe alt curs” era necesară ca verificarea BUG-35 să se facă și pe telefon cu mențiunea totalului (o ciornă se poate trece o singură dată).
+- **Verificarea din browser a BUG-35 n-a fost văzută „roșie” pe codul vechi** (nu am rulat scriptul nou pe pagina dinaintea corecturii); greșeala e cea din captura `c-07` de la oprirea 3. Testele de ecran au fost văzute roșii.
+- **Capturile `c-01` … `c-08`** din `docs/verificari/S32-capturi/` au rămas cele de la oprirea 3 (fără rândul nou, cu cursorul în „Nume”); starea de acum e în `d-01` … `d-05`.
+- **Data.** Codul și verificările din browser s-au făcut în seara de 22.12 (capturile arată „data de azi, 22.12.2026”); suita completă de server s-a încheiat după miezul nopții, de aceea intrarea și commitul poartă data de 23.12.
+- Push-ul îl face Ionuț: `git push origin main`.
+
+**Următorul pas propus:** verificarea pasului de către Claude chat și Ionuț (capturile `d-01` … `d-05`), apoi S33 — atenționări lângă preț (M21, `docs/MODIFICARI-S33.md`), cu planul întâi.

@@ -188,7 +188,7 @@ describe("M15 - fereastra „Treci la ofertă”: ce primeste oferta", () => {
 });
 
 describe("datele lasate pentru verificarea din browser", () => {
-  it("„agent1”: un client existent si doua ciorne (una pe curs vechi, cu „Pentru cine e”); contul fara serie: o ciorna", async () => {
+  it("„agent1”: un client existent si trei ciorne (doua pe curs vechi, cu „Pentru cine e”); contul fara serie: o ciorna", async () => {
     for (const cine of [agent, faraSerie]) {
       for (const c of (await cine.get("/api/oferte/ciorne").expect(200)).body.ciorne as Rand[]) await cine.delete(`/api/oferte/${c.id}/ciorna`).expect(200);
     }
@@ -199,8 +199,12 @@ describe("datele lasate pentru verificarea din browser", () => {
     await agent.put(`/api/oferte/${veche}/pentru-cine`).send({ pentruCine: "dl. Popescu, Golești — sună joi" }).expect(200);
     await peCursVechi(veche);
     await ciornaCuProduse(agent, "22");
+    // a doua ciorna pe curs vechi: pentru verificarea de pe telefon a mesajelor de dupa trecere (BUG-35)
+    const veche2 = await ciornaCuProduse(agent, "24");
+    await agent.put(`/api/oferte/${veche2}/pentru-cine`).send({ pentruCine: "dna Ionescu, Panciu — revine luni" }).expect(200);
+    await peCursVechi(veche2);
     await ciornaCuProduse(faraSerie, "23");
-    expect((await agent.get("/api/oferte/ciorne").expect(200)).body.numar).toBe(2);
+    expect((await agent.get("/api/oferte/ciorne").expect(200)).body.numar).toBe(3);
     expect((await faraSerie.get("/api/oferte/ciorne").expect(200)).body.numar).toBe(1);
     expect((await ceVaPrimi(veche).expect(200)).body.trecere).toMatchObject({ cursSchimbat: true, pentruCine: "dl. Popescu, Golești — sună joi" });
   });
