@@ -1,6 +1,6 @@
 # Observații de ecran — pentru S18 (finisajul vizual)
 
-Versiunea 1.8 · 16 decembrie 2026 (V13 hotărâtă) · v1.7 · 26 noiembrie 2026 · Scris de Claude (chat) din observațiile lui Ionuț și ale testerilor. Se completează pe măsură ce apar, pe ecrane; înainte de S18, Claude chat face simulări grafice pentru punctele mai mari, Ionuț le alege, iar planul S18 pornește de la lista finală. **Nimic de funcționalitate aici** — acelea sunt în `CERERI-BUG-S25.md`.
+Versiunea 1.9 · 22 decembrie 2026 (se adaugă V14 — bara ofertei pe telefon) · v1.8 · 16 decembrie 2026 (V13 hotărâtă) · v1.7 · 26 noiembrie 2026 · Scris de Claude (chat) din observațiile lui Ionuț și ale testerilor. Se completează pe măsură ce apar, pe ecrane; înainte de S18, Claude chat face simulări grafice pentru punctele mai mari, Ionuț le alege, iar planul S18 pornește de la lista finală. **Nimic de funcționalitate aici** — acelea sunt în `CERERI-BUG-S25.md`.
 
 Legendă priorități: **A** deranjează la fiecare folosire · **B** vizibil, de făcut în S18 · **C** gust, dacă încape.
 
@@ -52,4 +52,4 @@ Legendă priorități: **A** deranjează la fiecare folosire · **B** vizibil, d
 ## Telefon
 | Nr | Observația | Prioritate | Simulare / decizie |
 |---|---|---|---|
-| — | | | |
+| V14 | (22.12, găsit de Code la S31, oprirea 4) Pe telefon (390 px), bara fixă de sus a paginii ofertei (de la M12, S29) iese cu 4 px din lățimea ecranului: pagina se poate trage puțin în lateral. | B | de corectat la începutul S32 (`MODIFICARI-S32.md`); mic, fără simulare |
