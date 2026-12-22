@@ -384,7 +384,7 @@ export const schemaLegare = z.object({
 export async function leagaCaCompletare(ofertaId: string, date: z.infer<typeof schemaLegare>, u: Utilizator): Promise<void> {
   if (date.ofertaId === ofertaId) throw new EroarePreturi("O ofertă nu poate fi completare la ea însăși");
   const o = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: { completareLa: { select: { serie: true, numar: true } } } });
-  const initiala = await prisma.oferta.findUnique({ where: { id: date.ofertaId }, select: { id: true, serie: true, numar: true, utilizatorId: true, firmaId: true, completareLaId: true } });
+  const initiala = await prisma.oferta.findUnique({ where: { id: date.ofertaId }, select: { id: true, serie: true, numar: true, utilizatorId: true, firmaId: true, completareLaId: true, ciorna: true } });
   if (!initiala || !poateVedeaOferta(u, initiala)) throw new EroarePreturi("Oferta inițială nu există sau nu e vizibilă contului", 404);
   if (initiala.completareLaId) throw new EroarePreturi("Oferta aleasă e ea însăși o completare; leagă de oferta inițială a lucrării", 409);
   if (o.completareLaId && o.completareLaId !== initiala.id) throw new EroarePreturi(`Oferta e deja completare la ${numarComplet(o.completareLa!.serie, o.completareLa!.numar)}`, 409);

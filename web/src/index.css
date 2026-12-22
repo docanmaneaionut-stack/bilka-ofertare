@@ -2338,3 +2338,115 @@ tr.rand-alta-cheie > td {
 .dialog-comandat .alege-metoda {
   margin: 10px 0 4px;
 }
+
+/* ------------------------------------------------------------------ S32 (M15): ciorna
+   „Ciornă” langa „+ Ofertă nouă” (accentul albastru: e drumul scurt), „Ciornele mele” sub randul butoanelor
+   (caseta galbuie - nu sunt oferte), pagina ciornei: „Ciornă” in locul numarului, randul de lamurire in locul
+   statusurilor. Dupa docs/design/simulari/S32-simulare-ciorna-pagina-1 / -2. */
+.buton.buton-ciorna {
+  background: var(--accent);
+}
+.buton.buton-ciorna:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+.eroare-buton-ciorna {
+  flex-basis: 100%;
+  color: #b91c1c;
+  font-size: 12.5px;
+  text-align: right;
+}
+.ciornele-mele {
+  margin-bottom: var(--spatiu-zona);
+  padding: 6px 10px;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  background: #fffbeb;
+}
+.ciornele-mele-antet {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ciornele-mele-antet h2 {
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--avertizare-text);
+}
+.numar-ciorne {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+}
+.ciornele-mele-lamurire {
+  color: #b45309;
+  font-size: 12.5px;
+}
+.ciornele-mele ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.ciornele-mele li {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 4px 2px;
+}
+.ciornele-mele li + li {
+  border-top: 1px solid #fde68a;
+}
+.ciorna-cand {
+  color: var(--text-secundar);
+  white-space: nowrap;
+}
+.ciorna-continut {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ciorna-total {
+  white-space: nowrap;
+}
+.ciorna-actiuni,
+.intrebare-ciorna {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.intrebare-ciorna-text {
+  font-weight: 600;
+}
+.ciornele-mele .intrebare-ciorna {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+.dialog-ciorna .intrebare-ciorna {
+  justify-content: flex-end;
+}
+.dialog-ciorna .intrebare-ciorna-text {
+  flex-basis: 100%;
+  margin-bottom: 8px;
+}
+.rand-oferta-stanga h1.titlu-ciorna {
+  padding: 0 10px;
+  border-radius: 4px;
+  background: var(--avertizare-bg);
+  color: var(--avertizare-text);
+}
+.lamurire-ciorna {
+  margin: 4px 0;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #fffbeb;
+  color: var(--avertizare-text);
+}
+.panou-dupa-trecere p {
+  margin: 0;
+}

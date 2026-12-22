@@ -92,14 +92,17 @@ export type ModelExport = (typeof MODELE_EXPORT)[number];
 // si jurnalul de autentificare; din fisiere doar ale firmei
 const FARA_IN_EXPORTUL_DE_FIRMA: ModelExport[] = ["ImportPropunere", "JurnalAutentificare"];
 
+// S32 (M15): ciornele nu intra in exportul de firma - ciorna o vede doar autorul ei, nici Administratorul
+// firmei; nici clientul tehnic al ciornelor. Exportul complet (Admin general, copia de siguranta) le are pe toate.
 function filtruFirma(model: ModelExport, firmaId: string): Record<string, unknown> | null {
-  const oferta = { oferta: { firmaId } };
+  const oferta = { oferta: { firmaId, ciorna: false } };
   switch (model) {
     case "Firma":
       return { id: firmaId };
+    case "Oferta":
+      return { firmaId, ciorna: false };
     case "Utilizator":
     case "UtilizatorFirma":
-    case "Oferta":
     case "Comanda":
       return { firmaId };
     case "ComandaIstoric":
@@ -118,7 +121,7 @@ function filtruFirma(model: ModelExport, firmaId: string): Record<string, unknow
     case "Montator":
       return { utilizator: { firmaId } };
     case "Client":
-      return { oferte: { some: { firmaId } } };
+      return { oferte: { some: { firmaId, ciorna: false } } };
     case "OfertaInvelitoare":
     case "OfertaLinie":
     case "OfertaSipca":

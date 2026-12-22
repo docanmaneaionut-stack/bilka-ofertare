@@ -15,7 +15,8 @@ import { autentificaAgent, creeazaUtilizatorTest } from "./helpers.js";
 //   "metoda_plata" are bifa „se încasează la livrare” cu trei stari - da / nu / necompletat;
 // - fisa soferului (ecran si PDF) citeste bifa: da -> „De încasat … · metoda”, mare; nu -> „Rest … · metoda — nu se
 //   încasează la livrare”; softul nu stie (fara metoda, bifa necompletata, metoda care nu mai e in lista) -> „De
-//   încasat”, mare, doar suma - ca pana la S31. Bifa se citeste si de pe randurile dezactivate;
+//   încasat”, mare - cu numele metodei langa suma cand comanda are una („Decizii la planul S32” pct. 9), doar suma
+//   la comanda fara metoda. Bifa se citeste si de pe randurile dezactivate;
 // - in randul „Predat”, casuta „bani” lipseste doar unde softul stie sigur ca nu se incaseaza la livrare;
 // - o metoda folosita pe o comanda sau pe o incasare nu se redenumeste (se dezactiveaza si se adauga alta);
 // - migrarea 30: o coloana noua, optionala; in fisierul de pornire coloana e optionala.
@@ -167,15 +168,16 @@ describe("M22 - fisa soferului citeste bifa, nu numele", () => {
     expect((await bloc(id)).b.seIncaseazaLaLivrare).toBe(true);
   });
 
-  it("softul nu stie - bifa necompletata: „De încasat”, mare, doar suma (ca pana la S31)", async () => {
+  // „Decizii la planul S32” pct. 9: unde softul nu stie, dar comanda are o metoda, fisa scrie si numele ei
+  it("softul nu stie - bifa necompletata: „De încasat: 12.400,00 lei · CEC”, mare", async () => {
     await metodaNoua("CEC", null, 5);
     const { b, html } = await bloc(await comanda("CEC"));
     expect(b).toMatchObject({ metodaPlata: "CEC", seIncaseazaLaLivrare: null });
-    expect(html).toContain(DE_INCASAT_DOAR_SUMA);
+    expect(html).toContain('<span class="k">De încasat</span><span class="v big">12.400,00 lei · CEC</span>');
     expect(html).not.toContain("nu se încasează la livrare");
   });
 
-  it("softul nu stie - comanda fara metoda si metoda care nu mai e in lista: la fel", async () => {
+  it("softul nu stie - comanda fara metoda: doar suma; metoda care nu mai e in lista: cu numele ei", async () => {
     const fara = await bloc(await comanda(null));
     expect(fara.b).toMatchObject({ metodaPlata: null, seIncaseazaLaLivrare: null });
     expect(fara.html).toContain(DE_INCASAT_DOAR_SUMA);
@@ -183,7 +185,7 @@ describe("M22 - fisa soferului citeste bifa, nu numele", () => {
     await prisma.comanda.update({ where: { id }, data: { metodaPlata: "ordin vechi, scos din listă" } });
     const scoasa = await bloc(id);
     expect(scoasa.b).toMatchObject({ metodaPlata: "ordin vechi, scos din listă", seIncaseazaLaLivrare: null });
-    expect(scoasa.html).toContain(DE_INCASAT_DOAR_SUMA);
+    expect(scoasa.html).toContain('<span class="k">De încasat</span><span class="v big">12.400,00 lei · ordin vechi, scos din listă</span>');
     expect(scoasa.html).not.toContain("nu se încasează la livrare");
   });
 

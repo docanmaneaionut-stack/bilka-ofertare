@@ -154,10 +154,12 @@ export async function dateFisa(u: Utilizator, cerere: z.infer<typeof schemaFisa>
 // S31, oprirea 4 (M16): randul banilor, pe cele trei cazuri - se incaseaza la livrare (numerarul): „De încasat”,
 // mare, cu metoda langa suma; nu se incaseaza la livrare (card, transfer bancar): „Rest … — nu se încasează la
 // livrare”, fara evidentiere; fara metoda: ca pana la S31. S32 (M22): cazul il da bifa metodei din lista, nu
-// numele ei; unde softul nu stie - „De încasat”, mare, doar suma (soferul intreaba de bani, nu pleaca fara ei)
+// numele ei; unde softul nu stie - „De încasat”, mare (soferul intreaba de bani, nu pleaca fara ei), cu numele
+// metodei langa suma cand comanda are una si mai e ceva de incasat („Decizii la planul S32” pct. 9: soferul vede
+// cum a spus clientul ca plateste); comanda fara metoda si cea incasata integral - doar suma
 function randIncasare(b: BlocFisa): string {
   if (b.seIncaseazaLaLivrare === false) return `<span class="k">Rest</span><span class="v">${ro(b.restLei)} lei · ${esc(b.metodaPlata ?? "")} — nu se încasează la livrare</span>`;
-  return `<span class="k">De încasat</span><span class="v big">${ro(b.restLei)} lei${b.seIncaseazaLaLivrare ? ` · ${esc(b.metodaPlata ?? "")}` : ""}</span>`;
+  return `<span class="k">De încasat</span><span class="v big">${ro(b.restLei)} lei${b.metodaPlata && Number(b.restLei) > 0 ? ` · ${esc(b.metodaPlata)}` : ""}</span>`;
 }
 
 export function htmlFisa(f: DateFisa): { html: string; subsolStanga: string } {

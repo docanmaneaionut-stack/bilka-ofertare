@@ -13,6 +13,9 @@ export const FILE: { id: Fila; nr: number; nume: string; scurt: string; ancora: 
   { id: "preturi", nr: 3, nume: "Prețuri și documente", scurt: "Prețuri", ancora: "preturi" },
 ];
 
+// S32 (M15): cat e ciorna, fila a treia se numeste „Prețuri” (documentele apar dupa „Treci la ofertă”)
+export const numeFilei = (f: { id: Fila; nume: string }, ciorna: boolean): string => (ciorna && f.id === "preturi" ? "Prețuri" : f.nume);
+
 // fila in care se deschide oferta cand adresa nu spune alta
 export const FILA_IMPLICITA: Fila = "produse";
 
@@ -57,7 +60,8 @@ export function rezumatFile(o: OfertaDetaliu, extra: { produseNesalvate?: boolea
   const lipsaPreturi = p?.eroare ? "eroare de preț" : p?.rezultat && p.rezultat.garda.aplicata && !p.rezultat.garda.respectata ? "linii sub achiziție" : null;
 
   return {
-    generale: cu(comandata ? "comandată" : "complet", o.client.telefon ? null : "fără telefon"),
+    // S32 (M15): ciorna n-are client - nimic de cerut aici pana la „Treci la ofertă”
+    generale: o.ciorna ? { text: "clientul, la trecere", lipsa: null } : cu(comandata ? "comandată" : "complet", o.client.telefon ? null : "fără telefon"),
     produse: cu(bucati.length ? bucati.join(" · ") : "niciun produs", lipsaProduse),
     preturi: cu(total, lipsaPreturi),
   };

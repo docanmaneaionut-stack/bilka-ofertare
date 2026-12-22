@@ -5,7 +5,7 @@ import { prisma } from "../../db/prisma.js";
 import { idsCuTextul, normalizeazaText } from "../../lib/normalizare.js";
 import type { CampInvalid } from "../../middleware/erori.js";
 import { cereAutentificare } from "../accounts/middleware.js";
-import { filtruVizibilitateOferte, ROLURI_CU_OFERTE } from "./vizibilitate.js";
+import { filtruVizibilitateOferte, ID_CLIENT_TEHNIC, ROLURI_CU_OFERTE } from "./vizibilitate.js";
 
 // Clientii (FISA-OFERTARE cap. 2): baza comuna tuturor conturilor; telefonul
 // normalizat e cheia de deduplicare; la telefon existent oferta se leaga de
@@ -184,9 +184,10 @@ export async function scrieAdresaInFisa(tx: Prisma.TransactionClient, clientId: 
 
 // clientii pe care contul ii poate primi ca sugestie pe nume / alege din lista: cei cu oferte vizibile lui
 // (Agent / Colaborator - ofertele lui; Administrator - ale firmei; Admin general - toate) si cei creati de el
+// S32 (M15): clientul tehnic al ciornelor nu e client - nu e vizibil nimanui
 export function filtruClientiVizibili(u: Utilizator): Prisma.ClientWhereInput {
   const oferte = filtruVizibilitateOferte(u);
-  return { OR: [...(oferte ? [{ oferte: { some: oferte } }] : []), { creatDeId: u.id }] };
+  return { AND: [{ id: { not: ID_CLIENT_TEHNIC } }, { OR: [...(oferte ? [{ oferte: { some: oferte } }] : []), { creatDeId: u.id }] }] };
 }
 
 // clientul ales din lista de sugestii, daca e vizibil contului si NU are telefon (cel cu telefon se leaga prin numar)
@@ -330,14 +331,14 @@ clientiRouter.get("/", async (req, res) => {
     res.json({ clienti: [] });
     return;
   }
-  const clienti = await prisma.client.findMany({ where, orderBy: { nume: "asc" }, take: 10 });
+  const clienti = await prisma.client.findMany({ where: { AND: [where, { id: { not: ID_CLIENT_TEHNIC } }] }, orderBy: { nume: "asc" }, take: 10 });
   res.json({ clienti: clienti.map(clientPublic) });
 });
 
 // fisa clientului: datele lui si ofertele lui, in limita vizibilitatii contului
 clientiRouter.get("/:id", async (req, res) => {
   const client = await prisma.client.findUnique({ where: { id: req.params.id } });
-  if (!client) {
+  if (!client || client.id === ID_CLIENT_TEHNIC) {
     res.status(404).json({ eroare: "Clientul nu există" });
     return;
   }
@@ -364,7 +365,7 @@ clientiRouter.delete("/:id/campuri/:camp", async (req, res) => {
     return;
   }
   const client = await prisma.client.findUnique({ where: { id: req.params.id } });
-  if (!client) {
+  if (!client || client.id === ID_CLIENT_TEHNIC) {
     res.status(404).json({ eroare: "Clientul nu există" });
     return;
   }

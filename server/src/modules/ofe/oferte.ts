@@ -42,6 +42,7 @@ import {
   surseDePreluare,
   versiunile,
 } from "./preturi.js";
+import { ciorneleContului, deschideCiorna, EroareCiorna, esteCiornaGoala, gardaCiorna, schemaPentruCine, seteazaPentruCine, stergeCiorna, treciLaOferta } from "./ciorna.js";
 import { includeProduse } from "./intrareMot.js";
 import { calculeazaStructura, EroareProduse, salveazaProduse, schemaProduse } from "./produse.js";
 import { seteazaContor, urmatorulNumar } from "./numerotare.js";
@@ -56,6 +57,10 @@ export const oferteRouter = Router();
 oferteRouter.use(cereAutentificare);
 // catalogul pentru editor (inainte de rutele cu :id)
 oferteRouter.use("/catalog", catalogEditorRouter);
+
+// S32 (M15): poarta ciornei, inaintea tuturor rutelor cu :id - ciorna o vede doar autorul ei si are doar
+// produse si preturi; restul (statusuri, documente, formulare, notite...) apare dupa „Treci la ofertă”
+oferteRouter.use("/:id", gardaCiorna);
 
 // istoricul (cap. 14), notitele si atasamentele (S15)
 oferteRouter.use("/:id/istoric", istoricRouter);
@@ -241,7 +246,7 @@ oferteRouter.get("/", async (req, res) => {
   // (S26a: dupa client, nu dupa telefon - clientii fara telefon nu se amesteca intre ei)
   let clientiMultipli: Set<string> | null = null;
   if (u.rol === "ADMIN_GENERAL") {
-    const grupuri = await prisma.oferta.groupBy({ by: ["clientId"], where: { curenta: true }, _count: { _all: true }, having: { clientId: { _count: { gt: 1 } } } });
+    const grupuri = await prisma.oferta.groupBy({ by: ["clientId"], where: { curenta: true, ciorna: false }, _count: { _all: true }, having: { clientId: { _count: { gt: 1 } } } });
     clientiMultipli = new Set(grupuri.map((g) => g.clientId));
   }
   let filtrate = toate;
@@ -275,7 +280,7 @@ oferteRouter.get("/", async (req, res) => {
 
 // invelitoarea (model · culoare · finisaj · grosime · mp, + pluvial / + sipca) si
 // totalul cu TVA (EUR si lei) pe randurile paginii afisate
-async function completeazaTotaluri(randuri: RandOferta[]): Promise<void> {
+async function completeazaTotaluri(randuri: Pick<RandOferta, "id" | "invelitoare" | "totalCuTvaEur" | "totalLei">[]): Promise<void> {
   if (randuri.length === 0) return;
   const oferte = await prisma.oferta.findMany({ where: { id: { in: randuri.map((r) => r.id) } }, include: includeProduse });
   for (const o of oferte) {
@@ -368,6 +373,99 @@ oferteRouter.post("/", cereRol(...ROLURI_CU_OFERTE), async (req, res) => {
   res.status(201).json({ oferta: await detaliu(oferta.id, u) });
 });
 
+// ---------------------------------------------------------------- ciorna (S32, M15)
+
+function raspundeEroareCiorna(res: Response, e: unknown): boolean {
+  if (e instanceof EroareCiorna) {
+    res.status(e.status).json({ eroare: e.message });
+    return true;
+  }
+  if (e instanceof EroareCurs) {
+    res.status(409).json({ eroare: e.message });
+    return true;
+  }
+  return false;
+}
+
+// butonul „Ciornă”: aceleasi conturi care au „+ Ofertă nouă”; nu cere serie si nu cere client
+oferteRouter.post("/ciorna", cereRol(...ROLURI_CU_OFERTE), async (req, res) => {
+  const u = req.utilizator!;
+  try {
+    const { id, noua } = await deschideCiorna(u, dataLocalaAzi());
+    res.status(noua ? 201 : 200).json({ oferta: await detaliu(id, u), noua });
+  } catch (e) {
+    if (!raspundeEroareCiorna(res, e)) throw e;
+  }
+});
+
+// „Ciornele mele”: doar ale contului, doar cele cu ceva in ele; cu ce contin si cat fac
+oferteRouter.get("/ciorne", cereRol(...ROLURI_CU_OFERTE), async (req, res) => {
+  const ciorne = (await ciorneleContului(req.utilizator!)).map((c) => ({ ...c, invelitoare: null as string | null, totalCuTvaEur: null as string | null, totalLei: null as string | null }));
+  await completeazaTotaluri(ciorne);
+  res.json({ ciorne: ciorne.map((c) => ({ id: c.id, inceputaLa: c.inceputaLa, pentruCine: c.pentruCine, continut: c.invelitoare, totalLei: c.totalLei })), numar: ciorne.length });
+});
+
+// totalul documentului in lei (null cat oferta n-are niciun produs)
+async function totalulInLei(id: string, u: Utilizator): Promise<string | null> {
+  const n = (await prisma.oferta.findUniqueOrThrow({ where: { id }, select: { _count: { select: { invelitori: true, linii: true, sipci: true, zonaB: true } } } }))._count;
+  if (n.invelitori + n.linii + n.sipci + n.zonaB === 0) return null;
+  return (await blocPreturi(id, u)).rezultat?.totaluri.documentTotalLei ?? null;
+}
+
+// „Pentru cine e” (ruta nu se numeste „/ciorna”: „PUT /contor/CIORNA” ar nimeri in ea)
+oferteRouter.put("/:id/pentru-cine", async (req, res) => {
+  const r = await incarcaCuDrepturi(req, true);
+  if (r.eroare) {
+    res.status(r.eroare.status).json({ eroare: r.eroare.mesaj });
+    return;
+  }
+  const { pentruCine } = schemaPentruCine.parse(req.body);
+  try {
+    await seteazaPentruCine(r.oferta.id, req.utilizator!, pentruCine);
+  } catch (e) {
+    if (raspundeEroareCiorna(res, e)) return;
+    throw e;
+  }
+  res.json({ oferta: await detaliu(r.oferta.id, req.utilizator!) });
+});
+
+// „Șterge ciorna” (ofertele nu se sterg: ruta le refuza)
+oferteRouter.delete("/:id/ciorna", async (req, res) => {
+  const r = await incarcaCuDrepturi(req, false);
+  if (r.eroare) {
+    res.status(r.eroare.status).json({ eroare: r.eroare.mesaj });
+    return;
+  }
+  try {
+    await stergeCiorna(r.oferta.id, req.utilizator!);
+  } catch (e) {
+    if (raspundeEroareCiorna(res, e)) return;
+    throw e;
+  }
+  res.json({ stearsa: true });
+});
+
+// „Treci la ofertă”: raspunsul da si totalul din ciorna langa cel de la trecere („Decizii la planul S32” pct. 8)
+oferteRouter.post("/:id/treci-la-oferta", cereRol(...ROLURI_CU_OFERTE), async (req, res) => {
+  const u = req.utilizator!;
+  const r = await incarcaCuDrepturi(req, false);
+  if (r.eroare) {
+    res.status(r.eroare.status).json({ eroare: r.eroare.mesaj });
+    return;
+  }
+  const corp = z.object({ client: schemaClient, antet: schemaAntet.optional(), clientExistentId: z.string().min(1).nullish() }).parse(req.body);
+  const totalCiornaLei = await totalulInLei(r.oferta.id, u);
+  try {
+    await treciLaOferta(r.oferta.id, u, dataLocalaAzi(), corp);
+  } catch (e) {
+    if (raspundeEroareCiorna(res, e)) return;
+    throw e;
+  }
+  await scrieCreare(u, "Oferta", r.oferta.id);
+  const oferta = await detaliu(r.oferta.id, u);
+  res.json({ oferta, trecere: { totalCiornaLei, totalLei: oferta.preturi.rezultat?.totaluri.documentTotalLei ?? null } });
+});
+
 // ---------------------------------------------------------------- detaliu
 
 async function detaliu(id: string, u: Utilizator) {
@@ -419,7 +517,11 @@ async function detaliu(id: string, u: Utilizator) {
   };
   return {
     id: o.id,
-    numarComplet: numarComplet(o.serie, o.numar),
+    // S32 (M15): ciorna nu are numar pe ecran (cel tehnic ramane in baza) si nici client (clientul tehnic)
+    ciorna: o.ciorna,
+    pentruCine: o.ciorna ? o.ciornaPentruCine : null,
+    ciornaGoala: o.ciorna ? await esteCiornaGoala(o.id) : false,
+    numarComplet: o.ciorna ? "Ciornă" : numarComplet(o.serie, o.numar),
     serie: o.serie,
     numar: o.numar,
     versiune: o.versiune,

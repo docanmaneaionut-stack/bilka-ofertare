@@ -6,8 +6,10 @@ import { clientGol, dinClient, FormularClient } from "../components/FormularClie
 import { MeniuActiuni, type ActiuneMeniu } from "../components/MeniuActiuni";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
+import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
+import { LAMURIRE_CIORNA } from "./oferta/ciornaText";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
-import { ancoraFilei, ETICHETA_OPRIRE, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, oprireaOfertei, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
+import { ancoraFilei, ETICHETA_OPRIRE, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, numeFilei, oprireaOfertei, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
 import { PazaPlecarii } from "../lib/pazaPlecarii";
 import { LocatieLucrare } from "./oferta/LocatieLucrare";
 import { Istoric, NotiteAtasamente } from "./oferta/IstoricNotite";
@@ -32,6 +34,12 @@ import { Structura } from "./oferta/Structura";
 // documente (rezultat, preturi, documente). Toate filele sunt incarcate si doar se arata / ascund: nimic nu
 // se pierde la schimbarea filei si fiecare isi tine locul de derulare. E doar asezarea ecranului - calculul,
 // datele, regulile statusurilor si drepturile sunt cele de pana acum.
+//
+// S32 (MODIFICAREA M15): aceeasi pagina tine si CIORNA (oferta.ciorna) - calcul fara client si fara numar. In
+// locul numarului scrie „Ciornă”; randul statusurilor lipseste (in locul lui, un rand de lamurire); fila a
+// treia se numeste „Prețuri”; fila Date generale are doar lamurirea si „Pentru cine e”. Statusurile, PDF-urile,
+// formularele Bilka, copierea, variantele, completarile, notitele si atasamentele nu exista pana la „Treci la
+// ofertă” - pagina nici nu le cere serverului. Fereastra „Treci la ofertă” vine la oprirea 3.
 export function OfertaDetaliu() {
   const { id } = useParams<{ id: string }>();
   const [parametri, setParametri] = useSearchParams();
@@ -68,6 +76,13 @@ export function OfertaDetaliu() {
   const [alesClient, setAlesClient] = useState<Client | null>(null);
   // S26a (M7): generarea formularului fara alegerea livrarii deschide dialogul
   const [dialogLivrare, setDialogLivrare] = useState(false);
+  // S32 (M15): „Șterge ciorna” - cererea venita din „⋯” (telefon) si plecarea din pagina dupa stergere
+  const [semnalSterge, setSemnalSterge] = useState(0);
+  const [ciornaStearsa, setCiornaStearsa] = useState(false);
+  useEffect(() => {
+    if (ciornaStearsa) navigate("/oferte");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ciornaStearsa]);
 
   // ------------------------------------------------------------- S29 (M12): filele
   const [fila, setFila] = useState<Fila>(() => filaDinAncora(window.location.hash) ?? FILA_IMPLICITA);
@@ -315,7 +330,7 @@ export function OfertaDetaliu() {
   const cuPoarta = (f: () => void) => () => void inainteDeActiune().then((ok) => (ok ? f() : undefined));
 
   // S29b (decizia 1): avertizarea la plecarea din pagina cu ceva nesalvat pe care pagina nu-l poate salva singura
-  const motivDePlecare = oferta?.poateModifica ? motivPlecare({ produse: salvareProduse, antetModificat: antetNesalvat(), randIncomplet: problemeProduse.incomplet !== null }) : null;
+  const motivDePlecare = oferta?.poateModifica && !ciornaStearsa ? motivPlecare({ produse: salvareProduse, antetModificat: antetNesalvat(), randIncomplet: problemeProduse.incomplet !== null }) : null;
   // S30 (BUG-29a): intrebarea o pune paza de navigare (<PazaPlecarii>), aceeasi pe orice drum - legaturile, meniul,
   // „← Oferte”, butonul si gestul „Înapoi”; inchiderea / reincarcarea filei raman la avertizarea browserului
   const paza = <PazaPlecarii motiv={motivDePlecare} />;
@@ -324,6 +339,7 @@ export function OfertaDetaliu() {
   if (!oferta) return null;
   const c = oferta.curs;
   const comandata = oferta.status === "COMANDAT";
+  const ciorna = Boolean(oferta.ciorna);
   const poateSume = oferta.poateModificaSume ?? oferta.poateModifica;
   const deschideMotiv = (d: "completare" | "legare") => {
     setMotiv({ motiv: motive[0] ?? "", text: "" });
@@ -384,15 +400,24 @@ export function OfertaDetaliu() {
       <div className="oferta-fix" ref={refFix}>
         <div className="rand-oferta">
           <div className="rand-oferta-stanga">
-            <h1>
-              {oferta.numarComplet}
-              {oferta.versiune > 1 ? ` · varianta ${oferta.versiune}` : ""}
-            </h1>
-            <span className="client-oferta">
-              {oferta.client.nume}
-              {(oferta.localitate ?? oferta.client.localitate) ? ` · ${oferta.localitate ?? oferta.client.localitate}` : ""}
-            </span>
-            {!oferta.client.telefon && (
+            {ciorna ? (
+              <>
+                <h1 className="titlu-ciorna">Ciornă</h1>
+                {oferta.pentruCine && <span className="client-oferta">{oferta.pentruCine}</span>}
+              </>
+            ) : (
+              <>
+                <h1>
+                  {oferta.numarComplet}
+                  {oferta.versiune > 1 ? ` · varianta ${oferta.versiune}` : ""}
+                </h1>
+                <span className="client-oferta">
+                  {oferta.client.nume}
+                  {(oferta.localitate ?? oferta.client.localitate) ? ` · ${oferta.localitate ?? oferta.client.localitate}` : ""}
+                </span>
+              </>
+            )}
+            {!ciorna && !oferta.client.telefon && (
               <span className="eticheta-fara-telefon" title="clientul n-are telefon; se completează înainte de „Comandat”">
                 fără telefon
               </span>
@@ -443,9 +468,27 @@ export function OfertaDetaliu() {
                 {lucru === "formulare" ? "se generează…" : etichetaFormulare}
               </button>
             )}
-            <span className="doar-lat">
-              <MeniuActiuni eticheta={lucru?.startsWith("pdf-") ? "se generează…" : "PDF ▾"} actiuni={actiuniPdf} />
-            </span>
+            {ciorna && (
+              <>
+                {/* S32 (M15): ciorna are doar „Șterge ciorna” (pe telefon, in „⋯”); „Treci la ofertă” vine la oprirea 3 */}
+                <StergeCiorna oferta={oferta} onStearsa={() => setCiornaStearsa(true)} clasa="doar-lat" semnal={semnalSterge} />
+                <span className="doar-telefon">
+                  <MeniuActiuni
+                    actiuni={[
+                      { eticheta: "← Oferte", onClick: () => pleaca("/oferte") },
+                      { eticheta: "Află preț", onClick: () => pleaca("/oferte/afla-pret") },
+                      { eticheta: "Șterge ciorna", onClick: () => setSemnalSterge((n) => n + 1) },
+                    ]}
+                  />
+                </span>
+              </>
+            )}
+            {!ciorna && (
+              <span className="doar-lat">
+                <MeniuActiuni eticheta={lucru?.startsWith("pdf-") ? "se generează…" : "PDF ▾"} actiuni={actiuniPdf} />
+              </span>
+            )}
+            {!ciorna && (
             <MeniuActiuni
               actiuni={[
                 ...actiuniTelefon,
@@ -458,9 +501,12 @@ export function OfertaDetaliu() {
                 { eticheta: "Notițe și atașamente", onClick: () => mergiLa("generale", { id: "notite" }) },
               ]}
             />
+            )}
+            {!ciorna && (
             <button className="buton salveaza-oferta" type="button" disabled={!oferta.poateModifica || seSalveaza} onClick={() => void salveazaTot()} title={oferta.poateModifica ? "Salvează tot ce e nesalvat, din orice filă (produsele se salvează și singure)" : comandata ? "Oferta e comandată: nu mai e nimic de salvat aici" : "Oferta o modifică cine a făcut-o și Administratorul firmei"}>
               {seSalveaza ? "Se salvează…" : "Salvează"}
             </button>
+            )}
           </div>
         </div>
 
@@ -470,6 +516,11 @@ export function OfertaDetaliu() {
           </button>
         )}
 
+        {ciorna ? (
+          <p className="lamurire-ciorna">
+            <strong>Fără client, fără număr</strong>; {LAMURIRE_CIORNA}
+          </p>
+        ) : (
         <Statusuri
           oferta={oferta}
           onOferta={preia}
@@ -484,15 +535,16 @@ export function OfertaDetaliu() {
           onBlocajProduse={() => mergiLa("produse", { id: idRubricaPeEcran("invelitori") })}
           onRegenereazaFormulare={() => void formulareBilka()}
         />
+        )}
 
         <div className="rand-file" role="tablist" aria-label="Filele ofertei">
           {FILE.map((f) => {
             const r = rezumate[f.id];
             return (
-              <button key={f.id} type="button" role="tab" id={`tab-${f.id}`} aria-selected={fila === f.id} aria-controls={`fila-${f.id}`} className={`fila-buton${fila === f.id ? " activa" : ""}`} onClick={() => mergiLa(f.id)} title={`${f.nume} (Alt + ${f.nr})`}>
+              <button key={f.id} type="button" role="tab" id={`tab-${f.id}`} aria-selected={fila === f.id} aria-controls={`fila-${f.id}`} className={`fila-buton${fila === f.id ? " activa" : ""}`} onClick={() => mergiLa(f.id)} title={`${numeFilei(f, ciorna)} (Alt + ${f.nr})`}>
                 <span className="fila-nr">{f.nr}</span>
                 <span className="fila-nume">
-                  <span className="nume-lung">{f.nume}</span>
+                  <span className="nume-lung">{numeFilei(f, ciorna)}</span>
                   <span className="nume-scurt">{f.scurt}</span>
                 </span>
                 <span className={`fila-rezumat${r.lipsa ? " lipsa" : ""}`}>
@@ -633,6 +685,21 @@ export function OfertaDetaliu() {
       {/* ------------------------------------------------ fila 1: Date generale */}
       <div className="fila" role="tabpanel" id="fila-generale" aria-labelledby="tab-generale" hidden={fila !== "generale"}>
         {campMentiuni}
+        {ciorna ? (
+          <>
+            <DateGeneraleCiorna oferta={oferta} onOferta={setOferta} />
+            <DoarDupaTrecere ce="Clientul, lucrarea și locația ei, antetul, montatorul și recomandarea, notițele, atașamentele și istoricul" />
+            <Ajutor>
+              <ul>
+                <li>Ciorna e un calcul fără client și fără număr: lucrezi în ea ca într-o ofertă — toate rubricile de produse, prețurile, „Grupă %”, „Află preț” — și se salvează singură.</li>
+                <li>Nu e ofertă: nu apare în lista de oferte, în numărători, în căutare, pe fișa vreunui client, în comenzi sau în vânzări. O vezi doar tu, în „Ciornele mele”, până o ștergi sau o treci la ofertă. Nimic nu dispare singur.</li>
+                <li>Statusurile, PDF-urile, formularele Bilka, copierea, variantele, completările, notițele și atașamentele apar după „Treci la ofertă”: atunci ciorna primește clientul, seria și numărul următor, data și cursul zilei.</li>
+                <li>„Șterge ciorna” întreabă doar când ciorna are ceva în ea. Ofertele nu se șterg — doar ciornele.</li>
+              </ul>
+            </Ajutor>
+          </>
+        ) : (
+          <>
         <div className="coloane-generale">
           <div>
             {/* caseta "Comandă" (doar la „Comandat”) - o pune randul statusurilor aici */}
@@ -791,6 +858,8 @@ export function OfertaDetaliu() {
             <li>Meniul ⋯: copiază oferta, creează variantă, completare, legare ca completare, preia prețurile în altă ofertă, istoric, notițe și atașamente.</li>
           </ul>
         </Ajutor>
+          </>
+        )}
       </div>
 
       {/* ------------------------------------------------ fila 2: Produse */}
@@ -828,7 +897,11 @@ export function OfertaDetaliu() {
         )}
 
         <Preturi oferta={oferta} onOferta={preia} mentiuni={mentiuni} inainteDeActiune={inainteDeActiune} />
-        <Documente oferta={oferta} reincarca={reincarcaIstoric} mentiuni={mentiuni} onSchimbare={() => setReincarcaIstoric((n) => n + 1)} onTransmis={() => setTransmisaAici(oferta.id)} inainteDeActiune={inainteDeActiune} />
+        {ciorna ? (
+          <DoarDupaTrecere ce="Documentele (PDF-urile ofertei, formularele Bilka), variantele de preț și preluarea prețurilor din altă ofertă" />
+        ) : (
+          <Documente oferta={oferta} reincarca={reincarcaIstoric} mentiuni={mentiuni} onSchimbare={() => setReincarcaIstoric((n) => n + 1)} onTransmis={() => setTransmisaAici(oferta.id)} inainteDeActiune={inainteDeActiune} />
+        )}
 
         <Ajutor>
           <ul>

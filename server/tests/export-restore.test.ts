@@ -12,6 +12,7 @@ import { prisma } from "../src/db/prisma.js";
 import { env } from "../src/env.js";
 import { MODELE_EXPORT, numeTabel, scrieExport } from "../src/modules/adm/exportDate.js";
 import { EroareRestaurare, restaureaza } from "../src/modules/adm/restaurare.js";
+import { ID_CLIENT_TEHNIC, NUME_CLIENT_TEHNIC, SERIE_CIORNE } from "../src/modules/ofe/vizibilitate.js";
 import { autentificaAgent, creeazaUtilizatorTest } from "./helpers.js";
 
 const app = creeazaApp();
@@ -72,6 +73,11 @@ beforeAll(async () => {
   const oB = await oferta(firmaB, agentB.id, clientB.id, "EXB", 1);
   ofertaA1 = o1.id;
   ofertaA2 = o2.id;
+  // S32 (M15): doua ciorne ale firmei A (una stearsa, una cu „Pentru cine e”), pe clientul tehnic - trec prin
+  // exportul complet si prin restaurare; exportul de firma nu le ia (ciorna o vede doar autorul ei)
+  await prisma.client.upsert({ where: { id: ID_CLIENT_TEHNIC }, update: {}, create: { id: ID_CLIENT_TEHNIC, nume: NUME_CLIENT_TEHNIC, adresa: "-" } });
+  await oferta(firmaA, adminFirma.id, ID_CLIENT_TEHNIC, SERIE_CIORNE, 9001, { ciorna: true, ciornaPentruCine: "dl. Popescu (probă export)" });
+  await oferta(firmaA, adminFirma.id, ID_CLIENT_TEHNIC, SERIE_CIORNE, 9002, { ciorna: true, ciornaStearsaLa: new Date("2026-10-30T08:15:00Z") });
   const inv = await prisma.ofertaInvelitoare.create({ data: { ofertaId: o1.id, ordine: 1, rol: "principala", cod: "TMCLSMAT050", denumire: "Clasic", um: "M2", pretBazaEur: "6.54", latimeTotalaM: "1.2", culoare: "RAL 8017", montaj: null } });
   await prisma.ofertaPozitie.create({ data: { invelitoareId: inv.id, ordine: 1, lungimeM: "4.5", bucati: 20 } });
   const linie = await prisma.ofertaLinie.create({ data: { ofertaId: o1.id, ordine: 1, rubrica: "Șipcă gard", cod: "SIPCAMAT050", denumire: "Șipcă Oslo", um: "ML", pretBazaEur: "1.11", cantitate: "120", culoareRal: "RAL 7016", culoareFinisaj: "mat" } });
@@ -230,11 +236,20 @@ describe("Export 'descarca tot' si restaurare", () => {
     expect(c1.metodaPlata).toBe("transfer bancar (OP)");
     expect(c1.incasari.map((i) => [i.fel, i.metodaPlata])).toEqual([["AVANS", "numerar"]]);
     // S32 (M22): bifa „se incaseaza la livrare” trece prin export si restaurare, cu „necompletat” ramas necompletat
-    expect((await prisma.optiuneLista.findMany({ where: { valoare: { endsWith: "(probă export)" } }, orderBy: { ordine: "asc" } })).map((o) => [o.valoare, o.incasatLaLivrare])).toEqual([
+    expect((await prismaRestore.optiuneLista.findMany({ where: { valoare: { endsWith: "(probă export)" } }, orderBy: { ordine: "asc" } })).map((o) => [o.valoare, o.incasatLaLivrare])).toEqual([
       ["numerar (probă export)", true],
       ["card (probă export)", false],
       ["CEC (probă export)", null],
     ]);
+    // S32 (M15, migrarea 31): ciornele, ciorna stearsa si clientul tehnic se restaureaza cu semnele lor;
+    // ofertele obisnuite raman „nu e ciorna”
+    expect((await prismaRestore.oferta.findMany({ where: { serie: SERIE_CIORNE, numar: { in: [9001, 9002] } }, orderBy: { numar: "asc" } })).map((o) => [o.numar, o.ciorna, o.ciornaPentruCine, o.ciornaStearsaLa?.toISOString() ?? null, o.clientId])).toEqual([
+      [9001, true, "dl. Popescu (probă export)", null, ID_CLIENT_TEHNIC],
+      [9002, true, null, "2026-10-30T08:15:00.000Z", ID_CLIENT_TEHNIC],
+    ]);
+    expect((await prismaRestore.client.findUniqueOrThrow({ where: { id: ID_CLIENT_TEHNIC } })).nume).toBe(NUME_CLIENT_TEHNIC);
+    expect(await prismaRestore.oferta.count({ where: { ciorna: true } })).toBe(await prisma.oferta.count({ where: { ciorna: true } }));
+    expect((await prismaRestore.oferta.findUniqueOrThrow({ where: { id: ofertaA1 } })).ciorna).toBe(false);
     expect(c1.avize[0].linii.find((l) => l.pozitieId)?.cantitate.toString()).toBe("49.56");
     expect(await readFile(path.join(dateDirRestore, "comenzi", comandaA1, "necesar.txt"), "utf8")).toBe("test");
     const cursA = await prisma.cursValutar.count();
@@ -251,8 +266,10 @@ describe("Export 'descarca tot' si restaurare", () => {
     expect(intrari).not.toContain("date/import_propunere.csv");
     expect(intrari).not.toContain("date/jurnal_autentificare.csv");
     expect(numaratori.firma).toBe(1);
-    expect(numaratori.oferta).toBe(2);
-    expect(numaratori.client).toBe(1);
+    expect(numaratori.oferta).toBe(2); // S32 (M15): cele doua ciorne ale firmei nu intra
+    expect(numaratori.client).toBe(1); // nici clientul tehnic al ciornelor
+    expect(zip.getEntry("date/oferta.csv")!.getData().toString("utf8")).not.toContain(SERIE_CIORNE);
+    expect(zip.getEntry("date/client.csv")!.getData().toString("utf8")).not.toContain(ID_CLIENT_TEHNIC);
     expect(numaratori.comanda).toBe(1);
     expect(numaratori.comanda_istoric).toBe(1);
     expect(numaratori.comanda_observatie).toBe(1);

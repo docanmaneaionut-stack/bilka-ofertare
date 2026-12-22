@@ -146,7 +146,13 @@ describe("M22 - fișa șoferului: cele trei cazuri pornesc de la ce hotaraste se
     expect(incasareFisa(b({ metodaPlata: "numerar", seIncaseazaLaLivrare: false }))).toEqual({ eticheta: "Rest", suma: "12.400,00 lei", dupa: " · numerar — nu se încasează la livrare", mare: false });
   });
 
-  it("softul nu stie (bifa necompletata, metoda care nu mai e in lista): „De încasat”, mare, doar suma", () => {
-    expect(incasareFisa(b({ metodaPlata: "CEC", seIncaseazaLaLivrare: null }))).toEqual({ eticheta: "De încasat", suma: "12.400,00 lei", dupa: "", mare: true });
+  // „Decizii la planul S32” pct. 9: unde softul nu stie, dar comanda are o metoda, fisa scrie si numele ei
+  it("softul nu stie (bifa necompletata, metoda care nu mai e in lista): „De încasat”, mare, cu numele metodei", () => {
+    expect(incasareFisa(b({ metodaPlata: "CEC", seIncaseazaLaLivrare: null }))).toEqual({ eticheta: "De încasat", suma: "12.400,00 lei", dupa: " · CEC", mare: true });
+  });
+
+  it("comanda fara metoda: doar suma; comanda incasata integral: „De încasat: 0,00 lei”, oricare ar fi metoda", () => {
+    expect(incasareFisa(b({ metodaPlata: null, seIncaseazaLaLivrare: null }))).toEqual({ eticheta: "De încasat", suma: "12.400,00 lei", dupa: "", mare: true });
+    expect(incasareFisa(b({ restLei: "0.00", metodaPlata: "CEC", seIncaseazaLaLivrare: null }))).toEqual({ eticheta: "De încasat", suma: "0,00 lei", dupa: "", mare: true });
   });
 });

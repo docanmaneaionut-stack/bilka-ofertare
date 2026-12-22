@@ -4,7 +4,8 @@
 //   M22 - in Zona tehnica -> Referinte, coloana „Se încasează la livrare” (da / nu / necompletat) doar pe randurile
 //         „metoda_plata”; redenumirea unei metode folosite e refuzata, cu numarul de comenzi; fisa soferului
 //         (ecran si PDF) citeste bifa, nu numele: da -> „De încasat … · metoda”, mare; nu -> „Rest … — nu se
-//         încasează la livrare”; necompletat -> „De încasat”, mare, doar suma; bifa schimbata ajunge pe fisa.
+//         încasează la livrare”; necompletat -> „De încasat … · metoda”, mare („Decizii la planul S32” pct. 9: unde
+//         softul nu stie, fisa scrie si numele metodei); bifa schimbata ajunge pe fisa.
 //   V14 - pe telefon, bara fixa a paginii ofertei nu mai iese din latimea ecranului.
 // Desktop si 390 px. Folosire: node s32a-incasat-la-livrare.cjs <adresa> <parola> <folder-capturi>
 const fs = require("fs");
@@ -120,7 +121,7 @@ const REFERINTE = "/zona-tehnica/referinte/optiuni-liste";
   let f = await fisa();
   v.verifica("M22, fișa șoferului — „da” (numerar): „De încasat: 12.400,00 lei · numerar”, mare", f[0]?.text === "De încasat: 12.400,00 lei · numerar" && f[0].mare, JSON.stringify(f[0]));
   v.verifica("M22, fișa șoferului — „nu” (transfer bancar): „Rest: 12.400,00 lei · transfer bancar (OP) — nu se încasează la livrare”, fără evidențiere", f[1]?.text === "Rest: 12.400,00 lei · transfer bancar (OP) — nu se încasează la livrare" && !f[1].mare, JSON.stringify(f[1]));
-  v.verifica("M22, fișa șoferului — necompletat (CEC): „De încasat: 12.400,00 lei”, mare, doar suma", f[2]?.text === "De încasat: 12.400,00 lei" && f[2].mare, JSON.stringify(f[2]));
+  v.verifica("M22 (pct. 9), fișa șoferului — necompletat (CEC): „De încasat: 12.400,00 lei · CEC”, mare, cu numele metodei", f[2]?.text === "De încasat: 12.400,00 lei · CEC" && f[2].mare, JSON.stringify(f[2]));
   const latFisa = await capt(AD, "a-03-m22-fisa-soferului-da-nu-necompletat", jos);
   v.verifica("telefon (390 px): fișa șoferului nu iese din ecran", latFisa.pagina <= latFisa.ecran + 1, JSON.stringify(latFisa));
   const pdf = async (nume) => {
@@ -160,7 +161,7 @@ const REFERINTE = "/zona-tehnica/referinte/optiuni-liste";
   await puneBifa("CEC", "necompletat");
   v.verifica("M22: bifele puse înapoi — numerar: da · CEC: necompletat", (await bifaDinBaza(NUMERAR)) === true && (await bifaDinBaza("CEC")) === null);
   f = await fisa();
-  v.verifica("M22: fișa e din nou ca la început", f[0]?.text === "De încasat: 12.400,00 lei · numerar" && f[2]?.text === "De încasat: 12.400,00 lei");
+  v.verifica("M22: fișa e din nou ca la început", f[0]?.text === "De încasat: 12.400,00 lei · numerar" && f[2]?.text === "De încasat: 12.400,00 lei · CEC");
 
   // ============================ V14: bara fixa a ofertei pe telefon
   const oferta = ((await AD.api(`/api/oferte?${q({ q: "Probă S32a Bara" })}`)).oferte ?? [])[0];

@@ -667,6 +667,15 @@ model Oferta {
   versiune Int     @default(1)
   curenta  Boolean @default(true)
 
+  // S32 (MODIFICAREA M15, migrarea 31): CIORNA - calcul fara client si fara numar, in afara listei de oferte.
+  // E o oferta salvata cu acest semn: numar tehnic pe seria rezervata a ciornelor si clientul tehnic unic
+  // (ofe/vizibilitate.ts), inlocuite cu seria / numarul contului si cu clientul adevarat la „Treci la ofertă”.
+  // „Șterge ciorna” nu sterge nimic din baza: pune momentul stergerii, iar ciorna nu se mai vede nicaieri.
+  // „Pentru cine e” („Decizii la planul S32” pct. 7): text scurt, optional, doar cat e ciorna.
+  ciorna           Boolean   @default(false)
+  ciornaStearsaLa  DateTime?
+  ciornaPentruCine String?
+
   data       DateTime     @db.Date
   status     StatusOferta @default(IN_LUCRU)
   statusLa   DateTime     @default(now())

@@ -1072,3 +1072,57 @@ Restul listelor și numărătorile de comenzi și încasări, neschimbate (citit
 - Push-ul îl face Ionuț: `git push origin main` (commitul de documentație „docs: S32 — deciziile la plan…” și commitul acestei opriri).
 
 **Următorul pas propus:** verificarea opririi 1 de către Claude chat și Ionuț (capturile `a-01` … `a-07`), apoi oprirea 2 (ciorna, partea 1 — migrarea 31), la cuvântul lui Ionuț; opririle 2 și 3 se rulează una după alta, când nu lucrează nimeni în soft.
+
+## 2026-12-22 — S32, oprirea 2: ciorna, partea 1 (M15) și numele metodei pe fișă unde softul nu știe (punctul 9)
+
+**Obiectiv:** a doua dintre cele trei opriri ale S32 (`docs/MODIFICARI-S32.md` v1.4: M15 — ciorna; „Decizii la planul S32” punctele 3, 4, 6, 7, 8 și 9). Întâi punctul 9, apoi ciorna: regulile de pe server (toate, inclusiv trecerea și ștergerea), butonul „Ciornă”, pagina ciornei, „Șterge ciorna”, „Ciornele mele”. Fereastra „Treci la ofertă” e la oprirea 3, care pornește doar la cuvântul lui Ionuț.
+
+**Înainte:** cele două fișiere aduse la zi de Claude chat (`MODIFICARI-S32.md` v1.4, `FISA-COMENZI.md` v2.0) au fost citite și comise separat („docs: S32 după oprirea 1 — alegerile 2–7 confirmate, numele metodei pe fișă unde softul nu știe (punctul 9); FISA-COMENZI v2.0”). Testele dinainte: suita completă a trecut la închiderea opririi 1 (53 de fișiere / 548 de teste, 14 de etalon, 160 de ecran); de atunci s-au schimbat doar documente, așa că nu am rulat-o încă o dată înaintea lucrului.
+
+**Rezultat — punctul 9:**
+- Unde softul nu știe dacă se încasează la livrare (bifa necompletată sau metoda nu mai e în listă), dar comanda are o metodă, fișa șoferului scrie acum și numele ei: **„De încasat: 12.400,00 lei · CEC”**, mare, pe ecran și în PDF. La comanda fără metodă rămâne doar suma. Întâi testele (văzute roșii: 2 pe server, 1 pe ecran), apoi codul. Capturile: `b-01-pct9-fisa-soferului-necompletat-cu-numele-metodei` (ecran, 390 px și PDF).
+
+**Rezultat — ciorna (M15, partea 1):**
+- **Butonul „Ciornă”**, între „Află preț” și „+ Ofertă nouă” (îl au aceleași conturi care au „+ Ofertă nouă”): un clic și ești direct la produse și prețuri — fără client, fără număr. Contul fără serie de ofertă poate face ciorne. Numărul contului nu se consumă și în baza de clienți nu apare nimeni.
+- **Pagina ciornei**: în locul numărului scrie „Ciornă”; rândul statusurilor lipsește — în locul lui: „Fără client, fără număr; nu e în lista de oferte. Statusurile, PDF-urile și formularele Bilka apar după „Treci la ofertă”.” Filele rămân trei: Date generale („clientul, la trecere”), Produse, iar a treia se numește „Prețuri”. În rândul de sus: totalul, starea salvării, „← Oferte”, „Află preț”, „Șterge ciorna”; pe telefon ultimele trei stau în „⋯”. Butonul „Salvează”, „PDF ▾”, formularele și meniul ofertei nu există în ciornă (produsele se salvează singure).
+- **Se lucrează ca într-o ofertă**: toate rubricile de produse, prețurile, „Grupă %”, „Află preț”, „Reîmprospătează cursul”. Totalul unei ciorne e exact totalul unei oferte cu aceleași produse (test).
+- **Ce nu există până la trecere** — statusurile, PDF-urile, formularele Bilka, copierea, variantele, completările, preluarea de prețuri din altă ofertă, notițele, atașamentele, istoricul, clientul, lucrarea, antetul, montatorul — lipsește de pe ecran, iar locul lor spune „după „Treci la ofertă””. Serverul le refuză pe toate dintr-un singur loc (21 de cereri încercate în test, toate refuzate cu același mesaj; ciorna rămâne neatinsă).
+- **„Pentru cine e”** (pct. 7): câmp opțional în fila Date generale („dl. Popescu, Mărășești — sună joi”), se salvează la ieșirea din câmp; apare primul pe rândul din „Ciornele mele” și lângă „Ciornă” în rândul de sus. Nu creează client și nu intră în sugestii.
+- **„Ciornele mele (n)”**, sub rândul butoanelor din lista de oferte: pe fiecare rând — pentru cine e, când a fost începută (azi cu ora, altfel data), ce conține (învelitoarea și suprafața, cu cuvintele din lista de oferte), totalul, „Deschide” și coșul. Fiecare cont își vede doar ciornele lui; fără ciorne, caseta nu apare. O ciornă goală nu apare în listă, iar butonul „Ciornă” o redeschide pe ea în loc să facă alta.
+- **„Șterge ciorna”** (din pagină sau coșul din listă): întreabă doar când ciorna are ceva în ea — „Ștergi ciorna (dna Ionescu, Panciu — revine luni · T18 · mat 0,50 · 7016 · 23,000 mp)? Da, șterge / Nu”; ciorna goală se șterge fără întrebare. Din bază nu se șterge nimic: ciorna rămâne marcată și nevăzută. Ofertele nu se șterg (ruta le refuză).
+- **În afara tuturor listelor**: lista de oferte, numărătorile, căutarea, „Client cu mai multe oferte”, fișele clienților, sugestiile de clienți, „Preia prețuri din oferta…”, legarea ca completare, comenzile — nici pentru autor, nici pentru Administratorul firmei, nici pentru Admin general. Clientul tehnic al ciornelor nu apare la nicio căutare și n-are fișă.
+- **Ciorna altui cont nu se deschide nici cu adresa ei directă**: „Oferta nu există” — și pentru Administratorul firmei și pentru Admin general.
+- **„Treci la ofertă” — regula de pe server e gata și testată; butonul și fereastra vin la oprirea 3.** Ce face: clientul căutat sau creat după regulile de la „+ Ofertă nouă”, seria și numărul următor al contului (fără gol, fără dublură la două treceri deodată — testat și cu aceeași ciornă trecută de două ori în același timp: una singură reușește, un singur număr, un singur client), data și cursurile zilei, lista de prețuri a ciornei păstrată, oferta „În lucru” în listă cu aceleași produse; contul fără serie primește mesajul de azi; merge și cu o ciornă oprită (învelitoare fără culoare). Răspunsul dă totalul din ciornă lângă cel de la trecere (pct. 8).
+- **Până la oprirea 3, pe ecran ciorna se folosește pentru calcul și se șterge** — nu poate deveni ofertă din ecran.
+- **Nu s-au atins:** motorul și calculul prețurilor, documentele, comenzile și vânzările, numerotarea ofertelor, drumul butonului „+ Ofertă nouă”, ofertele existente.
+
+**Migrarea 31** (`20261222120000_ciorna`, aditivă): trei coloane pe ofertă — semnul „ciornă” (implicit „nu”), momentul ștergerii, „Pentru cine e”. **Aplicată pe baza de lucru înaintea codului** (`prisma migrate deploy`, din sesiune). Starea bazei de lucru, citită înainte și după:
+- **înainte** — 57 de coloane pe ofertă, niciuna a ciornei; 87 de oferte (Comandat 49, De comandat 4, În lucru 15, Neacceptată 9, Transmisă 10), ultima modificare 22.12.2026 12:12; 56 de clienți; contoarele BFL 2, CM 2, IDM 58, MGM 17, TST 5;
+- **după** — 60 de coloane (cele trei noi); aceleași 87 de oferte, pe aceleași statusuri, cu aceeași ultimă modificare; 0 ciorne, 0 ciorne șterse, 0 cu „Pentru cine e”; 56 de clienți; aceleași contoare.
+Din sesiune nu s-a scris nimic altceva pe baza de lucru. Clientul tehnic și contorul seriei `CIORNA` apar acolo la prima ciornă făcută din soft.
+
+**Verificare:** server `npm test` **54 de fișiere, 573 de teste** (25 noi, în `tests/ofe-s32b.test.ts`, scrise înaintea codului și văzute roșii — toate 25; `tests/export-restore.test.ts` a primit două ciorne, una ștearsă, pe clientul tehnic); **14 teste de etalon** (cele 13 oferte-model la zero); **175 de teste de ecran** (15 noi: 14 în `s32b.test.tsx`, 1 în `s32a.test.tsx`), `tsc` curat pe server și pe ecran, `vite build` curat, verificarea de stil fără avertismente noi; motorul neatins (`git diff v0.4-comenzi -- server/src/modules/mot` = 0 linii), fișierele etalon neatinse. **În browser**, pe instanța de test, desktop și 390 px: `s32b-ciorna.cjs` **43 din 43**; capturile `docs/verificari/S32-capturi/b-01` … `b-11`.
+
+**Scripturile de browser dinainte, rulate din nou** (toate cele 18): `s25-s27-pagina-ofertei` 26 din 26 · `s29-bug20-21` 18 din 18 · `s29-m12` 50 din 50 · `s26a-comenzi-livrare` 11 din 11 · `s26b-ajustare-montator` 24 din 24 · `s27-tabel-comenzi` 11 din 11 · `s27b-comanda-manuala` 15 din 15 · `s28-comenzi-clienti` 28 din 28 · `s29b-editor` 46 din 46 · `s29b-m14-finisaje` 12 din 12 · `s30-toate-paginile` 59 din 59 · `s30-corectii` 48 din 48 · `s30-m13-locatie` 30 din 30 · `s31a-chei-culori` 33 din 33 · `s31b-cheie-culoare` 59 din 59 · `s31c-pdf-vechi-transmisa` 49 din 49 · `s31d-plati` 36 din 36 · `s32a-incasat-la-livrare` 25 din 25 (cu verificarea de la punctul 9).
+
+**Alegerile lui Code, de confirmat:**
+- **Exportul de firmă (Administrator) nu ia ciornele** și nici clientul tehnic — ciorna o vede doar autorul ei. Exportul complet (Admin general, copia de siguranță) și restaurarea le duc pe toate.
+- **Preluarea de prețuri nu există în ciornă**, în niciun sens: nici „Preia prețuri din oferta…” în ciornă, nici ciorna ca sursă pentru o ofertă. Vine după trecere.
+- **Ciorna nu scrie nimic în jurnal** (nici crearea, nici ștergerea). La trecere, jurnalul primește o singură „creare”, iar momentul creării ofertei e cel al trecerii, nu al ciornei.
+- **Ciorna goală redeschisă** de buton primește data, cursul și lista de prețuri de azi; setările de preț rămase în ea (ținta de adaos) nu se ating.
+- **„Pentru cine e” se salvează la ieșirea din câmp**, fără buton; cel mult 200 de caractere.
+- **Întrebarea de ștergere spune ce e în ciornă cu cuvintele din lista de oferte** („T18 · mat 0,50 · 7016 · 23,000 mp + pluvial”), nu în forma din exemplul fișei („Iberic · 150 mp, sistem pluvial”) — un singur loc care descrie o ofertă, același text ca pe rândul din „Ciornele mele”.
+- **În ciornă nu există butonul „Salvează”** (ca în simulare): produsele se salvează singure, iar „Pentru cine e” la ieșirea din câmp.
+- **Ciorna care are doar „Pentru cine e”** apare în „Ciornele mele” cu „fără produse încă” și fără total.
+- **Contul fără firmă** nu poate face ciorne („Contul nu are firmă”), ca la ofertă.
+- **Punctul 9, comanda încasată integral**: „De încasat: 0,00 lei” rămâne fără numele metodei (nu mai e nimic de încasat).
+
+**De știut:**
+- **Un test de la oprirea 1 verifica baza greșită**: în `tests/export-restore.test.ts`, verificarea bifei „se încasează la livrare” după restaurare citea baza de pornire, nu pe cea restaurată — ar fi trecut și dacă restaurarea pierdea bifa. L-am îndreptat (citește baza restaurată) și trece: bifa se restaurează corect.
+- **Seria „CIORNA” ca nume de rută**: cererea „pune contorul seriei CIORNA” nimerea în ruta „Pentru cine e” a ciornei; ruta se numește de aceea `/pentru-cine`, iar contorul seriei rezervate nu se poate seta (regula de 2–3 litere).
+- Formatatorul automat rulat din greșeală pe patru fișiere de ecran le-a rearanjat în întregime; le-am readus la forma din git și am reaplicat doar schimbările ciornei (diferențele sunt punctuale). Cele două fișiere noi de ecran (`oferta/Ciorna.tsx`, `s32b.test.tsx`) au rămas în forma formatatorului.
+- Serverul de lucru a preluat singur codul; migrarea era deja pe baza de lucru. Butonul „Ciornă” e deci la vedere și acolo: până la oprirea 3, o ciornă făcută acolo se poate doar lucra și șterge.
+- La regenerarea clientului bazei de date, redenumirea motorului a fost din nou refuzată (fișierul e ținut de serverul de lucru); clientul are câmpurile noi.
+- Push-ul îl face Ionuț: `git push origin main`.
+
+**Următorul pas propus:** verificarea opririi 2 de către Claude chat și Ionuț (capturile `b-01` … `b-11`), apoi oprirea 3, la cuvântul lui Ionuț: fereastra „Treci la ofertă” (cu reamintirea „Pentru cine e”), telefonul, totalul din ciornă față de cel de la trecere pe ecran, închiderea sesiunii.

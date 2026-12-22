@@ -20,6 +20,7 @@ import {
   type UtilizatorAdmin,
 } from "../api";
 import { MeniuActiuni } from "../components/MeniuActiuni";
+import { ButonCiorna, CiorneleMele } from "./oferta/Ciorna";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { euro, lei, textRo } from "../lib/numere";
 import { useUtilizator } from "../contextUtilizator";
@@ -116,6 +117,8 @@ export function Oferte() {
           <Link className="buton secundar" to="/oferte/afla-pret">
             Află preț
           </Link>
+          {/* S32 (M15): „Ciornă” - calcul fara client si fara numar, pentru conturile care fac oferte */}
+          {faceOferte && <ButonCiorna />}
           {faceOferte && (
             <Link className="buton" to="/oferte/noua">
               + Ofertă nouă
@@ -123,6 +126,8 @@ export function Oferte() {
           )}
         </div>
       </div>
+
+      {faceOferte && <CiorneleMele />}
 
       <div className="filtre-status" role="group" aria-label="Status">
         <button className={status === "" ? "activ" : undefined} onClick={() => setStatus("")}>
@@ -265,6 +270,7 @@ export function Oferte() {
           </li>
           <li>„+ Ofertă nouă” cere antetul și clientul și salvează oferta „În lucru”. Prețurile și „Află preț” sunt gata; PDF-urile vin în S16.</li>
           <li>Nimic nu se șterge: o ofertă făcută din greșeală trece la „Neacceptată”.</li>
+          <li>„Ciornă” deschide direct produsele și prețurile, fără client și fără număr — pentru un calcul rapid. Ciorna nu e ofertă: nu apare în listă, în numărători sau în căutare. „Ciornele mele” arată doar ciornele tale, cu ce conține fiecare și cât face; rămân până le ștergi (coșul) sau le treci la ofertă.</li>
           <li>La „Avans luat” rândul arată și suma avansului. Meniul ⋯ de pe rând: copiază oferta, creează variantă, completare, legare ca completare, preia prețurile în altă ofertă, istoric, notițe. „PDF ▾” generează și deschide documentul (rămâne atașat ofertei).</li>
         </ul>
       </Ajutor>

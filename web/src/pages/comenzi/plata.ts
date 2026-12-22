@@ -46,8 +46,9 @@ export function ramaneDupa(restLei: string, suma: string): string | null {
 
 // numerar -> „De încasat”, mare, cu metoda langa suma; card / transfer bancar -> „Rest … — nu se încasează la
 // livrare”, fara evidentiere; fara metoda (sau fara nimic de incasat) -> ca pana la S31. Ce inseamna fiecare
-// metoda pentru sofer hotaraste serverul (`seIncaseazaLaLivrare`).
+// metoda pentru sofer hotaraste serverul (`seIncaseazaLaLivrare`). S32 („Decizii la planul S32” pct. 9): unde
+// softul nu stie, dar comanda are o metoda si mai e ceva de incasat, numele ei se scrie langa suma.
 export function incasareFisa(b: Pick<BlocFisa, "restLei" | "metodaPlata" | "seIncaseazaLaLivrare">): { eticheta: string; suma: string; dupa: string; mare: boolean } {
   if (b.seIncaseazaLaLivrare === false) return { eticheta: "Rest", suma: lei(b.restLei), dupa: ` · ${b.metodaPlata ?? ""} — nu se încasează la livrare`, mare: false };
-  return { eticheta: "De încasat", suma: lei(b.restLei), dupa: b.seIncaseazaLaLivrare ? ` · ${b.metodaPlata ?? ""}` : "", mare: true };
+  return { eticheta: "De încasat", suma: lei(b.restLei), dupa: b.metodaPlata && Number(b.restLei) > 0 ? ` · ${b.metodaPlata}` : "", mare: true };
 }

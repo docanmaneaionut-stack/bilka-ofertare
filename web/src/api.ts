@@ -627,6 +627,11 @@ export type ListaOferte = {
 
 export type OfertaDetaliu = {
   id: string;
+  // S32 (M15): ciorna - calcul fara client si fara numar ("numarComplet" e „Ciornă”, clientul e cel tehnic);
+  // "pentruCine" = „Pentru cine e”; "ciornaGoala" = fara niciun produs si fara „Pentru cine e”
+  ciorna?: boolean;
+  pentruCine?: string | null;
+  ciornaGoala?: boolean;
   numarComplet: string;
   serie: string;
   numar: number;
@@ -907,6 +912,18 @@ export const apiOferte = {
   client: (id: string, client: ClientDate & { mentiuni?: string | null; legare?: "leaga" | "pastreaza"; clientExistentId?: string | null }) => cerere<{ oferta: OfertaDetaliu }>(`${BAZA_OFE}/${id}/client`, { method: "PUT", body: JSON.stringify(client) }),
   contor: (serie: string) => cerere<{ serie: string; ultimulNumar: number }>(`${BAZA_OFE}/contor/${serie}`),
   seteazaContor: (serie: string, ultimulNumar: number) => cerere<{ serie: string; ultimulNumar: number }>(`${BAZA_OFE}/contor/${serie}`, { method: "PUT", body: JSON.stringify({ ultimulNumar }) }),
+};
+
+// S32 (M15): ciorna. "deschide" = butonul „Ciornă” (creeaza una sau o redeschide pe cea goala a contului);
+// "lista" = „Ciornele mele”; "trece" = „Treci la ofertă” (fereastra ei vine la oprirea 3)
+export type Ciorna = { id: string; inceputaLa: string; pentruCine: string | null; continut: string | null; totalLei: string | null };
+export const apiCiorne = {
+  deschide: () => cerere<{ oferta: OfertaDetaliu; noua: boolean }>(`${BAZA_OFE}/ciorna`, { method: "POST", body: "{}" }),
+  lista: () => cerere<{ ciorne: Ciorna[]; numar: number }>(`${BAZA_OFE}/ciorne`),
+  pentruCine: (id: string, pentruCine: string | null) => cerere<{ oferta: OfertaDetaliu }>(`${BAZA_OFE}/${id}/pentru-cine`, { method: "PUT", body: JSON.stringify({ pentruCine }) }),
+  sterge: (id: string) => cerere<{ stearsa: true }>(`${BAZA_OFE}/${id}/ciorna`, { method: "DELETE" }),
+  trece: (id: string, client: ClientDate, antet?: AntetOferta, clientExistentId?: string | null) =>
+    cerere<{ oferta: OfertaDetaliu; trecere: { totalCiornaLei: string | null; totalLei: string | null } }>(`${BAZA_OFE}/${id}/treci-la-oferta`, { method: "POST", body: JSON.stringify({ client, antet, ...(clientExistentId ? { clientExistentId } : {}) }) }),
 };
 
 export const apiClienti = {

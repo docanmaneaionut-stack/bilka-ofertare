@@ -151,7 +151,8 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
               Reîmprospătează cursul
             </button>
           )}
-          {poate && !preluata && (
+          {/* S32 (M15): in ciorna nu se preiau preturi din alta oferta - dupa „Treci la ofertă” */}
+          {poate && !preluata && !oferta.ciorna && (
             <button className="buton secundar mic" type="button" disabled={lucru} onClick={() => setCautare(cautare === null ? "" : null)}>
               Preia prețuri din oferta…
             </button>
