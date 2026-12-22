@@ -42,7 +42,7 @@ import {
   surseDePreluare,
   versiunile,
 } from "./preturi.js";
-import { ciorneleContului, deschideCiorna, EroareCiorna, esteCiornaGoala, gardaCiorna, schemaPentruCine, seteazaPentruCine, stergeCiorna, treciLaOferta } from "./ciorna.js";
+import { ciorneleContului, deschideCiorna, EroareCiorna, esteCiornaGoala, gardaCiorna, schemaPentruCine, seteazaPentruCine, stergeCiorna, cePrimesteOferta, treciLaOferta } from "./ciorna.js";
 import { includeProduse } from "./intrareMot.js";
 import { calculeazaStructura, EroareProduse, salveazaProduse, schemaProduse } from "./produse.js";
 import { seteazaContor, urmatorulNumar } from "./numerotare.js";
@@ -443,6 +443,23 @@ oferteRouter.delete("/:id/ciorna", async (req, res) => {
     throw e;
   }
   res.json({ stearsa: true });
+});
+
+// fereastra „Treci la ofertă”: ce primeste oferta (numarul urmator, data si cursul zilei), inainte de trecere - doar citire
+oferteRouter.get("/:id/treci-la-oferta", cereRol(...ROLURI_CU_OFERTE), async (req, res) => {
+  const u = req.utilizator!;
+  const r = await incarcaCuDrepturi(req, false);
+  if (r.eroare) {
+    res.status(r.eroare.status).json({ eroare: r.eroare.mesaj });
+    return;
+  }
+  try {
+    const trecere = await cePrimesteOferta(r.oferta.id, u, dataLocalaAzi());
+    res.json({ trecere: { ...trecere, totalCiornaLei: await totalulInLei(r.oferta.id, u) } });
+  } catch (e) {
+    if (raspundeEroareCiorna(res, e)) return;
+    throw e;
+  }
 });
 
 // „Treci la ofertă”: raspunsul da si totalul din ciorna langa cel de la trecere („Decizii la planul S32” pct. 8)

@@ -9,7 +9,7 @@ import { DUPA_TRECERE, candInceputa, intrebareStergere } from "./ciornaText";
 // S32 (MODIFICAREA M15, docs/MODIFICARI-S32.md; „Decizii la planul S32” pct. 3, 4, 7): CIORNA - calcul fara
 // client si fara numar, in afara listei de oferte. Aici sunt bucatile de ecran ale ciornei: butonul „Ciornă”
 // si „Ciornele mele” din lista de oferte; in pagina ciornei - fila Date generale (lamurirea si „Pentru cine e”)
-// si „Șterge ciorna”. Fereastra „Treci la ofertă” vine la oprirea 3.
+// si „Șterge ciorna”. Fereastra „Treci la ofertă” e in TreciLaOferta.tsx.
 
 // „Ciornă”, langa „+ Ofertă nouă”: creeaza ciorna pe loc (sau o redeschide pe cea goala) si intra in pagina ei
 export function ButonCiorna() {

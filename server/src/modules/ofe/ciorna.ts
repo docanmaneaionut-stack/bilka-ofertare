@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
 import { env } from "../../env.js";
 import { cursulZilei } from "../curs/serviciu.js";
-import { ADRESA_NECOMPLETATA, gasesteSauCreeazaClient, type schemaClient } from "./clienti.js";
+import { ADRESA_NECOMPLETATA, gasesteSauCreeazaClient, numarComplet, type schemaClient } from "./clienti.js";
 import { urmatorulNumar } from "./numerotare.js";
 import { ID_CLIENT_TEHNIC, NUME_CLIENT_TEHNIC, SERIE_CIORNE } from "./vizibilitate.js";
 
@@ -28,7 +28,7 @@ export const MESAJ_DOAR_DUPA_TRECERE = "Ciorna nu are statusuri, documente, form
 
 // ce se poate face pe o ciorna (de catre autorul ei): citirea, produsele, preturile, cursul, „Pentru cine e”,
 // stergerea si trecerea la oferta. Orice alta ruta cu :id e refuzata - de aici, dintr-un singur loc.
-const PERMISE_PE_CIORNA = new Set(["GET /", "PUT /produse", "PUT /preturi", "POST /curs", "POST /recalculeaza-preturi", "PUT /pentru-cine", "DELETE /ciorna", "POST /treci-la-oferta"]);
+const PERMISE_PE_CIORNA = new Set(["GET /", "PUT /produse", "PUT /preturi", "POST /curs", "POST /recalculeaza-preturi", "PUT /pentru-cine", "DELETE /ciorna", "GET /treci-la-oferta", "POST /treci-la-oferta"]);
 
 // poarta ciornei: sta inaintea TUTUROR rutelor cu :id (si a celor montate separat: istoric, documente,
 // formulare Bilka, notite, atasamente). O oferta obisnuita trece mai departe neatinsa.
@@ -129,13 +129,39 @@ export async function stergeCiorna(id: string, u: Utilizator): Promise<void> {
 // cursul zilei - toate intr-o tranzactie; lista de preturi ramane a ciornei (cu „⚠ Prețuri vechi” cand e cazul).
 // Daca intre timp ciorna a fost trecuta sau stearsa de alta cerere, tranzactia se intoarce cu totul: niciun
 // numar consumat, niciun client creat.
+export const MESAJ_FARA_SERIE = "Contul nu are serie de ofertă; Administratorul o setează în Utilizatori";
+
+// fereastra „Treci la ofertă” (S32, oprirea 3): CE PRIMESTE OFERTA, aratat inainte de trecere - numarul urmator
+// pe seria contului, data si cursul zilei, cursul ciornei alaturi (daca difera, preturile se recalculeaza) si
+// „Pentru cine e”, ca reamintire. Doar citire: numarul e cel pe care l-ar da contorul acum, nu se consuma.
+// Contul fara serie isi afla aici mesajul, inainte sa completeze clientul.
+export async function cePrimesteOferta(id: string, u: Utilizator, azi: string) {
+  const o = await prisma.oferta.findFirst({ where: { id, ...ciornaContului(u) }, select: { cursBnr: true, ciornaPentruCine: true } });
+  if (!o) throw new EroareCiorna("Oferta nu e ciornă: nu are ce trece la ofertă");
+  const curs = await cursulZilei();
+  const contor = u.serieOferta ? await prisma.contorSerie.findUnique({ where: { serie: u.serieOferta } }) : null;
+  const cursCiorna = o.cursBnr.toFixed(4);
+  const cursBnr = Number(curs.cursBnr).toFixed(4);
+  return {
+    numarComplet: u.serieOferta ? numarComplet(u.serieOferta, (contor?.ultimulNumar ?? 0) + 1) : null,
+    faraSerie: u.serieOferta ? null : MESAJ_FARA_SERIE,
+    data: azi,
+    cursBnr,
+    dataCurs: curs.dataCurs,
+    avertizareCurs: curs.avertizareCurs,
+    cursCiorna,
+    cursSchimbat: cursCiorna !== cursBnr,
+    pentruCine: o.ciornaPentruCine,
+  };
+}
+
 export async function treciLaOferta(
   id: string,
   u: Utilizator,
   azi: string,
   date: { client: z.infer<typeof schemaClient>; clientExistentId?: string | null; antet?: { sursaClient?: string | null; adresaLucrarii?: string | null; localitate?: string | null; note?: string | null } },
 ): Promise<void> {
-  if (!u.serieOferta) throw new EroareCiorna("Contul nu are serie de ofertă; Administratorul o setează în Utilizatori", 400);
+  if (!u.serieOferta) throw new EroareCiorna(MESAJ_FARA_SERIE, 400);
   const serie = u.serieOferta;
   const curs = await cursulZilei();
   await prisma.$transaction(async (tx) => {

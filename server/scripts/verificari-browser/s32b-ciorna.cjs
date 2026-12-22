@@ -12,7 +12,7 @@
 //     documente - locul lor spune „după «Treci la ofertă»”;
 //   - ciorna altui cont nu se deschide nici cu adresa ei directa (nici pentru Administratorul firmei);
 //   - „Șterge ciorna”: cu intrebare cand are ceva in ea („Da, șterge / Nu”), fara intrebare cand e goala;
-//   - regula de server „Treci la ofertă” (fereastra ei vine la oprirea 3): ciorna devine oferta „În lucru”, cu
+//   - regula de server „Treci la ofertă” (fereastra ei: s32c-treci-la-oferta.cjs): ciorna devine oferta „În lucru”, cu
 //     numarul urmator al contului, in lista, cu statusuri si documente.
 // Desktop si 390 px. Folosire: node s32b-ciorna.cjs <adresa> <parola> <folder-capturi>
 const { pauza, asteapta, verificari, porneste, conectat, scrieIn } = require("./comun.cjs");
@@ -117,7 +117,7 @@ const PENTRU_CINE = "dl. Popescu, Mărășești — sună joi";
   v.verifica("„Ciornă” deschide pe loc pagina cu produse: „Ciornă” în locul numărului, fila Produse", p.titlu === "Ciornă" && p.ancora === "#produse", JSON.stringify([p.titlu, p.ancora]));
   v.verifica("rândul statusurilor lipsește; în locul lui, rândul de lămurire", !p.statusuri && p.lamurire === "Fără client, fără număr; nu e în lista de oferte. Statusurile, PDF-urile și formularele Bilka apar după „Treci la ofertă”.", p.lamurire);
   v.verifica("filele rămân trei: Date generale (clientul, la trecere) · Produse · „Prețuri”", p.file.join(" | ") === "Date generale — clientul, la trecere | Produse — niciun produs | Prețuri — fără prețuri încă" && p.puncteRosii === 0, p.file.join(" | "));
-  v.verifica("rândul de sus: „← Oferte”, „Află preț”, „Șterge ciorna” — fără PDF, formulare, „Salvează” sau meniul ofertei („Treci la ofertă” vine la oprirea 3)", p.butoane.join(" | ") === "← Oferte | Află preț | Șterge ciorna", p.butoane.join(" | "));
+  v.verifica("rândul de sus: „← Oferte”, „Află preț”, „Șterge ciorna”, „Treci la ofertă” (de la oprirea 3) — fără PDF, formulare, „Salvează” sau meniul ofertei", p.butoane.join(" | ") === "← Oferte | Află preț | Șterge ciorna | Treci la ofertă", p.butoane.join(" | "));
   v.verifica("nicio cerere refuzată de server la deschiderea ciornei (pagina nu cere istoric, notițe, documente)", refuzate.length === 0, refuzate.join("; "));
   v.verifica("ciorna nu consumă număr pe seria contului", (await contor()) === contorInainte, `${contorInainte} -> ${await contor()}`);
   await A1.captura("b-03-m15-ciorna-noua-goala");
@@ -206,7 +206,7 @@ const PENTRU_CINE = "dl. Popescu, Mărășești — sună joi";
   });
   await pauza(400);
   const inMeniu = await A1.page.evaluate(() => [...document.querySelectorAll('.rand-oferta-dreapta [role="menuitem"]')].filter((b) => b.offsetParent !== null).map((b) => (b.textContent ?? "").trim()));
-  v.verifica("390 px: rândul de sus ține „Ciornă”, totalul și „⋯”; în „⋯”: „← Oferte”, „Află preț”, „Șterge ciorna”", telefon.vizibile.length === 1 && inMeniu.join(" | ") === "← Oferte | Află preț | Șterge ciorna", `${telefon.vizibile.join(" | ")} // ${inMeniu.join(" | ")}`);
+  v.verifica("390 px: rândul de sus ține „Ciornă”, totalul, „⋯” și „Treci la ofertă” (de la oprirea 3); în „⋯”: „← Oferte”, „Află preț”, „Șterge ciorna”", telefon.vizibile.join(" | ") === "⋯ | Treci la ofertă" && inMeniu.join(" | ") === "← Oferte | Află preț | Șterge ciorna", `${telefon.vizibile.join(" | ")} // ${inMeniu.join(" | ")}`);
   v.verifica("390 px: bara fixă a ciornei nu iese din ecran", telefon.pagina <= telefon.ecran && telefon.fix <= telefon.ecran, JSON.stringify(telefon));
   await A1.captura("b-07-m15-ciorna-telefon-meniul-390");
   await A1.page.keyboard.press("Escape");
@@ -272,7 +272,7 @@ const PENTRU_CINE = "dl. Popescu, Mărășești — sună joi";
   await asteapta(() => A1.page.evaluate(() => window.location.pathname === "/oferte"), 15000);
   v.verifica("ciorna goală se șterge fără întrebare", idGoala !== idNou && (await A1.api(`/api/oferte/${idGoala}`)).status === 404 && (await A1.page.evaluate(() => window.location.pathname)) === "/oferte");
 
-  // ============================ regula de server „Treci la ofertă” (fereastra ei vine la oprirea 3)
+  // ============================ regula de server „Treci la ofertă” (fereastra ei: s32c-treci-la-oferta.cjs)
   await lista(A1);
   cm = await ciorneleMele(A1);
   const deTrecut = cm.randuri.find((r) => r.pentruCine === PENTRU_CINE).deschide.split("/").pop();

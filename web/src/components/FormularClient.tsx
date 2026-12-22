@@ -27,7 +27,9 @@ function cifreTelefon(t: string): string {
 // `clientLegatId` (S29): clientul de care oferta e deja legata - nu se propune in sugestiile pe nume
 // `etichetaAdresa` (S30, V13): pe pagina ofertei campul e „Adresa clientului” (adresa lucrarii are caseta ei);
 // la „Ofertă nouă” ramane „Adresa lucrării” - acolo adresa scrisa e si a clientului, si a lucrarii
-export function FormularClient({ client, onSchimba, onAlegeExistent, eroare, prefix = "client.", clientLegatId, etichetaAdresa = "Adresa lucrării" }: { etichetaAdresa?: string; client: ClientDate; onSchimba: (c: ClientDate) => void; onAlegeExistent: (c: Client) => void; eroare?: unknown; prefix?: string; clientLegatId?: string }) {
+// `scurt` (S32, M15): fereastra „Treci la ofertă” cere doar telefonul, numele, adresa lucrarii si localitatea;
+// e-mailul si observatiile se completeaza apoi, pe oferta
+export function FormularClient({ client, onSchimba, onAlegeExistent, eroare, prefix = "client.", clientLegatId, etichetaAdresa = "Adresa lucrării", scurt = false }: { scurt?: boolean; etichetaAdresa?: string; client: ClientDate; onSchimba: (c: ClientDate) => void; onAlegeExistent: (c: Client) => void; eroare?: unknown; prefix?: string; clientLegatId?: string }) {
   const [sugestii, setSugestii] = useState<Client[]>([]);
   // sugestiile pe nume; dupa o alegere nu mai apar pana cand numele se schimba
   const [sugestiiNume, setSugestiiNume] = useState<Client[]>([]);
@@ -122,12 +124,16 @@ export function FormularClient({ client, onSchimba, onAlegeExistent, eroare, pre
         <Camp eticheta="Localitate" eroare={la("localitate")}>
           <input type="text" value={client.localitate ?? ""} onChange={(e) => set("localitate", e.target.value)} />
         </Camp>
-        <Camp eticheta="E-mail" eroare={la("email")}>
-          <input type="email" value={client.email ?? ""} onChange={(e) => set("email", e.target.value)} />
-        </Camp>
-        <Camp eticheta="Observații" eroare={la("observatii")}>
-          <input type="text" value={client.observatii ?? ""} onChange={(e) => set("observatii", e.target.value)} />
-        </Camp>
+        {!scurt && (
+          <Camp eticheta="E-mail" eroare={la("email")}>
+            <input type="email" value={client.email ?? ""} onChange={(e) => set("email", e.target.value)} />
+          </Camp>
+        )}
+        {!scurt && (
+          <Camp eticheta="Observații" eroare={la("observatii")}>
+            <input type="text" value={client.observatii ?? ""} onChange={(e) => set("observatii", e.target.value)} />
+          </Camp>
+        )}
       </div>
       {exact && exact.nume === client.nume && (
         <p className="mic text-secundar">

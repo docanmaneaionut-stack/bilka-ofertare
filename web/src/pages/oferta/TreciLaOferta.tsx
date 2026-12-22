@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { apiCiorne, dataRo, type Client, type ClientDate, type OfertaDetaliu, type TrecereCiorna, type TotaluriTrecere } from "../../api";
+import { clientGol, dinClient, FormularClient } from "../../components/FormularClient";
+import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
+import { lei, nr } from "../../lib/numere";
+
+// S32, oprirea 3 (MODIFICAREA M15; „Decizii la planul S32” pct. 6, 7, 8): fereastra „Treci la ofertă”. Cere
+// clientul - aceleasi campuri si aceleasi reguli ca la „+ Ofertă nouă” (numele si adresa lucrarii obligatorii,
+// propunerea clientului existent pe telefon si pe nume) -, reaminteste „Pentru cine e” si arata CE PRIMESTE
+// OFERTA: numarul urmator pe seria contului, data si cursul zilei, preturile (recalculate daca ciorna era pe
+// alt curs). Contul fara serie isi afla mesajul inainte sa completeze ceva. „Înapoi la ciornă” nu trimite nimic.
+export function TreciLaOferta({ oferta, onInapoi, onTrecuta }: { oferta: OfertaDetaliu; onInapoi: () => void; onTrecuta: (o: OfertaDetaliu, t: TotaluriTrecere) => void }) {
+  const [primeste, setPrimeste] = useState<TrecereCiorna | null>(null);
+  const [eroarePrimeste, setEroarePrimeste] = useState<string | null>(null);
+  const [client, setClient] = useState<ClientDate>(clientGol());
+  // clientul ales din sugestii (pe telefon sau pe nume); alt nume scris dupa = nu mai e el (ca la „+ Ofertă nouă”)
+  const [ales, setAles] = useState<Client | null>(null);
+  const [sursaClient, setSursaClient] = useState("");
+  // eroarea cererii, nu doar textul: motivele validarii se arata la campul lor
+  const [eroare, setEroare] = useState<unknown>(null);
+  const [lucru, setLucru] = useState(false);
+  const formular = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    apiCiorne
+      .cePrimeste(oferta.id)
+      .then((r) => setPrimeste(r.trecere))
+      .catch((e) => setEroarePrimeste(textEroare(e)));
+  }, [oferta.id]);
+  useEffect(() => {
+    formular.current?.querySelector<HTMLInputElement>('input[type="text"]')?.focus();
+    const laTasta = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onInapoi();
+    };
+    window.addEventListener("keydown", laTasta);
+    return () => window.removeEventListener("keydown", laTasta);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function trimite(e: FormEvent) {
+    e.preventDefault();
+    setEroare(null);
+    setLucru(true);
+    try {
+      const r = await apiCiorne.trece(oferta.id, client, { sursaClient: sursaClient.trim() || null }, ales?.id);
+      onTrecuta(r.oferta, r.trecere);
+    } catch (err) {
+      setEroare(err);
+      setLucru(false);
+    }
+  }
+
+  const pentruCine = primeste?.pentruCine ?? oferta.pentruCine ?? null;
+  const sePoate = primeste !== null && !primeste.faraSerie;
+  return (
+    <div className="fundal-dialog" role="dialog" aria-modal="true" aria-label="Treci la ofertă">
+      <form className="dialog dialog-trecere formular" onSubmit={trimite} ref={formular}>
+        <h2>Treci la ofertă</h2>
+        <p className="mic text-secundar">Aceleași câmpuri și aceleași reguli ca la „+ Ofertă nouă”.</p>
+        {pentruCine && (
+          <p className="reamintire-ciorna">
+            Pentru cine e: <strong>{pentruCine}</strong>
+          </p>
+        )}
+        <FormularClient
+          scurt
+          client={client}
+          onSchimba={(c) => {
+            setClient(c);
+            if (ales && c.nume.trim() !== ales.nume.trim()) setAles(null);
+          }}
+          onAlegeExistent={(c) => {
+            setClient(dinClient(c));
+            setAles(c);
+          }}
+          eroare={eroare}
+          prefix="client."
+        />
+        {ales && (
+          <p className="mic text-secundar">
+            Oferta se leagă de clientul existent <strong>{ales.nume}</strong>
+            {ales.telefon ? ` · ${ales.telefon}` : " (fără telefon)"}; datele scrise aici îi actualizează fișa.
+          </p>
+        )}
+        <Camp eticheta="Sursa clientului" eroare={eroareCamp(eroare, "antet.sursaClient")}>
+          <input type="text" value={sursaClient} onChange={(e) => setSursaClient(e.target.value)} placeholder="recomandare montator, client vechi, online…" />
+        </Camp>
+
+        {eroarePrimeste && <Mesaj tip="eroare">{eroarePrimeste}</Mesaj>}
+        {primeste?.faraSerie && (
+          <Mesaj tip="eroare">
+            {primeste.faraSerie}. Ciorna rămâne în „Ciornele mele” până primești seria.
+          </Mesaj>
+        )}
+        {primeste && (
+          <div className="oferta-primeste">
+            <strong>Oferta primește:</strong>
+            <ul aria-label="Oferta primește">
+              {primeste.numarComplet && (
+                <li>
+                  numărul <strong>{primeste.numarComplet}</strong> — următorul pe seria ta
+                </li>
+              )}
+              <li>
+                data de azi, <strong>{dataRo(primeste.data)}</strong>, și cursul zilei, <strong>{nr(primeste.cursBnr, 4)}</strong>
+              </li>
+              <li>
+                {primeste.cursSchimbat ? (
+                  <>
+                    prețurile <strong>recalculate</strong> la cursul acesta — ciorna era pe {nr(primeste.cursCiorna, 4)}
+                    {primeste.totalCiornaLei ? ` (total în ciornă: ${lei(primeste.totalCiornaLei)})` : ""}
+                  </>
+                ) : (
+                  "prețurile rămân cele din ciornă — cursul e același"
+                )}
+              </li>
+            </ul>
+          </div>
+        )}
+        {primeste?.avertizareCurs && <Mesaj tip="avertizare">{primeste.avertizareCurs}</Mesaj>}
+        {eroare !== null && <Mesaj tip="eroare">{textEroare(eroare)}</Mesaj>}
+
+        <div className="actiuni actiuni-trecere">
+          <button className="buton secundar" type="button" onClick={onInapoi} disabled={lucru}>
+            Înapoi la ciornă
+          </button>
+          <button className="buton buton-ciorna" type="submit" disabled={lucru || !sePoate} title={sePoate ? "Ciorna devine ofertă „În lucru”, cu numărul următor pe seria ta — de aici nu se mai șterge" : undefined}>
+            {lucru ? "Se trece…" : "Treci la ofertă →"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

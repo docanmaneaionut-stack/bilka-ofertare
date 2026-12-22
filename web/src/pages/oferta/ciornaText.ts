@@ -1,5 +1,5 @@
 import { dataRo } from "../../api";
-import { textRo } from "../../lib/numere";
+import { lei, textRo } from "../../lib/numere";
 
 // S32 (M15): textele si micile reguli fara ecran ale ciornei (componentele sunt in Ciorna.tsx)
 
@@ -28,4 +28,14 @@ export function intrebareStergere(c: {
   // (continutul vine de la server cu punct zecimal: pe ecran, cu virgula - ca in lista de oferte)
   const ce = [c.pentruCine, c.continut ? textRo(c.continut) : null].filter(Boolean).join(" · ");
   return ce ? `Ștergi ciorna (${ce})?` : "Ștergi ciorna?";
+}
+
+// „Decizii la planul S32” pct. 8: dupa „Treci la ofertă”, cand totalul pe data si cursul zilei difera de cel din
+// ciorna, oferta o spune o data, sus (pretul spus la telefon era cel din ciorna). Acelasi total sau ciorna fara
+// total = nimic de spus.
+export function textTrecere(t: { totalCiornaLei: string | null; totalLei: string | null }): string | null {
+  if (t.totalCiornaLei === null || t.totalLei === null) return null;
+  const diferenta = Math.round((Number(t.totalLei) - Number(t.totalCiornaLei)) * 100) / 100;
+  if (!Number.isFinite(diferenta) || diferenta === 0) return null;
+  return `Totalul din ciornă era ${lei(t.totalCiornaLei)}; pe cursul de azi e ${lei(t.totalLei)} (${diferenta > 0 ? "+" : "−"}${lei(Math.abs(diferenta))}).`;
 }

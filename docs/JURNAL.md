@@ -1126,3 +1126,54 @@ Din sesiune nu s-a scris nimic altceva pe baza de lucru. Clientul tehnic și con
 - Push-ul îl face Ionuț: `git push origin main`.
 
 **Următorul pas propus:** verificarea opririi 2 de către Claude chat și Ionuț (capturile `b-01` … `b-11`), apoi oprirea 3, la cuvântul lui Ionuț: fereastra „Treci la ofertă” (cu reamintirea „Pentru cine e”), telefonul, totalul din ciornă față de cel de la trecere pe ecran, închiderea sesiunii.
+
+## 2026-12-22 — S32, oprirea 3: fereastra „Treci la ofertă”, telefonul, totalul din ciornă față de cel de la trecere — S32 închisă
+
+**Obiectiv:** a treia și ultima oprire a S32 (`docs/MODIFICARI-S32.md` v1.5: M15 — ciorna, partea 2; „Decizii la planul S32” punctele 6, 7, 8): fereastra „Treci la ofertă” (cu reamintirea „Pentru cine e”), telefonul, totalul din ciornă față de cel de la trecere pe ecran, închiderea sesiunii.
+
+**Înainte:** `MODIFICARI-S32.md` v1.5 (punctul 10 — cele opt alegeri de la oprirea 2, confirmate), adus la zi de Claude chat, a fost citit și comis separat („docs: S32 după oprirea 2 — cele opt alegeri confirmate (punctul 10); MODIFICARI-S32 v1.5”). Testele dinainte: suita completă a trecut la închiderea opririi 2 (54 de fișiere / 573 de teste, 14 de etalon, 175 de ecran); de atunci s-a schimbat doar acel document, așa că nu am rulat-o încă o dată înaintea lucrului.
+
+**Rezultat:**
+- **Butonul „Treci la ofertă”** e în rândul de sus al ciornei, ultimul, albastru. Pe telefon rămâne la vedere, lângă „⋯” (în „⋯”: „← Oferte”, „Află preț”, „Șterge ciorna”); bara nu iese din ecran.
+- **Înainte de fereastră, pagina salvează ce e nesalvat.** Dacă salvarea e refuzată sau există un rând incomplet (lungime fără bucăți — rândul nu e în ciornă), trecerea se oprește și pagina duce la rând: „… Completează rândul sau golește-l, apoi reia „Treci la ofertă”.” Ciorna oprită din alt motiv (învelitoare fără culoare, accesorii pe altă cheie) trece — oprirea rămâne pe ofertă, ca la orice ofertă salvată.
+- **Fereastra „Treci la ofertă”** („Aceleași câmpuri și aceleași reguli ca la „+ Ofertă nouă””): telefonul, numele (obligatoriu), adresa lucrării (obligatorie), localitatea, sursa clientului. E chiar formularul de client de la „+ Ofertă nouă”: la un telefon care există deja propune clientul existent; numele propune clienții contului de la 3 litere; alegerea completează datele și leagă oferta de el („Oferta se leagă de clientul existent …; datele scrise aici îi actualizează fișa”). Fără nume și adresă nu pleacă nimic.
+- **Reamintirea „Pentru cine e”**, sus în fereastră, pe galben („Pentru cine e: dl. Popescu, Golești — sună joi”). Nu completează nimic în locul omului; după trecere nu se mai arată.
+- **„Oferta primește”**, în fereastră, înainte de trecere: numărul următor pe seria contului („numărul IDM-0042 — următorul pe seria ta”), data de azi și cursul zilei, iar despre prețuri — „recalculate la cursul acesta — ciorna era pe 5,0000 (total în ciornă: 1.741,15 lei)” când ciorna a fost începută pe alt curs, sau „rămân cele din ciornă — cursul e același”. Citirea nu consumă niciun număr.
+- **„Înapoi la ciornă”** (și tasta Esc) închide fereastra fără nimic schimbat: tot ciornă, niciun număr consumat, niciun client creat.
+- **După „Treci la ofertă →”** pagina rămâne pe loc și devine pagina ofertei: numărul în titlu (cel arătat în fereastră), clientul, rândul statusurilor cu „În lucru”, „Prețuri și documente”, „PDF ▾”, „Salvează”. Sus: „Ciorna a devenit oferta ZCG-0007, „În lucru”: e în lista de oferte, cu tot ce ai lucrat în ea.” Oferta e în lista de oferte și nu mai e în „Ciornele mele”.
+- **Totalul din ciornă față de cel de la trecere** (pct. 8): când diferă, oferta o spune o singură dată, sus, pe galben — „Totalul din ciornă era 1.741,15 lei; pe cursul de azi e 1.862,51 lei (+121,36 lei).” — cu „Am văzut”. La redeschiderea ofertei nu mai apare. Pe același curs nu apare deloc.
+- **Contul fără serie de ofertă** deschide fereastra și își află acolo mesajul de azi („Contul nu are serie de ofertă; Administratorul o setează în Utilizatori. Ciorna rămâne în „Ciornele mele” până primești seria.”), fără număr, cu „Treci la ofertă →” oprit — înainte să completeze clientul.
+- **Nu s-au atins:** regulile trecerii de pe server (cele de la oprirea 2), motorul și calculul prețurilor, documentele, comenzile și vânzările, numerotarea, drumul butonului „+ Ofertă nouă” (formularul lui de client a primit doar o formă scurtă, folosită numai în fereastră), ofertele existente.
+
+**Fără migrare. Pe baza de lucru nu s-a scris nimic din sesiune la această oprire.** Serverul de lucru preia singur codul: de acum, ciorna făcută acolo are și „Treci la ofertă”.
+
+**Verificare:** server `npm test` **55 de fișiere, 582 de teste** (9 noi, în `tests/ofe-s32c.test.ts`, scrise înaintea codului: 8 văzute roșii, 1 verde de la început — „după trecere «Pentru cine e» nu mai e pe ofertă”, regulă de la oprirea 2); **14 teste de etalon** (cele 13 oferte-model la zero); **185 de teste de ecran** (10 noi, în `s32c.test.tsx`), `tsc` curat pe server și pe ecran, `vite build` curat, verificarea de stil fără avertismente noi (40, ca înainte); motorul neatins (`git diff v0.4-comenzi -- server/src/modules/mot` = 0 linii), fișierele etalon neatinse. **În browser**, pe instanța de test, desktop și 390 px: `s32c-treci-la-oferta.cjs` **37 din 37**; capturile `docs/verificari/S32-capturi/c-01` … `c-08`.
+
+**Scripturile de browser dinainte, rulate din nou** (toate cele 19): `s25-s27-pagina-ofertei` 26 din 26 · `s29-bug20-21` 18 din 18 · `s29-m12` 50 din 50 · `s26a-comenzi-livrare` 11 din 11 · `s26b-ajustare-montator` 24 din 24 · `s27-tabel-comenzi` 11 din 11 · `s27b-comanda-manuala` 15 din 15 · `s28-comenzi-clienti` 28 din 28 · `s29b-editor` 46 din 46 · `s29b-m14-finisaje` 12 din 12 · `s30-toate-paginile` 59 din 59 · `s30-corectii` 48 din 48 · `s30-m13-locatie` 30 din 30 · `s31a-chei-culori` 33 din 33 · `s31b-cheie-culoare` 59 din 59 · `s31c-pdf-vechi-transmisa` 49 din 49 · `s31d-plati` 36 din 36 · `s32a-incasat-la-livrare` 25 din 25 · `s32b-ciorna` 43 din 43. Scriptul opririi 2 (`s32b-ciorna.cjs`) a fost adus la zi în două locuri: rândul de sus al ciornei are acum și „Treci la ofertă” (desktop și telefon). Capturile `b-03` și `b-07` din `docs/verificari/S32-capturi/` sunt cele de la oprirea 2 (fără buton) — n-au fost refăcute.
+
+**Alegerile lui Code, de confirmat:**
+- **Câmpurile ferestrei sunt cele din simulare** (telefon, nume, adresa lucrării, localitate, sursa clientului), în ordinea de la „+ Ofertă nouă” (telefonul primul), nu în cea din simulare (numele primul) — e același formular. E-mailul și observațiile clientului se completează apoi, pe ofertă.
+- **Rândul despre prețuri din „Oferta primește” spune adevărul zilei**: „recalculate …” doar când cursul ciornei e altul decât cel de azi (cu cursul ciornei și totalul din ciornă alături); altfel „rămân cele din ciornă”. Simularea avea un singur text („prețurile recalculate la cursul acesta”).
+- **După trecere pagina rămâne pe loc**, în fila în care erai — nu pleacă în lista de oferte și nu sare la Date generale.
+- **Mențiunea totalului se închide cu „Am văzut”** sau la plecarea din pagină; nu se ține minte nicăieri (nici în istoric).
+- **Contul fără serie vede fereastra cu butonul oprit** și mesajul lui, în loc să completeze clientul și să fie refuzat la sfârșit.
+- **Rândul incomplet oprește trecerea** (ca la schimbarea statusului unei oferte); ciorna oprită din alt motiv trece.
+- **Enter în fereastră trimite formularul** (ca la „+ Ofertă nouă”); Esc o închide.
+
+**Ce a rămas deschis din S32:**
+- **Trecerea nu are cale de întoarcere**: după „Treci la ofertă →” numărul e consumat și oferta nu se mai șterge (regula din FISA-CONTURI §6). Fereastra o spune doar în indiciul butonului („de aici nu se mai șterge”) și în Ajutor — de hotărât dacă trebuie scris la vedere, în fereastră.
+- **Numărul arătat în fereastră e cel al momentului**: dacă același cont salvează altă ofertă (în altă filă) cât fereastra e deschisă, oferta primește numărul următor real, nu pe cel arătat. Fără gol și fără dublură — doar textul din fereastră rămâne în urmă.
+- **Textul opririi din ciornă** e cel de la ofertă: cu un rând incomplet, în josul filei Produse scrie „Oferta e oprită: 1 rând incomplet — statusul și documentele nu merg până e corectat”, deși ciorna n-are statusuri și documente. De reformulat pentru ciornă, dacă deranjează.
+- **Ciornele șterse rămân în bază** (marcate, nevăzute), la fel clientul tehnic și contorul seriei rezervate; nu există curățare — după specificație („nimic nu se șterge fizic”).
+- **Ciornele nu au termen**: rămân în „Ciornele mele” până sunt șterse sau trecute; lista poate crește. Fără sortare sau căutare în ea.
+- **Schimbarea filei prin ancora din adresă** (scrisă de mână, pe aceeași pagină) nu schimbă fila — comportament vechi, neatins.
+- **Modul offline** (legătura din M15: „ofertă fără număr, care îl primește mai târziu”) rămâne pentru după Faza 3.
+- **Capturile `b-03` și `b-07`** arată rândul de sus al ciornei fără „Treci la ofertă” (starea de la oprirea 2); starea de acum e în `c-01` și `c-05`.
+
+**De știut:**
+- **Două teste depindeau de oră**: testul de la oprirea 2 care verifica data cursului după trecere cerea „azi”, dar până la ora 13:00 cursul zilei e cel publicat în ziua precedentă — ar fi picat dimineața. Îndreptat acolo și ținut minte în testul nou (data cursului e azi sau ieri, după oră). Codul era corect.
+- **Testele de ecran ale ferestrei** au fost scrise înaintea ei, dar „roșul” lor a fost doar lipsa fișierului; după scrierea ferestrei au trecut din prima, cu o singură corectură de tip în test.
+- **Prima rulare a scriptului de browser: 35 din 37** — cele două picate erau așteptări greșite ale scriptului (telefonul clientului se arată cum a fost scris, cu spații); corectat scriptul, nu softul.
+- Push-ul îl face Ionuț: `git push origin main`.
+
+**Următorul pas propus:** verificarea opririi 3 de către Claude chat și Ionuț (capturile `c-01` … `c-08`), confirmarea alegerilor, apoi S33 — atenționări lângă preț (M21, `docs/MODIFICARI-S33.md`), cu planul întâi.

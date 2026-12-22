@@ -479,7 +479,9 @@ describe("M15 - „Treci la ofertă”", () => {
     const r = await trece(id, clientNou("Probă S32b Curs"));
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.oferta).toMatchObject({ data: dataLocala(0) });
-    expect(r.body.oferta.curs).toMatchObject({ cursBnr: "5.3485", dataCurs: dataLocala(0) });
+    // (pana la 13:00 cursul zilei e cel publicat in ziua precedenta: data cursului e azi sau ieri, dupa ora)
+    expect(r.body.oferta.curs.cursBnr).toBe("5.3485");
+    expect([dataLocala(0), dataLocala(-1)]).toContain(r.body.oferta.curs.dataCurs);
     expect((await prisma.oferta.findUniqueOrThrow({ where: { id } })).listaPretId).toBe(listaPret);
     const [inainte, dupa] = [inCiorna.preturi.rezultat.totaluri.documentTotalLei, r.body.oferta.preturi.rezultat.totaluri.documentTotalLei];
     expect(Number(dupa)).toBeGreaterThan(Number(inainte));

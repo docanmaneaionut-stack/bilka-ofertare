@@ -915,15 +915,20 @@ export const apiOferte = {
 };
 
 // S32 (M15): ciorna. "deschide" = butonul „Ciornă” (creeaza una sau o redeschide pe cea goala a contului);
-// "lista" = „Ciornele mele”; "trece" = „Treci la ofertă” (fereastra ei vine la oprirea 3)
+// "lista" = „Ciornele mele”; "cePrimeste" = ce arata fereastra „Treci la ofertă” inainte de trecere (numarul
+// urmator, data si cursul zilei - doar citire); "trece" = „Treci la ofertă”
+export type TrecereCiorna = { numarComplet: string | null; faraSerie: string | null; data: string; cursBnr: string; dataCurs: string; avertizareCurs: string | null; cursCiorna: string; cursSchimbat: boolean; pentruCine: string | null; totalCiornaLei: string | null };
+// totalul din ciorna langa cel de dupa trecere („Decizii la planul S32” pct. 8)
+export type TotaluriTrecere = { totalCiornaLei: string | null; totalLei: string | null };
 export type Ciorna = { id: string; inceputaLa: string; pentruCine: string | null; continut: string | null; totalLei: string | null };
 export const apiCiorne = {
   deschide: () => cerere<{ oferta: OfertaDetaliu; noua: boolean }>(`${BAZA_OFE}/ciorna`, { method: "POST", body: "{}" }),
   lista: () => cerere<{ ciorne: Ciorna[]; numar: number }>(`${BAZA_OFE}/ciorne`),
   pentruCine: (id: string, pentruCine: string | null) => cerere<{ oferta: OfertaDetaliu }>(`${BAZA_OFE}/${id}/pentru-cine`, { method: "PUT", body: JSON.stringify({ pentruCine }) }),
   sterge: (id: string) => cerere<{ stearsa: true }>(`${BAZA_OFE}/${id}/ciorna`, { method: "DELETE" }),
+  cePrimeste: (id: string) => cerere<{ trecere: TrecereCiorna }>(`${BAZA_OFE}/${id}/treci-la-oferta`),
   trece: (id: string, client: ClientDate, antet?: AntetOferta, clientExistentId?: string | null) =>
-    cerere<{ oferta: OfertaDetaliu; trecere: { totalCiornaLei: string | null; totalLei: string | null } }>(`${BAZA_OFE}/${id}/treci-la-oferta`, { method: "POST", body: JSON.stringify({ client, antet, ...(clientExistentId ? { clientExistentId } : {}) }) }),
+    cerere<{ oferta: OfertaDetaliu; trecere: TotaluriTrecere }>(`${BAZA_OFE}/${id}/treci-la-oferta`, { method: "POST", body: JSON.stringify({ client, antet, ...(clientExistentId ? { clientExistentId } : {}) }) }),
 };
 
 export const apiClienti = {

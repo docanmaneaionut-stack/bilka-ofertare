@@ -7,7 +7,8 @@ import { MeniuActiuni, type ActiuneMeniu } from "../components/MeniuActiuni";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
-import { LAMURIRE_CIORNA } from "./oferta/ciornaText";
+import { LAMURIRE_CIORNA, textTrecere } from "./oferta/ciornaText";
+import { TreciLaOferta } from "./oferta/TreciLaOferta";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
 import { ancoraFilei, ETICHETA_OPRIRE, FILA_IMPLICITA, FILE, filaDinAncora, filaDinTasta, mentiuneIncomplete, motivPlecare, numeFilei, oprireaOfertei, rezumatFile, stareaSalvarii, type Fila, type StareSalvareProduse } from "./oferta/file";
 import { PazaPlecarii } from "../lib/pazaPlecarii";
@@ -39,7 +40,8 @@ import { Structura } from "./oferta/Structura";
 // locul numarului scrie „Ciornă”; randul statusurilor lipseste (in locul lui, un rand de lamurire); fila a
 // treia se numeste „Prețuri”; fila Date generale are doar lamurirea si „Pentru cine e”. Statusurile, PDF-urile,
 // formularele Bilka, copierea, variantele, completarile, notitele si atasamentele nu exista pana la „Treci la
-// ofertă” - pagina nici nu le cere serverului. Fereastra „Treci la ofertă” vine la oprirea 3.
+// ofertă” - pagina nici nu le cere serverului. „Treci la ofertă” (oprirea 3) deschide fereastra clientului; dupa
+// trecere pagina ramane pe loc - aceeasi oferta, acum cu numar, client si statusuri.
 export function OfertaDetaliu() {
   const { id } = useParams<{ id: string }>();
   const [parametri, setParametri] = useSearchParams();
@@ -79,6 +81,10 @@ export function OfertaDetaliu() {
   // S32 (M15): „Șterge ciorna” - cererea venita din „⋯” (telefon) si plecarea din pagina dupa stergere
   const [semnalSterge, setSemnalSterge] = useState(0);
   const [ciornaStearsa, setCiornaStearsa] = useState(false);
+  // S32, oprirea 3: fereastra „Treci la ofertă” si, dupa trecere, totalul din ciorna fata de cel de azi (pct. 8) -
+  // spus o data, sus, pana il inchizi sau pleci din pagina
+  const [fereastraTrecere, setFereastraTrecere] = useState(false);
+  const [totalLaTrecere, setTotalLaTrecere] = useState<string | null>(null);
   useEffect(() => {
     if (ciornaStearsa) navigate("/oferte");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -329,6 +335,22 @@ export function OfertaDetaliu() {
   }
   const cuPoarta = (f: () => void) => () => void inainteDeActiune().then((ok) => (ok ? f() : undefined));
 
+  // S32, oprirea 3 (M15): „Treci la ofertă” trimite intai ce e nesalvat. Salvarea refuzata si randul incomplet
+  // (care nu e in ciorna) opresc si duc la rand; oprirea din ciorna (invelitoare fara culoare, accesorii pe alta
+  // cheie) NU opreste trecerea - ramane pe oferta, ca la orice oferta salvata (pct. 6).
+  async function deschideTrecerea() {
+    setEroare(null);
+    const p = (await salvareAcum.current?.()) ?? null;
+    const opreste = p?.fel === "refuz" ? p : problemeProduse.incomplet;
+    if (opreste) {
+      setMesaj(null);
+      setEroare(opreste.fel === "refuz" ? `Ciorna NU e salvată — ${opreste.text}. Corectează rândul, apoi reia „Treci la ofertă”.` : `${opreste.text}. Completează rândul sau golește-l, apoi reia „Treci la ofertă”.`);
+      mergiLa("produse", { problema: opreste });
+      return;
+    }
+    setFereastraTrecere(true);
+  }
+
   // S29b (decizia 1): avertizarea la plecarea din pagina cu ceva nesalvat pe care pagina nu-l poate salva singura
   const motivDePlecare = oferta?.poateModifica && !ciornaStearsa ? motivPlecare({ produse: salvareProduse, antetModificat: antetNesalvat(), randIncomplet: problemeProduse.incomplet !== null }) : null;
   // S30 (BUG-29a): intrebarea o pune paza de navigare (<PazaPlecarii>), aceeasi pe orice drum - legaturile, meniul,
@@ -470,7 +492,7 @@ export function OfertaDetaliu() {
             )}
             {ciorna && (
               <>
-                {/* S32 (M15): ciorna are doar „Șterge ciorna” (pe telefon, in „⋯”); „Treci la ofertă” vine la oprirea 3 */}
+                {/* S32 (M15): „Șterge ciorna” (pe telefon, in „⋯”) si, la vedere pe orice latime, „Treci la ofertă” */}
                 <StergeCiorna oferta={oferta} onStearsa={() => setCiornaStearsa(true)} clasa="doar-lat" semnal={semnalSterge} />
                 <span className="doar-telefon">
                   <MeniuActiuni
@@ -481,6 +503,9 @@ export function OfertaDetaliu() {
                     ]}
                   />
                 </span>
+                <button className="buton buton-ciorna treci-la-oferta" type="button" disabled={fereastraTrecere} onClick={() => void deschideTrecerea()} title="Ciorna devine ofertă „În lucru”: îi dai clientul și primește numărul următor pe seria ta, data și cursul zilei">
+                  Treci la ofertă
+                </button>
               </>
             )}
             {!ciorna && (
@@ -562,6 +587,27 @@ export function OfertaDetaliu() {
       {c.avertizareCurs && <Mesaj tip="avertizare">{c.avertizareCurs}</Mesaj>}
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
       {mesaj && <Mesaj tip="ok">{mesaj}</Mesaj>}
+      {totalLaTrecere && !ciorna && (
+        <Mesaj tip="avertizare">
+          <span className="total-la-trecere">{totalLaTrecere}</span>{" "}
+          <button type="button" className="buton secundar mic" onClick={() => setTotalLaTrecere(null)}>
+            Am văzut
+          </button>
+        </Mesaj>
+      )}
+      {ciorna && fereastraTrecere && (
+        <TreciLaOferta
+          oferta={oferta}
+          onInapoi={() => setFereastraTrecere(false)}
+          onTrecuta={(o, t) => {
+            setFereastraTrecere(false);
+            preia(o);
+            setEroare(null);
+            setMesaj(`Ciorna a devenit oferta ${o.numarComplet}, „În lucru”: e în lista de oferte, cu tot ce ai lucrat în ea.`);
+            setTotalLaTrecere(textTrecere(t));
+          }}
+        />
+      )}
       {avertizariFormulare.length > 0 && (
         <Mesaj tip="avertizare">
           <strong>Formularele Bilka — de verificat în Excel:</strong>
@@ -694,7 +740,8 @@ export function OfertaDetaliu() {
                 <li>Ciorna e un calcul fără client și fără număr: lucrezi în ea ca într-o ofertă — toate rubricile de produse, prețurile, „Grupă %”, „Află preț” — și se salvează singură.</li>
                 <li>Nu e ofertă: nu apare în lista de oferte, în numărători, în căutare, pe fișa vreunui client, în comenzi sau în vânzări. O vezi doar tu, în „Ciornele mele”, până o ștergi sau o treci la ofertă. Nimic nu dispare singur.</li>
                 <li>Statusurile, PDF-urile, formularele Bilka, copierea, variantele, completările, notițele și atașamentele apar după „Treci la ofertă”: atunci ciorna primește clientul, seria și numărul următor, data și cursul zilei.</li>
-                <li>„Șterge ciorna” întreabă doar când ciorna are ceva în ea. Ofertele nu se șterg — doar ciornele.</li>
+                <li>„Treci la ofertă” cere clientul — aceleași câmpuri și reguli ca la „+ Ofertă nouă” — și îți arată înainte ce primește oferta: numărul, data și cursul zilei. Dacă ciorna era pe alt curs, prețurile se recalculează, iar oferta îți spune o dată, sus, cât era totalul din ciornă și cât e acum. Lista de prețuri rămâne cea a ciornei.</li>
+                <li>„Șterge ciorna” întreabă doar când ciorna are ceva în ea. Ofertele nu se șterg — doar ciornele; după „Treci la ofertă” nu mai e cale de întoarcere.</li>
               </ul>
             </Ajutor>
           </>

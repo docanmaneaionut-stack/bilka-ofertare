@@ -2450,3 +2450,28 @@ tr.rand-alta-cheie > td {
 .panou-dupa-trecere p {
   margin: 0;
 }
+
+/* S32, oprirea 3 (M15): fereastra „Treci la ofertă” - dupa docs/design/simulari/S32-simulare-ciorna-pagina-3 */
+.dialog.dialog-trecere {
+  width: min(620px, 100%);
+}
+.reamintire-ciorna {
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: var(--avertizare-text);
+}
+.oferta-primeste {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--fundal);
+}
+.oferta-primeste ul {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}
+.actiuni-trecere {
+  justify-content: flex-end;
+}
