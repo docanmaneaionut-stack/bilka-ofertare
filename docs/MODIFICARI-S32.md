@@ -1,6 +1,6 @@
 # MODIFICĂRI S32 — ciorna
 
-Versiunea 1.1 · 22 decembrie 2026 (se adaugă, pentru începutul sesiunii: **M22** — ce se încasează la livrare se hotărăște din lista metodelor — **PROPUS** de Claude chat, de aprobat de Ionuț; și V14 din `OBSERVATII-ECRAN.md`; M15 rămâne neschimbat) · v1.0 · 26 noiembrie 2026 (**APROBAT** de Ionuț pe simulare: „Da, e ok așa, îmi place”) · v0.1 · 26 noiembrie 2026 · Scris de Claude (chat) din cererea lui Ionuț (26.11.2026: „adăugăm un status inițial de «ciornă» — la el avem varianta de renunță, trecem la «în lucru», primește serie și număr și intră în listă; eventual, la ciornă să meargă și fără date de client”; și, la 14:32: „dacă facem ciorna cu varianta de ștergere, nu mai punem «șterge» pe «În lucru», rămâne ca până acum; adăugăm ciorna cu varianta de șterge, cam atât”). Format ca la celelalte `MODIFICARI-Sxx.md`. Lotul S32 = **M15**, după S31; o sesiune întreagă. Motorul nu se atinge. Simulare: `docs/design/simulari/S32-simulare-ciorna.pdf` (3 pagini; paginile și ca imagini, `…-pagina-1…3.png`) — văzută și aprobată de Ionuț; e referința de așezare.
+Versiunea 1.2 · 22 decembrie 2026 (**M22 APROBAT** de Ionuț: „da, se aprobă”; se construiește la începutul sesiunii, înaintea ciornei, împreună cu V14) · v1.1 · 22 decembrie 2026 (se adaugă, pentru începutul sesiunii: **M22** — ce se încasează la livrare se hotărăște din lista metodelor —, propus de Claude chat; și V14 din `OBSERVATII-ECRAN.md`; M15 rămâne neschimbat) · v1.0 · 26 noiembrie 2026 (**APROBAT** de Ionuț pe simulare: „Da, e ok așa, îmi place”) · v0.1 · 26 noiembrie 2026 · Scris de Claude (chat) din cererea lui Ionuț (26.11.2026: „adăugăm un status inițial de «ciornă» — la el avem varianta de renunță, trecem la «în lucru», primește serie și număr și intră în listă; eventual, la ciornă să meargă și fără date de client”; și, la 14:32: „dacă facem ciorna cu varianta de ștergere, nu mai punem «șterge» pe «În lucru», rămâne ca până acum; adăugăm ciorna cu varianta de șterge, cam atât”). Format ca la celelalte `MODIFICARI-Sxx.md`. Lotul S32 = **M15**, după S31; o sesiune întreagă. Motorul nu se atinge. Simulare: `docs/design/simulari/S32-simulare-ciorna.pdf` (3 pagini; paginile și ca imagini, `…-pagina-1…3.png`) — văzută și aprobată de Ionuț; e referința de așezare.
 
 ---
 
@@ -28,7 +28,7 @@ Versiunea 1.1 · 22 decembrie 2026 (se adaugă, pentru începutul sesiunii: **M2
 
 ---
 
-## M22 — Ce se încasează la livrare se hotărăște din lista metodelor, nu din numele „numerar” — PROPUS (Claude chat, 22.12.2026, la verificarea opririi 4 a S31); de aprobat de Ionuț; la începutul S32, înaintea ciornei
+## M22 — Ce se încasează la livrare se hotărăște din lista metodelor, nu din numele „numerar” — APROBAT (Ionuț, 22.12.2026: „da, se aprobă”; propus de Claude chat la verificarea opririi 4 a S31); la începutul S32, înaintea ciornei
 
 **Acum (S31, oprirea 4).** Pe fișa șoferului, „De încasat”, mare, apare doar când metoda comenzii se numește „numerar”; orice altă metodă din listă — și una adăugată mai târziu — apare „nu se încasează la livrare”. Regula stă în cod, legată de un nume din lista de referință. Dacă „numerar” e redenumit în Referințe, comenzile noi plătite în numerar ies pe fișă „nu se încasează la livrare”, fără niciun semn. O metodă care se predă șoferului (CEC, bilet la ordin) nu poate fi marcată ca atare.
 
@@ -37,7 +37,7 @@ Versiunea 1.1 · 22 decembrie 2026 (se adaugă, pentru începutul sesiunii: **M2
 - Fișa șoferului (ecran și PDF) citește bifa, nu numele: **da** → „De încasat: 8.000,00 lei · numerar”, mare; **nu** → „Rest: 8.000,00 lei · transfer bancar (OP) — nu se încasează la livrare”, fără evidențiere.
 - **Unde softul nu știe** — comandă fără metodă, metodă fără bifa completată, metodă care nu mai e în listă — fișa arată ca până la S31: „De încasat”, mare. Greșeala posibilă rămâne pe partea sigură: șoferul întreabă de bani, nu pleacă fără ei.
 - O metodă folosită deja pe o comandă sau pe o încasare **nu se redenumește**: se dezactivează și se adaugă alta; softul spune asta la salvare. (Metoda e ținută pe comandă ca text; redenumită, comenzile vechi n-ar mai fi găsite în listă.)
-- *[Propunere]* În rândul „PREDAT” al fișei, căsuța „bani” apare doar la comenzile de la care se încasează la livrare.
+- În rândul „PREDAT” al fișei, căsuța „bani” apare doar la comenzile de la care se încasează la livrare.
 
 **Exemplu.** Admin general adaugă „bilet la ordin”, cu „se încasează la livrare: da” → pe fișă: „De încasat: 12.400,00 lei · bilet la ordin”, mare. Încearcă să redenumească „numerar” în „cash” → „Metoda e folosită pe 14 comenzi: dezactiveaz-o și adaugă alta.”
 
