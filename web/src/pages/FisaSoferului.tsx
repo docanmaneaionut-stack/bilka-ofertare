@@ -233,7 +233,7 @@ export function FisaSoferului() {
         <ul>
           <li>Fișa se generează pe loc din comenzile bifate în tabelul de comenzi; softul n-o reține — cine vrea s-o păstreze salvează PDF-ul. Mașina și data intră doar în PDF.</li>
           <li>Ordinea blocurilor e ordinea propusă a traseului; o schimbi cu săgețile. Telefoanele din PDF se pot apela cu o atingere (legături „tel:”), iar „locația pe hartă” deschide linkul salvat pe comandă (caseta „Livrare și facturare”).</li>
-          <li>„De încasat” e restul comenzii din încasările confirmate. Când comanda are metoda de plată „numerar”, ea apare lângă sumă; la card sau transfer bancar rândul devine „Rest … — nu se încasează la livrare”; fără metodă, ca până acum. La întoarcere, fișa semnată și banii ajung la Gestiune.</li>
+          <li>„De încasat” e restul comenzii din încasările confirmate. Când metoda de plată a comenzii se încasează la livrare (numerarul), ea apare lângă sumă; la metodele care nu se încasează la livrare (card, transfer bancar) rândul devine „Rest … — nu se încasează la livrare”; fără metodă, sau când softul nu știe, rămâne „De încasat”. Ce se încasează la livrare se hotărăște în Zona tehnică → Referințe, pe fiecare metodă. La întoarcere, fișa semnată și banii ajung la Gestiune.</li>
           <li>Din fiecare bloc generezi avizul de însoțire a mărfii pentru livrarea respectivă (cu cantitățile ajustabile) și tabelul de facturare; amândouă rămân în „Doc.” al comenzii. Trimiterea pe WhatsApp e manuală: „Descarcă pentru WhatsApp”, apoi atașezi fișierul.</li>
           <li>Telefonul Gestiunii de pe fișă e telefonul contului tău („Contul meu”).</li>
         </ul>

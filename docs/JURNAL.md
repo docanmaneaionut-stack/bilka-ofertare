@@ -1025,3 +1025,50 @@ Fiecare intrare: data, obiectivul sesiunii, rezultatul, următorul pas propus.
 - celelalte propuneri M21 rămân în `MODIFICARI-S33.md`; ciorna (M15) e în S32.
 
 **Următorul pas propus:** verificarea opririi 4 de către Claude chat și Ionuț (capturile `h-01` … `h-12`), apoi S32 (ciorna), la cuvântul lui Ionuț.
+
+## 2026-12-22 — S32, oprirea 1: ce se încasează la livrare se hotărăște din lista metodelor (M22), bara ofertei pe telefon (V14)
+
+**Obiectiv:** prima dintre cele trei opriri ale S32 (`docs/MODIFICARI-S32.md` v1.3: M22; „Decizii la planul S32” punctele 1 și 5; `docs/OBSERVATII-ECRAN.md`: V14). Opririle 2 și 3 sunt ciorna (M15) și pornesc doar la cuvântul lui Ionuț.
+
+**Înainte:** `docs/MODIFICARI-S32.md` v1.3 (deciziile la plan), adus la zi de Claude chat, a fost citit și comis separat („docs: S32 — deciziile la plan (trei opriri, cele șase alegeri, precizările lui Claude chat, propunerile 7 și 8)”). Testele dinainte, pe acel commit: server **52 de fișiere / 525 de teste**, **14 teste** de etalon, **150** de teste de ecran — toate verzi.
+
+**Rezultat:**
+- **M22, lista** — fiecare metodă de plată are acum, în Zona tehnică → Referințe → Liste de opțiuni, coloana **„Se încasează la livrare”**: da / nu / necompletat. Coloana apare doar pe rândurile `metoda_plata`; la celelalte liste celula e goală („—”). La pornire: numerar — da, card — nu, transfer bancar (OP) — nu. Schimbarea intră în jurnalul de modificări, ca orice schimbare din Referințe.
+- **M22, fișa șoferului** (ecran și PDF) — citește bifa, nu numele metodei: **da** → „De încasat: 12.400,00 lei · numerar”, mare; **nu** → „Rest: 12.400,00 lei · transfer bancar (OP) — nu se încasează la livrare”, fără evidențiere; **softul nu știe** (comandă fără metodă, bifă necompletată, metodă care nu mai e în listă) → „De încasat: 12.400,00 lei”, mare — șoferul întreabă de bani, nu pleacă fără ei. Bifa se citește și de pe metodele dezactivate, ca o comandă veche să-și păstreze regula. Probat și invers: cu „nu” pe rândul „numerar”, fișa scrie „Rest: … · numerar — nu se încasează la livrare”; cu „da” pe „CEC”, scrie „De încasat: … · CEC”.
+- **M22, rândul „Predat” din PDF** — căsuța „bani” lipsește doar unde softul știe sigur că nu se încasează la livrare (bifa „nu”): rămân „marfă” și „aviz semnat”. Unde nu știe și la comanda încasată integral, căsuța rămâne.
+- **M22, redenumirea** — o metodă folosită pe o comandă sau pe o sumă încasată nu se mai poate redenumi: „Metoda e folosită pe 4 comenzi: dezactiveaz-o și adaugă alta.” (mesajul apare pe rând, sub metodă). Ordinea, bifa și dezactivarea ei se schimbă în continuare; o metodă nefolosită se redenumește; celelalte liste se redenumesc ca până acum.
+- **M22, fișierul de pornire** — `docs/import/configurare/optiuni-liste.csv` are coloana opțională `incasat_la_livrare` (da / nu / gol), completată doar pe cele trei rânduri `metoda_plata` (excepția punctuală din M22). Fișierul fără coloană se citește ca până acum; o valoare greșită oprește încărcarea cu numărul rândului. Încărcarea doar adaugă ce lipsește: nu rescrie o bifă schimbată de Admin general.
+- **V14** — pe telefon (390 px), bara fixă de sus a paginii ofertei nu mai iese din ecran: ține exact de la 0 la 390, pe toate cele trei file; pagina nu se mai poate trage în lateral. Pe desktop bara a rămas cum era.
+- **Nu s-au atins:** metoda pe comandă și pe fiecare sumă, fereastra de la „Comandat”, felul încasării (M16 și M17), statusul încasării, documentele pentru client, motorul.
+
+**Migrarea 30** (`20261222110000_incasat_la_livrare`, aditivă): o coloană opțională pe lista de opțiuni. **Aplicată pe baza de lucru înaintea codului** (`prisma migrate deploy`, din sesiune). Înainte: coloanele id, lista, valoare, ordine, activ; 26 de rânduri (metoda_plata 3, motiv_completare 4, ordine_finisaj 13, sursa_client 6); comenzi cu metodă: transfer bancar (OP) 1, fără metodă 50; încasări cu metodă: transfer bancar (OP) 2, fără metodă 34. După: aceleași 26 de rânduri și aceleași numărători, plus coloana nouă, goală.
+
+**Valorile celor trei rânduri `metoda_plata` pe baza de lucru** (puse din sesiune imediat după migrare, înaintea codului; doar aceste trei rânduri, doar unde bifa era necompletată):
+- **înainte** — 1 · numerar · activ · necompletat | 2 · card · activ · necompletat | 3 · transfer bancar (OP) · activ · necompletat;
+- **după** — 1 · numerar · activ · **da** | 2 · card · activ · **nu** | 3 · transfer bancar (OP) · activ · **nu**.
+Restul listelor și numărătorile de comenzi și încasări, neschimbate (citite din nou după).
+
+**Verificare:** server `npm test` **53 de fișiere, 548 de teste** (23 noi, în `tests/com-s32a.test.ts`: 22 scrise înaintea codului — 17 roșii și 5 verzi de la început, adică cele în care regula veche, pe nume, dădea întâmplător același răspuns și cel care doar lasă datele pentru browser —, toate 22 verzi după cod; al 23-lea lasă oferta pentru verificarea V14; înainte: 52 / 525); **13 oferte-model la zero, 14 teste** în suita de etaloane; web `npm test` **160 de teste** (10 noi, în `web/src/pages/s32a.test.tsx`, 5 roșii înaintea codului; înainte 150), `tsc` și build curate; `git diff v0.4-comenzi -- server/src/modules/mot` = 0 linii, fișierele etalon neatinse. În browser, pe instanța de test: `s32a-incasat-la-livrare.cjs` **25 din 25**, desktop și 390 px; capturile `a-01` … `a-07` (cu variantele `-390`) și două PDF-uri ale fișei șoferului (`a-03-….pdf`: da / nu / necompletat; `a-06-….pdf`: „numerar” trecut pe „nu”, fără căsuța „bani”) în `docs/verificari/S32-capturi/`.
+
+**Scripturile de browser dinainte, rulate din nou** (toate cele 17): `s25-s27-pagina-ofertei` 26 din 26 · `s29-bug20-21` 18 din 18 · `s29-m12` 50 din 50 · `s26a-comenzi-livrare` 11 din 11 · `s26b-ajustare-montator` 24 din 24 · `s27-tabel-comenzi` 11 din 11 · `s27b-comanda-manuala` 15 din 15 · `s28-comenzi-clienti` 28 din 28 · `s29b-editor` 46 din 46 · `s29b-m14-finisaje` 12 din 12 · `s30-toate-paginile` 59 din 59 · `s30-corectii` 48 din 48 · `s30-m13-locatie` 30 din 30 · `s31a-chei-culori` 33 din 33 · `s31b-cheie-culoare` 59 din 59 · `s31c-pdf-vechi-transmisa` 49 din 49 · `s31d-plati` 36 din 36. Unul singur a fost atins: în `s31d-plati`, verificarea „fereastra de la „Comandat” încape în ecran” măsoară din nou și pagina, nu doar fereastra (ocolea cei 4 px de la V14).
+
+**Teste vechi:** `tests/com-s31d.test.ts` (cele trei cazuri ale fișei de la S31) a rămas verde **fără nicio schimbare** — în plan anunțasem că îl aduc la zi; n-a fost nevoie, fiindcă cele trei metode de pornire își poartă bifa din fișier. `tests/export-restore.test.ts` a primit trei metode de probă (da / nu / necompletat), verificate după restaurare.
+
+**La prima rulare completă au picat două teste** (546 din 548), amândouă din cauza testului nou, nu a codului: în suita completă toate fișierele de test lucrează pe aceeași bază, unul după altul, iar testul nou (a) cerea ca lista metodelor să aibă exact cele trei rânduri de pornire, deși testul de la S31 lasă înaintea lui o metodă de probă, și (b) lăsa un rând de probă în lista „sursa clientului”, pe care `tests/ofe-preturi.test.ts` îl număra apoi. Testul nou a fost adus la zi (se uită doar la cele trei rânduri de pornire; își șterge rândul de probă), iar suita a fost rulată din nou, întreagă: verde.
+
+**Alegerile lui Code, de confirmat:**
+- **Unde softul nu știe, fișa scrie doar suma**, fără numele metodei („De încasat: 12.400,00 lei”, nu „… · CEC”) — exact ca până la S31. Numele apare lângă sumă doar când softul știe (da sau nu).
+- **Refuzul redenumirii numără comenzile**, nu încasările: o comandă cu metoda pe ea și pe două sume e una singură. Se numără toate comenzile care o poartă, și cele anulate. La una singură mesajul spune „pe o comandă”; de la 20 în sus, „pe 20 de comenzi”.
+- **Mutarea unei metode folosite în altă listă** e refuzată la fel ca redenumirea (ar dispărea din lista metodelor cu numele ei).
+- **Bifa pe altă listă decât metodele de plată** e refuzată de server („se completează doar la metodele de plată”); pe ecran nici nu apare acolo.
+- **Încărcarea fișierului de pornire nu rescrie nicio bifă** deja aflată în bază — nici una pusă de Admin general pe „necompletat”.
+- **Căsuța „bani” lipsește doar în PDF**: pe ecranul fișei nu există rândul „Predat”.
+- **Orice schimbare a numelui** unei metode folosite e redenumire, și una doar de literă mare / mică.
+
+**De știut:**
+- Serverul de lucru a preluat singur codul; migrarea și cele trei valori erau deja pe baza de lucru. Pentru cele trei metode de acolo fișa șoferului arată exact ca înainte (numerar se încasează, card și transfer nu).
+- O metodă nouă adăugată în Referințe pornește „necompletat”: până i se pune bifa, fișa scrie „De încasat”, mare.
+- La regenerarea clientului bazei de date, redenumirea motorului a fost din nou refuzată (fișierul e ținut de serverul de lucru); clientul are câmpul nou.
+- Push-ul îl face Ionuț: `git push origin main` (commitul de documentație „docs: S32 — deciziile la plan…” și commitul acestei opriri).
+
+**Următorul pas propus:** verificarea opririi 1 de către Claude chat și Ionuț (capturile `a-01` … `a-07`), apoi oprirea 2 (ciorna, partea 1 — migrarea 31), la cuvântul lui Ionuț; opririle 2 și 3 se rulează una după alta, când nu lucrează nimeni în soft.

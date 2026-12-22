@@ -1,4 +1,4 @@
-﻿lista;valoare;ordine;activ
+﻿lista;valoare;ordine;activ;incasat_la_livrare
 motiv_completare;Greșeala agentului;1;da
 motiv_completare;Greșeala montatorului;2;da
 motiv_completare;Clientul mai vrea ceva după comandă;3;da
@@ -22,6 +22,6 @@ ordine_finisaj;dubluvopsit mat;10;da
 ordine_finisaj;dubluvopsit mat SSAB;11;da
 ordine_finisaj;Magnelis;12;da
 ordine_finisaj;Aluzinc;13;da
-metoda_plata;numerar;1;da
-metoda_plata;card;2;da
-metoda_plata;transfer bancar (OP);3;da
+metoda_plata;numerar;1;da;da
+metoda_plata;card;2;da;nu
+metoda_plata;transfer bancar (OP);3;da;nu

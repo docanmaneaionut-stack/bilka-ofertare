@@ -2,7 +2,8 @@
 // CSV-uri auxiliare + categoriile de oferta). Coloanele copiaza coloanele
 // CSV; tipurile dicteaza ce control se afiseaza in celula.
 
-export type TipColoana = "text" | "numar" | "bool" | "select";
+// "treiStari" (S32, M22): da / nu / necompletat - o bifa la care „nu stiu” e un raspuns
+export type TipColoana = "text" | "numar" | "bool" | "select" | "treiStari";
 
 export type Coloana = {
   cheie: string;
@@ -12,6 +13,9 @@ export type Coloana = {
   optiuni?: { valoare: string; eticheta: string }[];
   latime?: string;
   implicit?: unknown;
+  // (S32, M22) coloana are sens doar pe unele randuri (dupa valorile randului); pe celelalte celula e goala,
+  // nu se poate completa si se salveaza necompletata
+  doarCand?: (valori: Record<string, unknown>) => boolean;
 };
 
 export type ConfigReferinta = {
@@ -141,7 +145,7 @@ REFERINTE.push({
   titlu: "Liste de opțiuni (motivele completării, sursa clientului, ordinea finisajelor, metodele de plată)",
   titluScurt: "Liste de opțiuni",
   descriere:
-    "Valorile din listele derulante ale ofertei: „motiv_completare” (cap. 2b) și „sursa_client” (cap. 2). Lista „ordine_finisaj” dă ordinea în care apar finisajele peste tot unde se alege unul (învelitori, secțiuni de sine stătătoare, accesorii la lungimi, șipcă, sistem pluvial, „Află preț”): valoarea e numele finisajului, exact ca în catalog, iar coloana Ordine îi dă locul; un finisaj care nu e în listă apare la sfârșit, alfabetic. Lista „metoda_plata” dă metodele de plată din care se alege pe comandă și pe fiecare sumă încasată (numerar · card · transfer bancar (OP)); pe fișa șoferului, restul se încasează la livrare doar când metoda comenzii e „numerar”. Valorile inițiale vin din docs/import/configurare/optiuni-liste.csv prin npm run seed; aici se adaugă, se reordonează sau se dezactivează — nimic nu se șterge.",
+    "Valorile din listele derulante ale ofertei: „motiv_completare” (cap. 2b) și „sursa_client” (cap. 2). Lista „ordine_finisaj” dă ordinea în care apar finisajele peste tot unde se alege unul (învelitori, secțiuni de sine stătătoare, accesorii la lungimi, șipcă, sistem pluvial, „Află preț”): valoarea e numele finisajului, exact ca în catalog, iar coloana Ordine îi dă locul; un finisaj care nu e în listă apare la sfârșit, alfabetic. Lista „metoda_plata” dă metodele de plată din care se alege pe comandă și pe fiecare sumă încasată (numerar · card · transfer bancar (OP)); coloana „Se încasează la livrare” (doar la metodele de plată) hotărăște ce scrie pe fișa șoferului: „da” — „De încasat … · metoda”, mare; „nu” — „Rest … — nu se încasează la livrare”; necompletat — „De încasat”, mare, ca la o comandă fără metodă. O metodă folosită deja pe o comandă sau pe o încasare nu se redenumește: se dezactivează și se adaugă alta. Valorile inițiale vin din docs/import/configurare/optiuni-liste.csv prin npm run seed; aici se adaugă, se reordonează sau se dezactivează — nimic nu se șterge.",
   coloane: [
     {
       cheie: "lista",
@@ -159,6 +163,8 @@ REFERINTE.push({
     },
     { cheie: "valoare", eticheta: "Valoare", tip: "text", obligatoriu: true },
     { cheie: "ordine", eticheta: "Ordine", tip: "numar", obligatoriu: true, latime: "100px", implicit: 0 },
+    // (S32, M22) doar pe metodele de plata: ce se incaseaza la livrare (fisa soferului citeste bifa, nu numele)
+    { cheie: "incasatLaLivrare", eticheta: "Se încasează la livrare", tip: "treiStari", latime: "170px", doarCand: (v) => v.lista === "metoda_plata" },
     ACTIV,
   ],
 });

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
-import { LISTE_OPTIUNI } from "../adm/optiuniListe.js";
+import { comenziCuMetoda, LISTE_OPTIUNI } from "../adm/optiuniListe.js";
 import { creeazaRuterReferinta } from "./referintaFactory.js";
 
 const textOptional = z.string().trim().min(1).nullish();
@@ -93,18 +93,40 @@ export const trepteDesfasurataRouter = creeazaRuterReferinta({
   }),
 });
 
+// "pe o comandă" / "pe 14 comenzi" / "pe 20 de comenzi"
+function peCateComenzi(n: number): string {
+  if (n === 1) return "o comandă";
+  const rest = n % 100;
+  return rest >= 1 && rest <= 19 ? `${n} comenzi` : `${n} de comenzi`;
+}
+
 // listele de optiuni configurabile (S14): motivele completarii, sursa clientului
+// S32 (MODIFICAREA M22): bifa „se incaseaza la livrare” (da / nu / necompletat), doar pe randurile "metoda_plata";
+// o metoda folosita deja pe o comanda sau pe o incasare nu se redenumeste si nu se muta in alta lista (metoda e
+// tinuta pe comanda ca text) - se dezactiveaza si se adauga alta
 export const optiuniListeRouter = creeazaRuterReferinta({
   entitate: "OptiuneLista",
   model: prisma.optiuneLista,
   orderBy: [{ lista: "asc" }, { ordine: "asc" }, { valoare: "asc" }],
-  campuri: ["lista", "valoare", "ordine", "activ"],
-  schema: z.object({
-    lista: z.enum(LISTE_OPTIUNI),
-    valoare: z.string().trim().min(1),
-    ordine: z.number().int().optional().default(0),
-    activ: z.boolean().optional().default(true),
-  }),
+  campuri: ["lista", "valoare", "ordine", "activ", "incasatLaLivrare"],
+  schema: z
+    .object({
+      lista: z.enum(LISTE_OPTIUNI),
+      valoare: z.string().trim().min(1),
+      ordine: z.number().int().optional().default(0),
+      activ: z.boolean().optional().default(true),
+      incasatLaLivrare: z.boolean().nullish(),
+    })
+    // pe celelalte liste bifa ramane necompletata (si un rand mutat din "metoda_plata" o pierde)
+    .transform((d) => (d.lista !== "metoda_plata" && d.incasatLaLivrare === undefined ? { ...d, incasatLaLivrare: null } : d)),
+  valideaza: async (date, existent) => {
+    if (date.lista !== "metoda_plata" && date.incasatLaLivrare != null) return "„Se încasează la livrare” se completează doar la metodele de plată (lista „metoda_plata”).";
+    if (existent && existent.lista === "metoda_plata" && (date.lista !== existent.lista || date.valoare !== existent.valoare)) {
+      const n = await comenziCuMetoda(prisma, String(existent.valoare));
+      if (n > 0) return `Metoda e folosită pe ${peCateComenzi(n)}: dezactiveaz-o și adaugă alta.`;
+    }
+    return null;
+  },
 });
 
 export const categoriiOfertaRouter = creeazaRuterReferinta({

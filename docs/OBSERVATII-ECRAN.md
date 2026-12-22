@@ -52,4 +52,4 @@ Legendă priorități: **A** deranjează la fiecare folosire · **B** vizibil, d
 ## Telefon
 | Nr | Observația | Prioritate | Simulare / decizie |
 |---|---|---|---|
-| V14 | (22.12, găsit de Code la S31, oprirea 4) Pe telefon (390 px), bara fixă de sus a paginii ofertei (de la M12, S29) iese cu 4 px din lățimea ecranului: pagina se poate trage puțin în lateral. | B | de corectat la începutul S32 (`MODIFICARI-S32.md`); mic, fără simulare |
+| V14 | (22.12, găsit de Code la S31, oprirea 4) Pe telefon (390 px), bara fixă de sus a paginii ofertei (de la M12, S29) iese cu 4 px din lățimea ecranului: pagina se poate trage puțin în lateral. | B | de corectat la începutul S32 (`MODIFICARI-S32.md`); mic, fără simulare — **făcut S32, oprirea 1** (22.12.2026, commit „S32, oprirea 1: ce se încasează la livrare se hotărăște din lista metodelor (M22), bara ofertei pe telefon (V14)”): bara ține exact cât ecranul; captura `S32-capturi/a-07` |

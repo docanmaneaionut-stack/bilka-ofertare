@@ -13,7 +13,7 @@ import { includeProduse } from "../ofe/intrareMot.js";
 import { rangDeAfisare } from "../ofe/ordineAfisare.js";
 import { textLivrareBilka } from "../ofe/livrareBilka.js";
 import { includeAviz, spreAviz } from "./avize.js";
-import { seIncaseazaLaLivrare } from "../adm/optiuniListe.js";
+import { incasateLaLivrare } from "../adm/optiuniListe.js";
 import { EroareComanda, includeRand, localitateaComenzii, rezumatIncasari } from "./comenzi.js";
 import { CSS_COMENZI, dataDoar, dataLocala, dataRoDinIso, telefonApelabil } from "./sablonComenzi.js";
 import { poateFaceFisaSoferului, poateVedeaComanda } from "./vizibilitate.js";
@@ -60,8 +60,9 @@ export interface BlocFisa {
   montator: { nume: string; telefon: string | null } | null;
   restLei: string;
   // S31, oprirea 4 (M16): metoda de plata a comenzii si ce inseamna ea pentru sofer - true = restul se incaseaza
-  // la livrare (numerar), false = nu se incaseaza la livrare (card, transfer bancar), null = ca pana la S31 (comanda
-  // fara metoda sau fara nimic de incasat)
+  // la livrare, false = nu se incaseaza la livrare, null = ca pana la S31 (comanda fara metoda sau fara nimic de
+  // incasat). S32 (M22): raspunsul vine din bifa metodei in lista "metoda_plata", nu din numele ei; null si cand
+  // softul nu stie - bifa necompletata sau metoda care nu mai e in lista
   metodaPlata: string | null;
   seIncaseazaLaLivrare: boolean | null;
   statusLogistic: string;
@@ -85,6 +86,8 @@ export async function dateFisa(u: Utilizator, cerere: z.infer<typeof schemaFisa>
   const ids = [...new Set(cerere.comenzi)];
   const comenzi = await prisma.comanda.findMany({ where: { id: { in: ids } }, include: { ...includeRand, avize: { include: includeAviz, orderBy: { numar: "asc" } } } });
   const blocuri: BlocFisa[] = [];
+  // S32 (M22): ce se incaseaza la livrare, din lista metodelor (si randurile dezactivate)
+  const laLivrare = await incasateLaLivrare(prisma);
   for (const id of ids) {
     const c = comenzi.find((x) => x.id === id);
     if (!c || !(await poateVedeaComanda(u, c))) throw new EroareComanda("O comandă din listă nu există sau nu e vizibilă", 404);
@@ -127,7 +130,7 @@ export async function dateFisa(u: Utilizator, cerere: z.infer<typeof schemaFisa>
       montator: c.montatorExecutieNume ? { nume: c.montatorExecutieNume, telefon: c.montatorExecutieTelefon } : null,
       restLei,
       metodaPlata: c.metodaPlata,
-      seIncaseazaLaLivrare: c.metodaPlata && Number(restLei) > 0 ? seIncaseazaLaLivrare(c.metodaPlata) : null,
+      seIncaseazaLaLivrare: c.metodaPlata && Number(restLei) > 0 ? (laLivrare.get(c.metodaPlata) ?? null) : null,
       statusLogistic: c.statusLogistic,
       avize: c.avize.map((a) => ({ id: a.id, numar: a.numar, dataLivrarii: dataDoar(a.dataLivrarii), partial: a.partial, documentId: spreAviz(a).documentId })),
     });
@@ -148,8 +151,10 @@ export async function dateFisa(u: Utilizator, cerere: z.infer<typeof schemaFisa>
   };
 }
 
-// S31, oprirea 4 (M16): randul banilor, pe cele trei cazuri - numerar: „De încasat”, mare, cu metoda langa suma;
-// card / transfer bancar: „Rest … — nu se încasează la livrare”, fara evidentiere; fara metoda: ca pana la S31
+// S31, oprirea 4 (M16): randul banilor, pe cele trei cazuri - se incaseaza la livrare (numerarul): „De încasat”,
+// mare, cu metoda langa suma; nu se incaseaza la livrare (card, transfer bancar): „Rest … — nu se încasează la
+// livrare”, fara evidentiere; fara metoda: ca pana la S31. S32 (M22): cazul il da bifa metodei din lista, nu
+// numele ei; unde softul nu stie - „De încasat”, mare, doar suma (soferul intreaba de bani, nu pleaca fara ei)
 function randIncasare(b: BlocFisa): string {
   if (b.seIncaseazaLaLivrare === false) return `<span class="k">Rest</span><span class="v">${ro(b.restLei)} lei · ${esc(b.metodaPlata ?? "")} — nu se încasează la livrare</span>`;
   return `<span class="k">De încasat</span><span class="v big">${ro(b.restLei)} lei${b.seIncaseazaLaLivrare ? ` · ${esc(b.metodaPlata ?? "")}` : ""}</span>`;
@@ -168,7 +173,7 @@ export function htmlFisa(f: DateFisa): { html: string; subsolStanga: string } {
     <span class="k">Livrare</span><span class="v">${esc(b.livrare.indicatii ?? "")}${b.livrare.data ? `${b.livrare.indicatii ? " · " : ""}ziua: ${dataRoDinIso(b.livrare.data)}` : ""}${!b.livrare.indicatii && !b.livrare.data ? "—" : ""}${b.livrareBilka ? `<br><b>${esc(b.livrareBilka)}</b>` : ""}</span>
     <span class="k">Montator</span><span class="v">${b.montator ? `${esc(b.montator.nume)}${b.montator.telefon ? ` &nbsp;·&nbsp; ${telefonApelabil(b.montator.telefon)}` : ""}` : "—"}</span>
     ${randIncasare(b)}
-    <span class="k">Predat</span><span class="v"><span class="cb"></span> marfă &nbsp;&nbsp; <span class="cb"></span> bani &nbsp;&nbsp; <span class="cb"></span> aviz semnat</span>
+    <span class="k">Predat</span><span class="v"><span class="cb"></span> marfă &nbsp;&nbsp; ${b.seIncaseazaLaLivrare === false ? "" : '<span class="cb"></span> bani &nbsp;&nbsp; '}<span class="cb"></span> aviz semnat</span>
   </div>
 </div>`;
     })

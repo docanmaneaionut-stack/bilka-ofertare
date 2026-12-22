@@ -28,6 +28,9 @@ function spreServer(coloane: Coloana[], v: Valori): Record<string, unknown> {
       out[c.cheie] = text === "" ? null : Number(text);
     } else if (c.tip === "bool") {
       out[c.cheie] = Boolean(val);
+    } else if (c.tip === "treiStari") {
+      // S32 (M22): da / nu / necompletat; pe randurile unde coloana n-are sens pleaca necompletata
+      out[c.cheie] = c.doarCand && !c.doarCand(v) ? null : val === true ? true : val === false ? false : null;
     } else {
       out[c.cheie] = val;
     }
@@ -72,17 +75,30 @@ function navigheaza(e: KeyboardEvent<HTMLElement>) {
 function Celula({
   coloana,
   valoare,
+  valori,
   onChange,
   rand,
   col,
 }: {
   coloana: Coloana;
   valoare: unknown;
+  valori: Valori;
   onChange: (v: unknown) => void;
   rand: number;
   col: number;
 }) {
   const comun = { "data-rand": rand, "data-col": col, onKeyDown: navigheaza, "aria-label": coloana.eticheta };
+  // S32 (M22): coloana care are sens doar pe unele randuri - pe celelalte celula ramane goala
+  if (coloana.doarCand && !coloana.doarCand(valori)) return <span className="text-secundar">—</span>;
+  if (coloana.tip === "treiStari") {
+    return (
+      <select value={valoare === true ? "da" : valoare === false ? "nu" : ""} onChange={(e) => onChange(e.target.value === "da" ? true : e.target.value === "nu" ? false : "")} {...comun}>
+        <option value="">necompletat</option>
+        <option value="da">da</option>
+        <option value="nu">nu</option>
+      </select>
+    );
+  }
   if (coloana.tip === "bool") {
     return <input type="checkbox" checked={Boolean(valoare)} onChange={(e) => onChange(e.target.checked)} {...comun} />;
   }
@@ -150,7 +166,7 @@ function RandEditabil({
       <tr className={`${modificat ? "modificat" : ""} ${inactiv ? "inactiv" : ""}`}>
         {coloane.map((c, col) => (
           <td key={c.cheie} style={{ width: c.latime }}>
-            <Celula coloana={c} valoare={valori[c.cheie]} rand={index} col={col} onChange={(v) => setValori((s) => ({ ...s, [c.cheie]: v }))} />
+            <Celula coloana={c} valoare={valori[c.cheie]} valori={valori} rand={index} col={col} onChange={(v) => setValori((s) => ({ ...s, [c.cheie]: v }))} />
           </td>
         ))}
         <td style={{ width: 150 }}>

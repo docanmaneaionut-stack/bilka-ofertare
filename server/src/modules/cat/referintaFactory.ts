@@ -25,6 +25,9 @@ export function creeazaRuterReferinta(opts: {
   schema: ZodType<Record<string, unknown>>;
   campuri: readonly string[];
   orderBy?: unknown;
+  // (S32, M22) o regula a tabelului, verificata inainte de scriere: intoarce mesajul refuzului (400) sau null;
+  // "existent" e randul de acum la modificare, null la adaugare
+  valideaza?: (date: Record<string, unknown>, existent: Record<string, unknown> | null) => Promise<string | null>;
 }) {
   const router = Router();
   router.use(cereRol("ADMIN_GENERAL"));
@@ -36,6 +39,11 @@ export function creeazaRuterReferinta(opts: {
 
   router.post("/", async (req, res) => {
     const date = opts.schema.parse(req.body);
+    const refuz = opts.valideaza ? await opts.valideaza(date, null) : null;
+    if (refuz) {
+      res.status(400).json({ eroare: refuz });
+      return;
+    }
     const rand = await opts.model.create({ data: date });
     await scrieCreare(req.utilizator!, opts.entitate, rand.id as string);
     res.status(201).json({ rand });
@@ -44,6 +52,11 @@ export function creeazaRuterReferinta(opts: {
   router.put("/:id", async (req, res) => {
     const date = opts.schema.parse(req.body);
     const existent = await opts.model.findUniqueOrThrow({ where: { id: req.params.id } });
+    const refuz = opts.valideaza ? await opts.valideaza(date, existent) : null;
+    if (refuz) {
+      res.status(400).json({ eroare: refuz });
+      return;
+    }
     const actualizat = await opts.model.update({ where: { id: req.params.id }, data: date });
     await scrieModificari(req.utilizator!, opts.entitate, existent.id as string, [...opts.campuri], existent, actualizat);
     res.json({ rand: actualizat });

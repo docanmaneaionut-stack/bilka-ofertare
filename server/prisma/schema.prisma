@@ -1014,6 +1014,10 @@ model OptiuneLista {
   valoare String
   ordine  Int     @default(0)
   activ   Boolean @default(true)
+  // S32 (MODIFICAREA M22, migrarea 30): doar pe randurile listei "metoda_plata" - ce se incaseaza la livrare
+  // (fisa soferului citeste bifa, nu numele metodei): true = da, false = nu, null = necompletat (softul nu stie:
+  // fisa arata „De încasat”, ca la o comanda fara metoda). Se citeste si de pe randurile dezactivate.
+  incasatLaLivrare Boolean?
 
   @@unique([lista, valoare])
   @@index([lista, ordine])

@@ -106,9 +106,8 @@ const COMANDAT = "Comandat";
     const r = document.querySelector(`${d} .dialog`)?.getBoundingClientRect();
     return { pagina: document.documentElement.scrollWidth, ecran: document.documentElement.clientWidth, stanga: r ? Math.round(r.left) : null, dreapta: r ? Math.round(r.right) : null };
   }, DIALOG);
-  // se masoara fereastra, nu pagina de sub ea: bara fixa a ofertei (.oferta-fix, de la M12) iese cu 4 px din
-  // latimea de 390 si fara fereastra - gasit la S31 oprirea 4, lasat neatins (nu tine de M16), scris in JURNAL
-  v.verifica("telefon (390 px): fereastra de la „Comandat” încape în ecran", latDialog.stanga !== null && latDialog.stanga >= 0 && latDialog.dreapta <= latDialog.ecran, JSON.stringify(latDialog));
+  // fereastra si pagina de sub ea (bara fixa a ofertei iesea cu 4 px din latimea de 390 - V14, corectat la S32)
+  v.verifica("telefon (390 px): fereastra de la „Comandat” încape în ecran", latDialog.pagina <= latDialog.ecran + 1 && latDialog.stanga !== null && latDialog.stanga >= 0 && latDialog.dreapta <= latDialog.ecran, JSON.stringify(latDialog));
   await A.page.setViewport({ width: 1366, height: 900 });
   await pauza(400);
 

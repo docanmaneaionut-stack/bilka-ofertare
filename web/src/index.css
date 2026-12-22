@@ -1857,8 +1857,12 @@ table.tabel.editabil tbody tr:focus-within td:last-child {
 /* telefon: randul ofertei pe o singura linie (numar, total, meniul cu trei puncte, Salveaza), filele = trei
    butoane, statusurile si bara de rubrici se deruleaza lateral */
 @media (max-width: 720px) {
+  /* S32 (V14): pe telefon pagina are 8 px pe laturi (nu 12, ca pe desktop) - bara fixa se intinde exact pana la
+     marginea ecranului, nu cu 4 px peste ea (pagina se putea trage in lateral) */
   .oferta-fix {
-    padding: 4px 12px 3px;
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 4px 8px 3px;
   }
   .doar-lat {
     display: none !important;

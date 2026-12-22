@@ -5,7 +5,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 
 // Listele de optiuni configurabile (S14; FISA-OFERTARE cap. 2 - sursa clientului,
 // cap. 2b - motivul completarii). Valorile initiale stau in
-// docs/import/configurare/optiuni-liste.csv (lista;valoare;ordine;activ) si se
+// docs/import/configurare/optiuni-liste.csv (lista;valoare;ordine;activ[;incasat_la_livrare]) si se
 // incarca prin `npm run seed`, idempotent: se adauga doar valorile care lipsesc;
 // nimic nu se rescrie si nimic nu se sterge din ce a modificat Admin general in
 // Zona tehnica -> Referinte. Nu stau in migrari: restaurarea unui export cere o
@@ -25,6 +25,8 @@ export interface RandOptiune {
   valoare: string;
   ordine: number;
   activ: boolean;
+  // S32 (M22): doar pe randurile "metoda_plata" - se incaseaza la livrare: da (true) / nu (false) / necompletat (null)
+  incasatLaLivrare: boolean | null;
 }
 
 export function citesteCsvOptiuni(cale = CALE_CSV_OPTIUNI): RandOptiune[] {
@@ -40,13 +42,17 @@ export function citesteCsvOptiuni(cale = CALE_CSV_OPTIUNI): RandOptiune[] {
   const iValoare = idx("valoare");
   const iOrdine = idx("ordine");
   const iActiv = idx("activ");
+  // S32 (M22): coloana "incasat_la_livrare" e optionala - fisierul fara ea se citeste ca pana acum
+  const iLaLivrare = antet?.indexOf("incasat_la_livrare") ?? -1;
   return randuri.slice(1).map((r, k) => {
     const c = r.split(";").map((x) => x.trim());
     const lista = c[iLista] ?? "";
     const valoare = c[iValoare] ?? "";
     if (!lista || !valoare) throw new Error(`${path.basename(cale)} randul ${k + 2}: lista si valoarea sunt obligatorii`);
     const ordine = Number(c[iOrdine] ?? "0");
-    return { lista, valoare, ordine: Number.isFinite(ordine) ? ordine : 0, activ: !/^(nu|0|false)$/i.test(c[iActiv] ?? "da") };
+    const laLivrare = iLaLivrare < 0 ? "" : (c[iLaLivrare] ?? "");
+    if (!/^(|da|nu)$/i.test(laLivrare)) throw new Error(`${path.basename(cale)} randul ${k + 2}: coloana "incasat_la_livrare" primeste doar „da”, „nu” sau nimic (a primit „${laLivrare}”)`);
+    return { lista, valoare, ordine: Number.isFinite(ordine) ? ordine : 0, activ: !/^(nu|0|false)$/i.test(c[iActiv] ?? "da"), incasatLaLivrare: laLivrare === "" ? null : /^da$/i.test(laLivrare) };
   });
 }
 
@@ -64,10 +70,20 @@ export async function incarcaOptiuniListe(prisma: Client, randuri: RandOptiune[]
   return adaugate;
 }
 
-// S31, oprirea 4 (M16): pe fisa soferului, restul se incaseaza la livrare doar cand metoda comenzii e aceasta
-// („daca nu e numerar, stie ca nu incaseaza el”); orice alta metoda din lista = „nu se incaseaza la livrare”
-export const METODA_INCASATA_LA_LIVRARE = "numerar";
-export const seIncaseazaLaLivrare = (metoda: string): boolean => metoda.trim().toLowerCase() === METODA_INCASATA_LA_LIVRARE;
+// S32 (MODIFICAREA M22; pana la ea regula tinea de numele „numerar”): ce se incaseaza la livrare se hotaraste din
+// lista metodelor - bifa „se incaseaza la livrare” de pe fiecare rand "metoda_plata": true = da, false = nu,
+// null = necompletat. Se citesc TOATE randurile, si cele dezactivate (comenzile vechi isi pastreaza regula).
+// O metoda care nu e in harta (nu mai e in lista) = softul nu stie, ca la bifa necompletata.
+export async function incasateLaLivrare(prisma: Client): Promise<Map<string, boolean | null>> {
+  const randuri = await prisma.optiuneLista.findMany({ where: { lista: "metoda_plata" }, select: { valoare: true, incasatLaLivrare: true } });
+  return new Map(randuri.map((r) => [r.valoare, r.incasatLaLivrare]));
+}
+
+// S32 (M22): pe cate comenzi e folosita o metoda - pe comanda sau pe vreuna dintre sumele ei incasate (metoda e
+// tinuta acolo ca text: redenumita in lista, comenzile vechi n-ar mai fi gasite)
+export async function comenziCuMetoda(prisma: Client, metoda: string): Promise<number> {
+  return prisma.comanda.count({ where: { OR: [{ metodaPlata: metoda }, { incasari: { some: { metodaPlata: metoda } } }] } });
+}
 
 export class EroareMetodaPlata extends Error {}
 

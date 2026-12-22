@@ -93,6 +93,14 @@ beforeAll(async () => {
   await prisma.comandaIncasare.create({ data: { comandaId: comandaA.id, sumaLei: "1000", data: azi, ceReprezinta: "avans luat de agent", stare: "CONFIRMATA", notatDeId: adminFirma.id, numeNotatLaMoment: adminFirma.nume, fel: "AVANS", metodaPlata: "numerar" } });
   // S31, oprirea 4 (M16): metoda de plata a comenzii
   await prisma.comanda.update({ where: { id: comandaA.id }, data: { metodaPlata: "transfer bancar (OP)" } });
+  // S32 (M22): bifa „se incaseaza la livrare” de pe metodele de plata, in cele trei stari
+  await prisma.optiuneLista.createMany({
+    data: [
+      { lista: "metoda_plata", valoare: "numerar (probă export)", ordine: 91, incasatLaLivrare: true },
+      { lista: "metoda_plata", valoare: "card (probă export)", ordine: 92, incasatLaLivrare: false },
+      { lista: "metoda_plata", valoare: "CEC (probă export)", ordine: 93 },
+    ],
+  });
   // S22: un retur cu o linie si nota de palet
   await prisma.comandaRetur.create({ data: { comandaId: comandaA.id, numar: 1, data: azi, sumaFaraTvaEur: "15.81", tvaEur: "3.32", sumaCuTvaEur: "19.13", sumaCuTvaLei: "102.32", achizitieLei: "86.29", cursBnr: "5.3485", cursAchizitie: "5.4020", tvaPct: "21", notatDeId: adminFirma.id, numeNotatLaMoment: adminFirma.nume, linii: { create: [{ linieId: "l1", cod: "ACMICMAT050", denumire: "Coamă mică", um: "BUC", cantitate: "2", pretDocumentEur: "5.93", valoareEur: "11.86", achizitieRealaEur: "4.95", achizitieLei: "64.72" }] } } });
   await prisma.comanda.update({ where: { id: comandaA.id }, data: { notaPalet: "2 paleți la client", notaPaletNume: adminFirma.nume, notaPaletLa: new Date(), locatieUrl: "https://maps.app.goo.gl/exemplu" } });
@@ -221,6 +229,12 @@ describe("Export 'descarca tot' si restaurare", () => {
     // S31, oprirea 4 (M16, M17; migrarea 29): metoda comenzii, metoda si felul incasarii se restaureaza
     expect(c1.metodaPlata).toBe("transfer bancar (OP)");
     expect(c1.incasari.map((i) => [i.fel, i.metodaPlata])).toEqual([["AVANS", "numerar"]]);
+    // S32 (M22): bifa „se incaseaza la livrare” trece prin export si restaurare, cu „necompletat” ramas necompletat
+    expect((await prisma.optiuneLista.findMany({ where: { valoare: { endsWith: "(probă export)" } }, orderBy: { ordine: "asc" } })).map((o) => [o.valoare, o.incasatLaLivrare])).toEqual([
+      ["numerar (probă export)", true],
+      ["card (probă export)", false],
+      ["CEC (probă export)", null],
+    ]);
     expect(c1.avize[0].linii.find((l) => l.pozitieId)?.cantitate.toString()).toBe("49.56");
     expect(await readFile(path.join(dateDirRestore, "comenzi", comandaA1, "necesar.txt"), "utf8")).toBe("test");
     const cursA = await prisma.cursValutar.count();
