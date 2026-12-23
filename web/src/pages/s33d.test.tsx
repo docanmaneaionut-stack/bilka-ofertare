@@ -333,6 +333,40 @@ describe("M21 (d) - mesajul de salt al totalului, pe editor", () => {
   });
 });
 
+// „Decizii la planul S33” pct. 10, ultimul rand: paza - o casuta de cantitate adaugata mai tarziu in editor nu
+// ramane, pe tacute, fara mesajul de salt. Se citesc sursele (toate locurile in care e folosita casuta, si cele
+// care nu sunt pe ecran la oferta de proba) si, pe langa ele, ecranul ofertei de proba.
+describe("M21 (d) - paza: toate căsuțele de cantitate din editor poartă legătura mesajului de salt, în afară de Zona B", () => {
+  const surse = import.meta.glob<string>("../**/*.tsx", { query: "?raw", import: "default", eager: true });
+  const folosiri = Object.entries(surse)
+    .filter(([f]) => !/\.test\./.test(f) && !f.endsWith("/CasutaCantitate.tsx"))
+    .flatMap(([f, text]) => (text.match(/<CasutaCantitate\b[\s\S]*?\/>/g) ?? []).map((cod) => ({ fisier: f.replace(/^.*\//, ""), cod })));
+  const eticheta = (cod: string) => /eticheta=(\{`[^`]*`\}|"[^"]*")/.exec(cod)?.[1] ?? cod.slice(0, 80);
+
+  it("în surse: fiecare folosire a căsuței de cantitate își dă numele și unitatea pentru mesaj; cele două din Zona B nu", () => {
+    // paza pazei: sursele chiar au fost citite (15 casute la oprirea 3 + cea a produselor ramase fara culoare + 2 in Zona B)
+    expect(folosiri.length).toBeGreaterThanOrEqual(18);
+    const zonaB = folosiri.filter((x) => x.fisier === "ZonaB.tsx");
+    expect(zonaB).toHaveLength(2);
+    expect(zonaB.filter((x) => /\bsalt=/.test(x.cod))).toEqual([]);
+    const faraLegatura = folosiri.filter((x) => x.fisier !== "ZonaB.tsx" && !/\bsalt=\{\{\s*nume:[\s\S]*\bum:/.test(x.cod));
+    expect(faraLegatura.map((x) => `${x.fisier}: ${eticheta(x.cod)}`)).toEqual([]);
+  });
+
+  it("pe ecran: toate căsuțele de cantitate ale ofertei de probă au locul, numele și unitatea; cele din Zona B nu", async () => {
+    await deschide();
+    const casute = [...document.querySelectorAll<HTMLInputElement>("input.casuta-cantitate")];
+    const dinZonaB = casute.filter((c) => c.dataset.grup === "zonaB");
+    expect(dinZonaB).toHaveLength(2);
+    expect(dinZonaB.filter((c) => c.dataset.saltLoc !== undefined)).toEqual([]);
+    const restul = casute.filter((c) => c.dataset.grup !== "zonaB");
+    expect(restul.length).toBeGreaterThanOrEqual(6);
+    expect(restul.filter((c) => !c.dataset.saltLoc || !c.dataset.saltNume || !c.dataset.saltUm).map((c) => c.getAttribute("aria-label"))).toEqual([]);
+    // locurile sunt diferite intre ele: „Du-mă la rând” gaseste o singura casuta
+    expect(new Set(restul.map((c) => c.dataset.saltLoc)).size).toBe(restul.length);
+  });
+});
+
 describe("M21 (d) - pragul în Referințe", () => {
   it("lista „prag_salt_total” se poate alege în „Liste de opțiuni”, iar descrierea spune ce e și că rândul dezactivat oprește mesajul", () => {
     const liste = REFERINTE.find((r) => r.cheie === "optiuni-liste")!;

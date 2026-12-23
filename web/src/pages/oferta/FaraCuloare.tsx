@@ -52,7 +52,7 @@ export function SectiuneFaraCuloare({ rubrica, catalog, stare, set, poate }: { r
                 </td>
                 <td>{l.produs.um.toLowerCase()}</td>
                 <td>
-                  <CasutaCantitate value={l.cantitate} onChange={(v) => schimba(l.cheie, v)} eticheta={`Cantitate ${l.produs.denumire}`} disabled={!poate} grup={grup} rand={idx} camp="cantitate" />
+                  <CasutaCantitate value={l.cantitate} onChange={(v) => schimba(l.cheie, v)} eticheta={`Cantitate ${l.produs.denumire}`} disabled={!poate} grup={grup} rand={idx} camp="cantitate" salt={{ nume: l.produs.denumire, um: l.produs.um.toLowerCase() }} />
                 </td>
                 <td>{poate && <BtnSterge onClick={() => scoate(l.cheie)} eticheta={`Scoate ${l.produs.denumire}`} />}</td>
               </tr>
