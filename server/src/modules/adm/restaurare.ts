@@ -122,11 +122,13 @@ export async function restaureaza(prisma: PrismaClient, caleZip: string, dateDir
         }
 
         if (model === "Oferta") {
-          // legaturile ofertei catre ea insasi (completarea, preluarea preturilor) se pun dupa
-          // ce exista toate ofertele, ca la administrator -> subordonat
-          const legaturi = randuri.filter((r) => r.completareLaId || r.preluataDinId).map((r) => ({ id: r.id as string, completareLaId: (r.completareLaId as string | null) ?? null, preluataDinId: (r.preluataDinId as string | null) ?? null }));
-          for (const lot of loturi(randuri.map((r) => ({ ...r, completareLaId: null, preluataDinId: null })))) await t.oferta.createMany({ data: lot });
-          for (const l of legaturi) await t.oferta.update({ where: { id: l.id }, data: { completareLaId: l.completareLaId, preluataDinId: l.preluataDinId } });
+          // legaturile ofertei catre ea insasi (completarea, preluarea preturilor; S33, migrarea 32: varianta din
+          // care a fost facuta) se pun dupa ce exista toate ofertele, ca la administrator -> subordonat
+          const legaturi = randuri
+            .filter((r) => r.completareLaId || r.preluataDinId || r.variantaDinId)
+            .map((r) => ({ id: r.id as string, completareLaId: (r.completareLaId as string | null) ?? null, preluataDinId: (r.preluataDinId as string | null) ?? null, variantaDinId: (r.variantaDinId as string | null) ?? null }));
+          for (const lot of loturi(randuri.map((r) => ({ ...r, completareLaId: null, preluataDinId: null, variantaDinId: null })))) await t.oferta.createMany({ data: lot });
+          for (const l of legaturi) await t.oferta.update({ where: { id: l.id }, data: { completareLaId: l.completareLaId, preluataDinId: l.preluataDinId, variantaDinId: l.variantaDinId } });
           continue;
         }
 

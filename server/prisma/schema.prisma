@@ -743,6 +743,11 @@ model Oferta {
   preluataDinId   String?
   preluataDin     Oferta?  @relation("Preluari", fields: [preluataDinId], references: [id])
   preluari        Oferta[] @relation("Preluari")
+  // S33 (migrarea 32, M21 b): varianta din care a fost facuta aceasta („Creează variantă”); goala la variantele
+  // facute inainte - acelea se compara cu varianta dinainte (N-1)
+  variantaDinId   String?
+  variantaDin     Oferta?  @relation("Variante", fields: [variantaDinId], references: [id])
+  varianteDinEa   Oferta[] @relation("Variante")
 
   note String?
 
@@ -791,6 +796,7 @@ model Oferta {
   @@index([utilizatorId, data])
   @@index([clientId])
   @@index([status])
+  @@index([variantaDinId])
   @@map("oferta")
 }
 

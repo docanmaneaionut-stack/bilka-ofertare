@@ -12,6 +12,7 @@ import type { IntrareOferta, RandVanzari, RezultatOferta, Tinta } from "../mot/t
 import { la2, la4, z as zec } from "../mot/zecimal.js";
 import { gasesteSauCreeazaClient, numarComplet, type DateClient } from "./clienti.js";
 import { compunePretul, type Compunere } from "./compunere.js";
+import { fataDeVarianta, laturaVariantei, type FataDeVarianta } from "./fataDeVarianta.js";
 import { scrieIstoric } from "./istoric.js";
 import { includeProduse, intrareMot, type OfertaCuProduse } from "./intrareMot.js";
 import { inOrdineaDeAfisare, rangDeAfisare } from "./ordineAfisare.js";
@@ -95,10 +96,11 @@ export async function rezultatSauSalvat(o: OfertaCuProduse & { rezultatMotor?: u
 
 // S33 (M21 a): alaturi de rezultat pleaca si lista „Din ce e compus prețul” (compunere.ts) - partea fiecarei
 // rubrici din totalul in lei, din ACELASI rezultat din care vine totalul; randurile rosii sunt opririle ofertei
-export async function blocPreturi(ofertaId: string, u: Utilizator): Promise<{ rezultat: RezultatPreturi | null; eroare: string | null; compunere: Compunere | null }> {
+// S33 (M21 b): pe o varianta pleaca si comparatia cu varianta din care a fost facuta (fataDeVarianta.ts)
+export async function blocPreturi(ofertaId: string, u: Utilizator): Promise<{ rezultat: RezultatPreturi | null; eroare: string | null; compunere: Compunere | null; fataDeVarianta: FataDeVarianta | null }> {
   const o = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: includeProduse });
   const { rezultat, eroare } = await rezultatSauSalvat(o);
-  if (!rezultat) return { rezultat: null, eroare, compunere: null };
+  if (!rezultat) return { rezultat: null, eroare, compunere: null, fataDeVarianta: null };
   // lucrarea: oferta initiala + completarile ei curente (cap. 2b, 19)
   let lucrare: RandVanzari | null = null;
   if (!o.completareLaId) {
@@ -106,7 +108,24 @@ export async function blocPreturi(ofertaId: string, u: Utilizator): Promise<{ re
     const rezultate = (await Promise.all(completari.map((c) => rezultatSauSalvat(c)))).map((r) => r.rezultat).filter((x): x is RezultatOferta => x !== null);
     if (rezultate.length > 0) lucrare = agregaLucrare(rezultat, rezultate, Number(o.tvaPct));
   }
-  return { rezultat: filtreazaPeRol(rezultat, o, u, lucrare, await rangDeAfisare(o)), eroare: null, compunere: compunePretul(o, rezultat, await opririOferta(o)) };
+  const compunere = compunePretul(o, rezultat, await opririOferta(o));
+  return { rezultat: filtreazaPeRol(rezultat, o, u, lucrare, await rangDeAfisare(o)), eroare: null, compunere, fataDeVarianta: await comparatiaCuBaza(o, rezultat, compunere, u) };
+}
+
+// S33 (M21 b): cu ce se compara o varianta - cu varianta din care a fost facuta (tinuta minte pe oferta de la
+// migrarea 32); variantele facute inainte se compara cu varianta dinainte (N-1), iar comparatia o spune. Pe varianta
+// de pornire si pe ciorna nu e nimic de comparat. DOAR CITESTE: nimic nu se scrie in niciuna dintre variante
+// (nici varianta de baza nu se completeaza inapoi la variantele vechi).
+async function comparatiaCuBaza(o: OfertaCuProduse, rezultat: RezultatOferta, compunere: Compunere, u: Utilizator): Promise<FataDeVarianta | null> {
+  if (o.ciorna || (!o.variantaDinId && o.versiune <= 1)) return null;
+  const notata = o.variantaDinId ? await prisma.oferta.findUnique({ where: { id: o.variantaDinId }, include: includeProduse }) : null;
+  const baza = notata ?? (await prisma.oferta.findFirst({ where: { firmaId: o.firmaId, serie: o.serie, numar: o.numar, versiune: { lt: o.versiune }, ciorna: false }, orderBy: { versiune: "desc" }, include: includeProduse }));
+  if (!baza || !poateVedeaOferta(u, baza)) return null;
+  const alBazei = await rezultatSauSalvat(baza);
+  // varianta de baza nu se poate calcula: fara cifrele ei nu e nimic de comparat
+  if (alBazei.eroare) return null;
+  const laturaBazei = laturaVariantei(baza, alBazei.rezultat, alBazei.rezultat ? compunePretul(baza, alBazei.rezultat) : null);
+  return fataDeVarianta({ id: baza.id, ...laturaBazei }, laturaVariantei(o, rezultat, compunere), notata !== null);
 }
 
 // ------------------------------------------------------------- salvarea
@@ -250,6 +269,8 @@ export async function creeazaVarianta(ofertaId: string, u: Utilizator): Promise<
         serie: baza.serie,
         numar: baza.numar,
         versiune: (ultima._max.versiune ?? baza.versiune) + 1,
+        // S33 (M21 b): varianta tine minte din care a fost facuta - cu ea se compara („Față de varianta N”)
+        variantaDinId: baza.id,
         curenta: false,
         data: baza.data,
         clientId: baza.clientId,

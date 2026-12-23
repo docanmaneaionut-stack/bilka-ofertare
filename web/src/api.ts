@@ -652,6 +652,42 @@ export type Compunere = {
   zonaB: { linii: number; lei: string } | null;
 };
 
+// S33 (M21 b): comparatia unei variante cu cea din care a fost facuta - randurile listei de la (a) ale celor doua
+// variante, imperecheate dupa loc (server: ofe/fataDeVarianta.ts)
+export type ParteTextVarianta = { text: string; schimbat: boolean };
+export type ParteVarianta = { peCe: ParteTextVarianta[]; cat: ParteTextVarianta; lei: string };
+export type RandFataDe = {
+  loc: string;
+  rubrica: RandCompunere["rubrica"];
+  nume: string;
+  // null: rubrica nu era in varianta de baza / a fost scoasa din aceasta
+  baza: ParteVarianta | null;
+  aceasta: ParteVarianta | null;
+  stare: "neschimbat" | "alt-pret" | "alte-cantitati" | "alte-produse" | "schimbat" | "adaugat" | "scos";
+  eticheta: string | null;
+  // „au urmat învelitoarea”
+  nota: string | null;
+  // aceasta - baza, cu semn
+  diferentaLei: string;
+  oprire: { nume: string; text: string } | null;
+};
+export type FataDeVarianta = {
+  baza: { id: string; versiune: number };
+  versiune: number;
+  // false: varianta facuta inainte de S33 - se compara cu varianta dinainte, iar „mentiune” o spune
+  dinCeAFostFacuta: boolean;
+  mentiune: string | null;
+  randuri: RandFataDe[];
+  totalBazaLei: string;
+  totalLei: string;
+  diferentaLei: string;
+  // rotunjit la intreg, cu semn; null cand varianta de baza nu are total
+  procent: number | null;
+  // randurile galbene: curs, pret de baza, adaos
+  atentionari: string[];
+  subsol: string | null;
+};
+
 export type OfertaDetaliu = {
   id: string;
   // S32 (M15): ciorna - calcul fara client si fara numar ("numarComplet" e „Ciornă”, clientul e cel tehnic);
@@ -697,6 +733,8 @@ export type OfertaDetaliu = {
   preturi?: { rezultat: RezultatPreturi | null; eroare: string | null } | null;
   // S33 (M21 a): lista „Din ce e compus prețul” - partea fiecarei rubrici din totalul in lei (null: fara rezultat)
   compunere?: Compunere | null;
+  // S33 (M21 b): pe o varianta, comparatia cu varianta din care a fost facuta (null: varianta 1, ciorna, fara rezultat)
+  fataDeVarianta?: FataDeVarianta | null;
   versiuni?: VersiuneOferta[];
   preturiVechi?: boolean;
   preluataDin?: { id: string; numarComplet: string } | null;

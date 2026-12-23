@@ -1237,3 +1237,65 @@ Din sesiune nu s-a scris nimic altceva pe baza de lucru. Clientul tehnic și con
 - Push-ul îl face Ionuț: `git push origin main`.
 
 **Următorul pas propus:** verificarea opririi 1 de către Claude chat și Ionuț (capturile `a-01` … `a-08`), apoi, la cuvântul lui Ionuț, oprirea 2 — M21 (b), „Față de varianta N” (cu migrarea aditivă, aplicată pe baza de lucru înaintea codului).
+
+## 2026-12-23 — S33, trei lucruri mici, apoi oprirea 2 din trei: „Față de varianta N” (M21 b)
+
+**Obiectiv:** după verificarea opririi 1 de către Claude chat (`docs/MODIFICARI-S33.md` v1.2, „Decizii la planul S33”, punctul 7): trei lucruri mici, cu testul înaintea codului — precizarea la (a), BUG-37, V15 —, apoi a doua oprire a S33: pe pagina unei variante, cu cât diferă de varianta din care a fost făcută și din ce vine diferența, rubrică cu rubrică. Cu migrarea aditivă, aplicată pe baza de lucru înaintea codului.
+
+**Înainte:** documentele aduse la zi de Claude chat (`MODIFICARI-S33.md` v1.2, `FISA-OFERTARE.md` v1.21, `CERERI-BUG-S25.md` v2.24, `OBSERVATII-ECRAN.md` v1.10, `PLAN.md` v0.61) au fost citite și comise separat („docs: S33 după oprirea 1 — punctul 7 din „Decizii la planul S33” …”). Testele dinainte: suita completă verde la commitul opririi 1 (56 de fișiere / 612 teste, 14 de etalon, 210 de ecran).
+
+### Cele trei lucruri mici (commit „S33, înaintea opririi 2: rândul fără culoare spune a cui e (precizarea la M21 a), formularele propun data după ora României (BUG-37), butoanele lungi din fila Produse încap pe telefon (V15)”)
+
+- **Precizarea la (a):** la două sau mai multe învelitori, rândul unei grupe legate de o învelitoare spune a cui e și când nu are nicio piesă colorată — „pentru învelitoarea secundară 2” în loc de liniuță. La o singură învelitoare rămâne liniuța. Test nou în `tests/ofe-s33a.test.ts`, văzut roșu întâi.
+- **BUG-37:** „Notează încasare” propune ziua după ora României, la orice oră. **Aceeași citire a datei era în alte trei formulare care propun „azi”, reparate la fel:** „Data ofertei” (Ofertă nouă), data cursului introdus de mână (Curs BNR), „Valabilă de la” (propunerea de listă de la import). Regula stă într-un singur loc (`web/src/lib/dataAzi.ts`); testul (`dataAzi.test.tsx`, 27) pune ceasul în jurul miezului nopții, iarna și vara, și păzește ca niciun ecran să nu mai ia „azi” din ora universală.
+  **Nereparate, de hotărât de Ionuț** (nu propun o dată într-un formular): filtrele de perioadă din **Oferte, Comenzi și Vânzări** — „Luna aceasta” și „Anul acesta” pornesc de la **ultima zi a lunii trecute** (30.11 în loc de 01.12), la orice oră, iar între miezul nopții și ora 2 (3 vara) „până la” e ziua de ieri; „acum 5 minute / ieri” din liste și numele propus al listei de la import merg după ceasul aparatului (corecte pe un aparat pus pe ora României). Serverul ia peste tot „azi” după ora României.
+- **V15:** pe telefon, butoanele „+ Adaugă accesorii speciale pentru învelitoarea secundară (…)” și „+ Adaugă accesorii pentru învelitoarea secundară (…)” (al doilea ieșea și mai mult, până la 458 px) nu mai ies din ecran — textul se rupe pe două rânduri. Captura `a-09`.
+- Verificat la commit: 56 de fișiere / 613 teste de server, 14 de etalon, 237 de teste de ecran, `s33a-compunere.cjs` 49 din 49.
+
+### Migrarea 32, pe baza de lucru — înainte și după
+
+`20261223100000_varianta_din` — o coloană nouă pe ofertă (`variantaDinId`: din ce variantă a fost făcută), indexul ei și legătura spre ofertă. Aditivă; aplicată cu `npx prisma migrate deploy` înaintea codului care o cere (serverul de lucru preia singur codul în lucru).
+
+| | Înainte | După |
+|---|---|---|
+| Coloane pe tabela ofertelor | 60 (fără `variantaDinId`) | 61 (ultima: `variantaDinId`) |
+| Oferte | 87 | 87 |
+| Variante (versiune peste 1) | 5 | 5 |
+| Ultima modificare a unei oferte | 2026-12-22T12:12:51.044Z | aceeași |
+| Oferte cu `variantaDinId` completat | — | 0 |
+| Migrări aplicate | 31 (ultima: `20261222120000_ciorna`) | 32 (ultima: `20261223100000_varianta_din`) |
+
+Nimic altceva nu s-a scris pe baza de lucru. Cele 5 variante existente rămân cu coloana goală: se compară cu varianta dinainte, iar caseta o spune.
+
+### Oprirea 2 — rezultat
+
+- **Lângă total, pe pagina unei variante:** „+1.980,20 lei față de varianta 1” (sau „−…”, sau „același total ca varianta 1”). Clicul duce la casetă, în fila „Prețuri și documente”.
+- **Pe telefon:** diferența stă pe al doilea rând al butonului de total („+1.980,20 · față de v1”); atingerea totalului deschide lista de la (a), care pe o variantă are deasupra legătura „Față de varianta 1 — vezi diferențele” (duce la casetă).
+- **Caseta „Față de varianta N”** stă prima în fila „Prețuri și documente”, înaintea listei „Din ce e compus prețul”. Rândurile sunt cele de la (a), din amândouă variantele: rubrica · varianta de bază (pe ce e, cât e, suma) · aceasta · diferența în lei. Pe telefon cele două variante stau una sub alta („v1” / „v2”).
+- **Ce s-a schimbat e scos în evidență** pe galben, pe amândouă părțile (model, finisaj, grosime, culoare, suprafață, număr de produse). Sub accesoriile legate de învelitoarea căreia i s-a schimbat cheia: „au urmat învelitoarea”.
+- **„Neschimbat” doar când rândul e la fel la ban** (aceleași produse și cantități, același „pe ce e”, aceeași sumă). Altfel: „aceleași produse și cantități — alt preț”, „alte cantități”, „alte produse”. Rubricile care sunt doar într-una dintre variante: „nu era în varianta 1 → adăugat”, respectiv „scos”.
+- **Rândul de total:** totalul variantei de bază, al acesteia, diferența în lei și în procente (întreg, ca la M21 (c); „sub 1 %”). **Diferențele de pe rânduri, adunate, dau diferența de total — la ban**, iar aceasta e diferența dintre totalurile din capul celor două pagini.
+- **Rând roșu** când rubrica din varianta aceasta oprește oferta (cazul din 19.12: accesoriile rămase pe finisajul vechi), cu „Du-mă acolo”.
+- **Rânduri galbene** când o parte din diferență nu vine din produse: variantele sunt pe curs sau pe dată de curs diferite („Varianta 1 e pe cursul 5,0921 (12.12.2026), varianta 2 pe 5,3485 (22.12.2026): …”); același produs are alt preț de bază în cele două variante (fără cifre — prețul de bază nu pleacă spre agent); adaosul real diferă cu peste 0,05 puncte procentuale.
+- **Cu ce se compară:** cu varianta din care a fost făcută (varianta 3 făcută din a 2-a — cu a 2-a; făcută din prima — cu prima). Variantele făcute înainte de azi: cu varianta dinainte, iar caseta o spune — „softul nu știe din ce variantă a fost făcută; compar cu varianta 1” (fără dată în text). „Deschide varianta N” duce la ea. Pe varianta 1 și pe ciornă nu apare nimic.
+- **Doar compară:** nimic nu se scrie în niciuna dintre variante (verificat: aceeași „ultimă modificare” înainte și după).
+- **Coloana nouă intră în export și în restaurare** (`tests/export-restore.test.ts`: o variantă care își ține minte baza trece prin export și restaurare).
+- **Nu s-au atins:** motorul și calculul prețurilor, totalurile, regula „Creează variantă” (în afara coloanei noi) și întrebarea de la oferta transmisă (M19), documentele.
+
+**Verificare:** server `npm test` **57 de fișiere, 636 de teste** (23 noi în `tests/ofe-s33b.test.ts`, scrise înaintea codului; o completare în `tests/export-restore.test.ts`) și **14 teste de etalon**; **250 de teste de ecran** (13 noi, în `s33b.test.tsx`, scrise înaintea codului), `tsc` curat pe server și pe ecran, `vite build` curat, verificarea de stil cu 38 de avertismente (ca după cele trei lucruri mici; niciunul nou). Motorul neatins (`git diff v0.4-comenzi -- server/src/modules/mot` = 0 linii), fișierele etalon neatinse. **În browser**, pe instanța de test, desktop și 390 px: `s33b-fata-de-varianta.cjs` **48 din 48** — prima captură e cea de telefon (`b-01`); diferența de lângă total, legătura din listă, caseta (prima în filă, sub rândurile fixe), evidențierile, „au urmat învelitoarea”, „neschimbat”, suma diferențelor citită de pe ecran față de totalurile celor două pagini, „Deschide varianta 1”, nimic pe varianta 1, varianta 3 față de a 2-a, rândul roșu cu „Du-mă acolo”, rubrica scoasă, varianta veche cu mențiunea ei, rândul galben al cursului, „doar compară”. Capturile `b-01` … `b-08` în `docs/verificari/S33-capturi/`.
+
+**Scripturile de browser dinainte, rulate din nou** (toate cele 20, plus cel de la oprirea 1): `s25-s27-pagina-ofertei` 26 din 26; `s29-bug20-21` 18 din 18; `s29-m12` 50 din 50; `s26a-comenzi-livrare` 11 din 11; `s26b-ajustare-montator` 24 din 24; `s27-tabel-comenzi` 11 din 11; `s27b-comanda-manuala` 15 din 15; `s28-comenzi-clienti` 28 din 28; `s29b-editor` 46 din 46; `s29b-m14-finisaje` 12 din 12; `s30-toate-paginile` 59 din 59; `s30-corectii` 48 din 48; `s30-m13-locatie` 30 din 30; `s31a-chei-culori` 33 din 33; `s31b-cheie-culoare` 59 din 59; `s31c-pdf-vechi-transmisa` 49 din 49; `s31d-plati` 36 din 36; `s32a-incasat-la-livrare` 25 din 25; `s32b-ciorna` 43 din 43; `s32c-treci-la-oferta` 47 din 47; `s33a-compunere` 49 din 49.
+
+**De știut:**
+- **Abateri mici de la simulare, spuse aici:** (1) subsolul casetei spune „Curs și prețuri de bază: aceleași în amândouă variantele (…)”, nu „Curs și listă de preț …” — după alegerea 11 din plan, softul verifică prețurile de bază ale produselor, nu numele listei (care azi nu spune adevărul, BUG-36); (2) legătura „Față de varianta 1 — vezi diferențele” stă deasupra listei de la (a) și pe desktop, nu doar pe telefon; (3) pe rândul „neschimbat”, coloana variantei acesteia spune „neschimbat” și suma, fără să repete „pe ce e” (ca în simulare).
+- **Rândul roșu și „pe ce e”:** la accesoriile rămase pe finisajul vechi, coloana variantei arată cheia învelitorii (așa e rândul și în lista de la (a) — grupa e „a învelitorii”); ce e greșit spune textul roșu de sub rând (care accesorii, pe ce cheie).
+- **Diferențe de câțiva bani la rubrici neatinse:** o variantă păstrează adaosul real al bazei, nu prețurile ei; după ce se schimbă învelitoarea, și celelalte rubrici se pot muta cu câțiva bani. Caseta le arată cinstit — „aceleași produse și cantități — alt preț” —, nu „neschimbat”.
+- **Restaurarea în doi pași** a coloanei noi urmează regula celorlalte legături ale ofertei spre ea însăși; testul verifică drumul întreg (export → restaurare), dar nu a putut fi văzut roșu pentru ordinea pașilor — la puține oferte baza primește totul într-o singură instrucțiune.
+- **Cât costă:** comparația nu se vede la măsurătoare — pe instanța de test, deschiderea variantei 2 (cu comparație) durează cam 0,57 s, a variantei 1 (fără) cam 0,58 s (mediana a 8 deschideri; diferențele sunt sub zgomotul măsurătorii). Pentru comparație se mai calculează o dată varianta de bază; partea scumpă a deschiderii rămâne cea veche (ordinea de afișare a liniilor).
+- **Găsit la verificarea de 390 px, neatins — de hotărât (ca V14 / V15):** pe telefon, la o ofertă **oprită** (mențiunea roșie „accesorii pe altă cheie” în rândul de sus), rândul de sus e mai lat decât ecranul și butonul „Salvează” iese în parte din el; numărul ofertei nu mai are loc deloc. Există dinainte de oprirea 2 (măsurat fără rândul nou: pagina are 425 px pe un ecran de 390); al doilea rând al butonului de total o mai lățește cu 13 px (438 px) când diferența e mai lată decât totalul. La variantele care nu sunt oprite rândul de sus ține exact cât ecranul (390 px, verificat). Se vede în captura `b-03`. Propunere: pe telefon mențiunea roșie se scurtează (rămâne punctul roșu de pe fila „Produse”, care există deja).
+- **BUG-36 nu s-a construit** (prețurile de bază la salvarea produselor) — rămâne de hotărât separat; rândul galben „alt preț de bază” îl face vizibil pe o variantă.
+- **De hotărât înaintea opririi 3 (d):** la o ofertă cu ținta „total cu TVA în lei”, schimbarea unei cantități nu mută totalul — mesajul de salt nu are ce spune pe asemenea oferte.
+- **Datele pentru browser** le lasă `tests/ofe-s33b.test.ts` („Variante S33b” cu trei variante, „Varianta Veche S33b”).
+- Push-ul îl face Ionuț: `git push origin main`.
+
+**Următorul pas propus:** verificarea opririi 2 de către Claude chat și Ionuț (capturile `b-01` … `b-08`), hotărârile de mai sus, apoi, la cuvântul lui Ionuț, oprirea 3 — M21 (d), mesajul de salt al totalului.

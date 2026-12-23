@@ -134,6 +134,12 @@ function peChei<T>(elemente: T[], cheie: (e: T) => string): T[][] {
 }
 
 // randurile ofertei salvate, in ordinea rubricilor de pe ecran, cu semnul galben pus
+// locul rubricii unui rand in ordinea de pe ecran (si pentru comparatia dintre variante - fataDeVarianta.ts)
+export function rangRubrica(r: { rubrica: RubricaEcran | null; nume: string }): number {
+  const i = ORDINEA_RUBRICILOR.indexOf(r.rubrica ? R[r.rubrica] : r.nume);
+  return i >= 0 ? i : ORDINEA_RUBRICILOR.length;
+}
+
 export function grupeleOfertei(o: OfertaPentruCompunere): Grupa[] {
   const invelitori = [...o.invelitori].sort((a, b) => a.ordine - b.ordine);
   const linii = [...o.linii].sort((a, b) => a.ordine - b.ordine);

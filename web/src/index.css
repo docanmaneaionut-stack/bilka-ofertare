@@ -2720,3 +2720,212 @@ button.total-buton.deschis {
     justify-content: flex-start;
   }
 }
+
+/* --- S33 (MODIFICAREA M21 b): „Față de varianta N” -----------------------------------------------------------
+   Pe pagina unei variante: langa total, cu cat difera de varianta din care a fost facuta; in fila „Prețuri și
+   documente”, prima, caseta care compara rubrica cu rubrica. Asezarea: simularea S33, pagina 2. */
+.total-cadru {
+  align-items: center;
+  gap: 6px;
+}
+.total-fata-de {
+  display: none;
+}
+button.fata-de-buton {
+  padding: 2px 8px;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  background: var(--card);
+  color: #1e40af;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.fata-de-buton:hover {
+  border-color: var(--accent);
+  background: var(--rand-activ-bg);
+}
+button.fata-de-legatura {
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--contur);
+  background: var(--rand-activ-bg);
+  color: #1e40af;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+/* clicul pe diferenta de langa total aduce caseta sub randurile fixe ale paginii */
+#fata-de-varianta {
+  scroll-margin-top: calc(var(--inaltime-fix, 150px) + 6px);
+}
+.fd-cap {
+  justify-content: flex-start;
+  align-items: center;
+}
+.fd-cap .buton {
+  margin-left: auto;
+}
+.fd-linie {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr) minmax(0, 2fr) 108px;
+  gap: 2px 14px;
+  align-items: baseline;
+  padding: 7px 8px;
+}
+.fd-antet {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--banda-categorie);
+  color: var(--text-secundar);
+  font-size: var(--text-cap);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fd-antet .la-dreapta {
+  text-align: right;
+}
+.fd-randuri {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fd-rand:nth-child(even) {
+  background: var(--zebra);
+}
+.fd-rand.rosu {
+  background: #fef2f2;
+  box-shadow: inset 3px 0 0 var(--rosu);
+}
+.fd-nume {
+  font-weight: 600;
+}
+.fd-var {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: baseline;
+}
+.fd-v {
+  display: none;
+}
+.fd-cat {
+  color: var(--text-secundar);
+}
+.fd-lei,
+.fd-diferenta {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+.fd-sub {
+  grid-column: 1 / -1;
+  color: var(--text-secundar);
+  font-size: var(--text-sec);
+}
+.fata-de-varianta mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #fef3c7;
+  color: inherit;
+  font-weight: 600;
+}
+.fd-diferenta {
+  font-weight: 600;
+}
+.fd-diferenta.plus {
+  color: #c2410c;
+}
+.fd-diferenta.minus {
+  color: #15803d;
+}
+.fd-rand.neschimbat .fd-diferenta {
+  color: var(--text-secundar);
+  font-weight: 400;
+}
+.fd-total {
+  border-top: 2px solid var(--contur);
+  font-size: 15px;
+}
+.fd-procent {
+  display: block;
+  font-size: var(--text-sec);
+}
+.fd-atentionare {
+  margin: 6px 8px 0;
+  padding: 6px 10px;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: var(--avertizare-text);
+}
+@media (min-width: 721px) {
+  .fd-rand .cr-semn {
+    /* sub coloana variantei acesteia */
+    padding-left: calc(8px + 14px + 19%);
+  }
+}
+@media (max-width: 720px) {
+  /* in capul paginii: diferenta sta pe al doilea rand al butonului de total */
+  button.total-buton:has(.total-fata-de) {
+    display: inline-grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: end;
+    row-gap: 0;
+  }
+  .total-fata-de {
+    display: block;
+    grid-column: 1 / -1;
+    color: #1e40af;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: right;
+  }
+  .fd-antet {
+    display: none;
+  }
+  /* pe telefon: numele si diferenta pe primul rand; dedesubt, cele doua variante, una sub alta */
+  .fd-linie {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "nume dif" "baza baza" "aceasta aceasta";
+    gap: 2px 8px;
+    padding: 6px 8px;
+  }
+  .fd-nume {
+    grid-area: nume;
+  }
+  .fd-diferenta {
+    grid-area: dif;
+  }
+  .fd-baza {
+    grid-area: baza;
+  }
+  .fd-aceasta {
+    grid-area: aceasta;
+  }
+  .fd-var {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 0 6px;
+    font-size: var(--text-sec);
+  }
+  .fd-v {
+    display: inline;
+    color: var(--text-secundar);
+    font-weight: 600;
+  }
+  .fd-sub {
+    grid-column: 2 / -1;
+  }
+  .fd-total .fd-var {
+    font-size: inherit;
+  }
+  .fd-cap .buton {
+    margin-left: 0;
+  }
+}

@@ -622,8 +622,9 @@ async function detaliu(id: string, u: Utilizator) {
 }
 
 async function preturiSiCompunere(id: string, u: Utilizator) {
-  const { compunere, ...preturi } = await blocPreturi(id, u);
-  return { preturi, compunere };
+  // S33 (M21 b): „fataDeVarianta” = pe o varianta, comparatia cu varianta din care a fost facuta
+  const { compunere, fataDeVarianta, ...preturi } = await blocPreturi(id, u);
+  return { preturi, compunere, fataDeVarianta };
 }
 
 async function incarcaCuDrepturi(req: Parameters<typeof oferteRouter.get>[1] extends never ? never : { params: { id?: string }; utilizator?: Utilizator }, pentruModificare: boolean) {

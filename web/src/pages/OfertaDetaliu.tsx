@@ -8,6 +8,7 @@ import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
 import { CompunerePret, TotalOferta } from "./oferta/CompunerePret";
+import { CasetaFataDe } from "./oferta/FataDeVarianta";
 import { LAMURIRE_CIORNA, textTrecere } from "./oferta/ciornaText";
 import { DupaTrecere, TreciLaOferta } from "./oferta/TreciLaOferta";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
@@ -395,8 +396,8 @@ export function OfertaDetaliu() {
   const total = oferta.preturi?.rezultat ? lei(oferta.preturi.rezultat.totaluri.documentTotalLei) : null;
   // S33 (M21 a): din lista „Din ce e compus prețul” - clicul pe un rand duce la rubrica lui, in fila Produse
   // (o deschide daca era stransa); „Du-mă acolo” de pe randul rosu duce chiar la randul care opreste oferta
-  const laRubrica = (r: RandCompunere) => mergiLa("produse", r.rubrica ? { problema: { fel: "incomplet", text: "", rubrica: r.rubrica, selector: null } } : undefined);
-  const laOprire = (r: RandCompunere) => (problemeProduse.oprire && (!r.rubrica || problemeProduse.oprire.rubrica === r.rubrica) ? mergiLa("produse", { problema: problemeProduse.oprire }) : laRubrica(r));
+  const laRubrica = (r: Pick<RandCompunere, "rubrica">) => mergiLa("produse", r.rubrica ? { problema: { fel: "incomplet", text: "", rubrica: r.rubrica, selector: null } } : undefined);
+  const laOprire = (r: Pick<RandCompunere, "rubrica">) => (problemeProduse.oprire && (!r.rubrica || problemeProduse.oprire.rubrica === r.rubrica) ? mergiLa("produse", { problema: problemeProduse.oprire }) : laRubrica(r));
   const pretAjustat = comandata && Boolean(oferta.comanda?.pretAjustat);
   const formulareLaVedere = oferta.status === "DE_COMANDAT" || comandata;
   const etichetaFormulare = `Formulare Bilka${oferta.structura?.rezultat ? ` (${oferta.structura.rezultat.formulareBilka.length})` : ""}`;
@@ -469,7 +470,7 @@ export function OfertaDetaliu() {
           </div>
           <div className="actiuni rand-oferta-dreapta">
             {/* S33 (M21 a): totalul se poate deschide - „Din ce e compus prețul”, din orice fila */}
-            {total && <TotalOferta total={total} compunere={oferta.compunere} nesalvat={salvareProduse !== "salvat"} onRand={laRubrica} onOprire={laOprire} />}
+            {total && <TotalOferta total={total} compunere={oferta.compunere} nesalvat={salvareProduse !== "salvat"} onRand={laRubrica} onOprire={laOprire} fataDe={oferta.fataDeVarianta} onFataDe={() => mergiLa("preturi", { id: "fata-de-varianta" })} />}
             <span className={`eticheta stare-salvare ${stare.fel}`} aria-live="polite">
               {stare.text}
             </span>
@@ -918,6 +919,7 @@ export function OfertaDetaliu() {
       {/* ------------------------------------------------ fila 3: Preturi si documente */}
       <div className="fila" role="tabpanel" id="fila-preturi" aria-labelledby="tab-preturi" hidden={fila !== "preturi"}>
         {campMentiuni}
+        {oferta.fataDeVarianta && <CasetaFataDe id="fata-de-varianta" fataDe={oferta.fataDeVarianta} onOprire={laOprire} />}
         {oferta.compunere && <CompunerePret id="compunere" compunere={oferta.compunere} nesalvat={salvareProduse !== "salvat"} onRand={laRubrica} onOprire={laOprire} />}
         <Structura structura={oferta.structura ?? null} oprire={oprita ? { nume: oprita.nume, onDu: () => mergiLa("produse", { problema: oprita.problema }) } : null} />
 

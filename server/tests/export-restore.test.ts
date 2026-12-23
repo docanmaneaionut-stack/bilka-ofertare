@@ -24,6 +24,7 @@ let firmaA: string;
 let firmaB: string;
 let ofertaA1: string;
 let ofertaA2: string;
+let ofertaA2Varianta: string;
 let comandaA1: string;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -71,6 +72,8 @@ beforeAll(async () => {
   const o1 = await oferta(firmaA, adminFirma.id, client.id, "EXF", 1, { montatorId: montator.id, status: "COMANDAT", rezultatMotor: REZULTAT_SALVAT, rezultatSalvatLa: azi });
   const o2 = await oferta(firmaA, adminFirma.id, client.id, "EXF", 2, { completareLaId: o1.id, preluataDinId: o1.id, motivCompletare: "Altele" });
   const oB = await oferta(firmaB, agentB.id, clientB.id, "EXB", 1);
+  // S33 (migrarea 32, M21 b): o varianta a ofertei o2, care tine minte din ce varianta a fost facuta
+  ofertaA2Varianta = (await oferta(firmaA, adminFirma.id, client.id, "EXF", 2, { versiune: 2, curenta: false, variantaDinId: o2.id })).id;
   ofertaA1 = o1.id;
   ofertaA2 = o2.id;
   // S32 (M15): doua ciorne ale firmei A (una stearsa, una cu „Pentru cine e”), pe clientul tehnic - trec prin
@@ -210,6 +213,10 @@ describe("Export 'descarca tot' si restaurare", () => {
     const o2 = await prismaRestore.oferta.findUniqueOrThrow({ where: { id: ofertaA2 } });
     expect(o2.completareLaId).toBe(ofertaA1);
     expect(o2.preluataDinId).toBe(ofertaA1);
+    // S33 (migrarea 32): varianta isi pastreaza legatura spre varianta din care a fost facuta
+    expect(o2.variantaDinId).toBeNull();
+    const varianta = await prismaRestore.oferta.findUniqueOrThrow({ where: { id: ofertaA2Varianta } });
+    expect([varianta.versiune, varianta.curenta, varianta.variantaDinId]).toEqual([2, false, ofertaA2]);
     const o1 = await prismaRestore.oferta.findUniqueOrThrow({ where: { id: ofertaA1 }, include: { invelitori: { include: { panotaj: true } }, linii: { include: { pozitii: true } }, sipci: { include: { tronsoane: true } }, zonaB: true, istoric: true, atasamente: true, notite: true, documente: true, comanda: true } });
     expect(o1.status).toBe("COMANDAT");
     expect(o1.rezultatMotor).toEqual(REZULTAT_SALVAT);
@@ -266,7 +273,7 @@ describe("Export 'descarca tot' si restaurare", () => {
     expect(intrari).not.toContain("date/import_propunere.csv");
     expect(intrari).not.toContain("date/jurnal_autentificare.csv");
     expect(numaratori.firma).toBe(1);
-    expect(numaratori.oferta).toBe(2); // S32 (M15): cele doua ciorne ale firmei nu intra
+    expect(numaratori.oferta).toBe(3); // cele doua oferte si varianta (S33); S32 (M15): cele doua ciorne ale firmei nu intra
     expect(numaratori.client).toBe(1); // nici clientul tehnic al ciornelor
     expect(zip.getEntry("date/oferta.csv")!.getData().toString("utf8")).not.toContain(SERIE_CIORNE);
     expect(zip.getEntry("date/client.csv")!.getData().toString("utf8")).not.toContain(ID_CLIENT_TEHNIC);

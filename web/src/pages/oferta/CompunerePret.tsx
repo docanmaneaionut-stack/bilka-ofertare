@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { Compunere, RandCompunere } from "../../api";
+import type { Compunere, FataDeVarianta, RandCompunere } from "../../api";
 import { lei, nr } from "../../lib/numere";
+import { textFataDe, textFataDeScurt } from "./fataDeText";
 
 // S33, oprirea 1 (MODIFICAREA M21 (a); docs/MODIFICARI-S33.md, simularea S33 - pagina 1): „Din ce e compus prețul”.
 // Lista vine de pe server odata cu oferta (ofe/compunere.ts): cate un rand pe fiecare invelitoare si pe fiecare
@@ -85,9 +86,12 @@ type PropsTotal = Omit<PropsLista, "compunere" | "id"> & {
   // totalul, gata scris („16.581,10 lei”)
   total: string;
   compunere: Compunere | null | undefined;
+  // S33 (M21 b): pe o varianta, diferenta fata de varianta din care a fost facuta; clicul duce la caseta ei
+  fataDe?: FataDeVarianta | null;
+  onFataDe?: () => void;
 };
 
-export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire }: PropsTotal) {
+export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire, fataDe, onFataDe }: PropsTotal) {
   const [deschisa, setDeschisa] = useState(false);
   const buton = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLDivElement>(null);
@@ -135,9 +139,21 @@ export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire }: Pr
         <span className="total-sageata" aria-hidden="true">
           ▾
         </span>
+        {/* pe telefon: al doilea rand al butonului */}
+        {fataDe && <span className="total-fata-de">{textFataDeScurt(fataDe)}</span>}
       </button>
+      {fataDe && onFataDe && (
+        <button type="button" className="fata-de-buton doar-lat" onClick={onFataDe} title={`cât diferă totalul de varianta ${fataDe.baza.versiune} — clic: vezi diferențele, rubrică cu rubrică`}>
+          {textFataDe(fataDe)}
+        </button>
+      )}
       {deschisa && (
         <div ref={lista} className="compunere-plutitoare" role="dialog" aria-label={TITLU}>
+          {fataDe && onFataDe && (
+            <button type="button" className="fata-de-legatura" onClick={() => inchide(onFataDe)(undefined)}>
+              Față de varianta {fataDe.baza.versiune} — vezi diferențele →
+            </button>
+          )}
           <CompunerePret compunere={compunere} nesalvat={nesalvat} onRand={inchide(onRand)} onOprire={inchide(onOprire)} />
         </div>
       )}
