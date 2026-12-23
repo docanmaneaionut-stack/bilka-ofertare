@@ -5,8 +5,10 @@ import { prisma } from "../../db/prisma.js";
 import { env } from "../../env.js";
 import { cursulZilei } from "../curs/serviciu.js";
 import { ADRESA_NECOMPLETATA, gasesteSauCreeazaClient, numarComplet, type schemaClient } from "./clienti.js";
+import { includeProduse } from "./intrareMot.js";
 import { urmatorulNumar } from "./numerotare.js";
-import { arSchimbaListaActiva, listaActiva as listaDePretActiva, trecePeListaActiva } from "./preturiBaza.js";
+import { rezultatOfertei } from "./preturi.js";
+import { arSchimbaListaActiva, cuPreturileListeiActive, listaActiva as listaDePretActiva, trecePeListaActiva } from "./preturiBaza.js";
 import { ID_CLIENT_TEHNIC, NUME_CLIENT_TEHNIC, SERIE_CIORNE } from "./vizibilitate.js";
 
 // S32 (MODIFICAREA M15; docs/MODIFICARI-S32.md, „Decizii la planul S32” pct. 3, 4, 6, 7): CIORNA - calcul fara
@@ -168,6 +170,18 @@ export async function ceSchimbaTrecerea(id: string): Promise<{ cursSchimbat: boo
   if (!o) return { cursSchimbat: false, listaSchimbata: false };
   const curs = await cursulZilei();
   return { cursSchimbat: o.cursBnr.toFixed(4) !== Number(curs.cursBnr).toFixed(4), listaSchimbata: await arSchimbaListaActiva(id) };
+}
+
+// S33, pasul scurt de dupa oprirea 4 („Decizii la planul S33” pct. 12): TOTALUL DE DUPA TRECERE, aratat in fereastra
+// inainte de confirmare (trecerea nu se poate desface, iar pretul spus clientului e cel din ciorna). Calculat doar
+// in citire: aceeasi ciorna, in memorie, cu cursul zilei si cu preturile de baza ale listei active - exact ce
+// scrie treciLaOferta -, trecuta prin acelasi calcul ca orice oferta. null = fara produse sau nu se poate calcula.
+export async function totalDupaTrecere(id: string): Promise<string | null> {
+  const o = await prisma.oferta.findUnique({ where: { id }, include: includeProduse });
+  if (!o) return null;
+  const curs = await cursulZilei();
+  const dupa = await cuPreturileListeiActive({ ...o, cursBnr: new Prisma.Decimal(curs.cursBnr) });
+  return (await rezultatOfertei(dupa)).rezultat?.totaluri.documentTotalLei ?? null;
 }
 
 export async function treciLaOferta(

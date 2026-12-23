@@ -13,6 +13,12 @@
 //     activa, fereastra („recalculate la lista de prețuri de azi”) si mentiunea de dupa trecere („pe lista de
 //     prețuri de azi”); cu lista neschimbata: nimic nou in fereastra;
 //   - Agentul nu primeste preturile de baza si nici ce tine minte oferta; desktop si 390 px.
+// Pasul scurt de dupa oprirea 4 („Decizii la planul S33” pct. 12; capturile f-…):
+//   - (1) fereastra „Treci la ofertă” arata si totalul de dupa trecere - „(totalul: A → B lei, +D lei)” -, iar B e
+//     chiar totalul pe care il are oferta dupa trecere;
+//   - (2) dupa o copie cu un produs scos din lista (oferta e pe lista activa, niciun pret de recalculat): fara
+//     „prețuri vechi” si fara buton, doar randul cu numele;
+//   - (3) „Copiază oferta”: textul din meniul „⋯” si cel din panou.
 // Datele: tests/ofe-s33e.test.ts (ofertele „Preturi S33e …” si ciorna „Preturi S33e Ciornă”). Fara parole aici.
 // Folosire: node s33e-preturi-de-baza.cjs <adresa> <parola> <folder-capturi>
 const { pauza, asteapta, verificari, porneste, conectat, scrieIn } = require("./comun.cjs");
@@ -144,6 +150,7 @@ const NUME_CORECTATA = "Probă S33e — piesă cu preț corectat";
 
   const id = {};
   for (const nume of ["Veche", "Golit", "Copie", "Scoase", "Corectat"]) id[nume] = await gaseste(`Preturi S33e ${nume}`);
+  id.PiesaScoasa = await gaseste("Preturi S33e Piesa Scoasa");
   const ciorne = (await A.api("/api/oferte/ciorne")).ciorne ?? [];
   id.Ciorna = ciorne.find((c) => c.pentruCine === "Preturi S33e Ciornă")?.id ?? null;
   v.verifica("ofertele de probă și ciorna, făcute pe lista veche", Object.values(id).every(Boolean), JSON.stringify(id));
@@ -241,24 +248,59 @@ const NUME_CORECTATA = "Probă S33e — piesă cu preț corectat";
   v.verifica("„recalculează” trece oferta pe prețul corectat și atenționarea dispare", s.atentionare === null && corectatInainte[NUME_CORECTATA] === "2.0000" && corectatDupa[NUME_CORECTATA] === "2.4000", `${corectatInainte[NUME_CORECTATA]} → ${corectatDupa[NUME_CORECTATA]}`);
 
   // ------------------------------------------------------------------ (iii) copia, cu lista schimbata intre timp
+  // „⋯ → Copiază oferta”: deschide panoul (cu textul din meniu si cel din panou citite pe drum)
+  const deschidePanoulCopiei = async (sursaId) => {
+    await deschide(sursaId, "preturi");
+    await clicPe(".meniu-actiuni > button", "⋯");
+    await pauza(400);
+    const explicatie = await page.evaluate(() => {
+      const b = [...document.querySelectorAll(".meniu-actiuni [role=menuitem]")].find((x) => /^Copiază oferta/.test((x.textContent ?? "").trim()));
+      const text = (b?.querySelector(".explicatie-buton")?.textContent ?? "").trim();
+      if (b) b.click();
+      return b ? text : null;
+    });
+    await pauza(600);
+    const panou = await page.evaluate(() => {
+      const p = [...document.querySelectorAll("section.panou")].find((x) => /^Copiază /.test((x.querySelector("h2")?.textContent ?? "").trim()));
+      const q = p?.getBoundingClientRect();
+      return p ? { text: (p.querySelector("p")?.textContent ?? "").replace(/\s+/g, " ").trim(), st: Math.round(q.left), dr: Math.round(q.right), ecran: document.documentElement.clientWidth, paginaLat: document.documentElement.scrollWidth } : null;
+    });
+    return { explicatie, panou };
+  };
+  const creeazaCopia = async (sursaId, nume) => {
+    const inainte = new Set(((await A.api("/api/oferte?q=" + encodeURIComponent(nume))).oferte ?? []).map((o) => o.id));
+    const creata = await clicPe("section.panou button", "Creează copia");
+    await asteapta(async () => !page.url().includes(sursaId), 12000);
+    await pauza(1800);
+    const noua = ((await A.api("/api/oferte?q=" + encodeURIComponent(nume))).oferte ?? []).map((o) => o.id).filter((x) => !inainte.has(x))[0] ?? null;
+    return creata ? noua : null;
+  };
   const copieSursa = await baze(id.Copie);
-  const inainteCopie = new Set(((await A.api("/api/oferte?q=" + encodeURIComponent("Preturi S33e Copie"))).oferte ?? []).map((o) => o.id));
-  await deschide(id.Copie, "preturi");
-  await clicPe(".meniu-actiuni > button", "⋯");
-  await pauza(400);
-  const deschisMeniu = await page.evaluate(() => {
-    const b = [...document.querySelectorAll(".meniu-actiuni button, .meniu-actiuni [role=menuitem]")].find((x) => /^Copiază oferta/.test((x.textContent ?? "").trim()));
-    if (b) b.click();
-    return Boolean(b);
+  const lamuriri = await deschidePanoulCopiei(id.Copie);
+  const EXPLICATIE_COPIE = "ofertă nouă cu aceleași produse, la cursul și lista de prețuri de azi";
+  const LAMURIRE_COPIE = "Ofertă nouă, cu număr nou, aceleași produse și același fel de a face prețul (ținta, discounturile, prețurile fixe), „În lucru”, fără istoric. Pornește pe cursul și pe lista de prețuri de azi, deci totalul poate diferi de al ofertei copiate. Clientul: același sau altul (vecinul cu un acoperiș asemănător).";
+  v.verifica("pct. 12 (3): în meniul „⋯”, sub „Copiază oferta”: „ofertă nouă cu aceleași produse, la cursul și lista de prețuri de azi”", lamuriri.explicatie === EXPLICATIE_COPIE, String(lamuriri.explicatie));
+  v.verifica("pct. 12 (3): panoul „Copiază …” spune că pornește pe cursul și pe lista de azi, deci totalul poate diferi", lamuriri.panou?.text === LAMURIRE_COPIE, lamuriri.panou?.text);
+  // (panoul se inchide la reincarcare: pe 390 px doar latimea ecranului e schimbata)
+  await page.evaluate(() => [...document.querySelectorAll("section.panou")].find((x) => /^Copiază /.test((x.querySelector("h2")?.textContent ?? "").trim()))?.scrollIntoView({ block: "center" }));
+  await pauza(300);
+  await A.captura("f-03-pct12-panoul-copiaza-oferta");
+  await page.setViewport({ width: 390, height: 844 });
+  await pauza(900);
+  const panouIngust = await page.evaluate(() => {
+    const p = [...document.querySelectorAll("section.panou")].find((x) => /^Copiază /.test((x.querySelector("h2")?.textContent ?? "").trim()));
+    if (!p) return null;
+    p.scrollIntoView({ block: "center" });
+    const q = p.getBoundingClientRect();
+    return { st: Math.round(q.left), dr: Math.round(q.right), ecran: document.documentElement.clientWidth, paginaLat: document.documentElement.scrollWidth };
   });
-  await pauza(600);
-  const creata = await clicPe("section.panou button", "Creează copia");
-  v.verifica("(iii) „⋯ → Copiază oferta → Creează copia”", deschisMeniu && creata);
-  await asteapta(async () => !page.url().includes(id.Copie), 12000);
-  await pauza(1800);
-  const dupaCopiere = ((await A.api("/api/oferte?q=" + encodeURIComponent("Preturi S33e Copie"))).oferte ?? []).map((o) => o.id).filter((x) => !inainteCopie.has(x));
-  const copieId = dupaCopiere[0] ?? null;
-  v.verifica("(iii) copia e o ofertă nouă, deschisă în pagină", Boolean(copieId) && page.url().includes(copieId ?? "###"), page.url());
+  await pauza(300);
+  v.verifica("390 px: panoul „Copiază …” încape în ecran", Boolean(panouIngust) && panouIngust.st >= 0 && panouIngust.dr <= panouIngust.ecran && panouIngust.paginaLat <= panouIngust.ecran, JSON.stringify(panouIngust));
+  await A.captura("f-03-pct12-panoul-copiaza-oferta-390");
+  await page.setViewport({ width: 1366, height: 900 });
+  await pauza(500);
+  const copieId = await creeazaCopia(id.Copie, "Preturi S33e Copie");
+  v.verifica("(iii) „⋯ → Copiază oferta → Creează copia”: copia e o ofertă nouă, deschisă în pagină", Boolean(copieId) && page.url().includes(copieId ?? "###"), page.url());
   if (copieId) {
     const copie = await oferta(copieId);
     const bazeCopie = await baze(copieId);
@@ -275,13 +317,27 @@ const NUME_CORECTATA = "Probă S33e — piesă cu preț corectat";
     await capt("e-06-bug36-copia-porneste-pe-lista-activa");
   }
 
+  // ------------------------------------------------------------------ pct. 12 (2): copia unei oferte cu un produs scos din lista
+  await deschidePanoulCopiei(id.PiesaScoasa);
+  const copieScoasaId = await creeazaCopia(id.PiesaScoasa, "Preturi S33e Piesa Scoasa");
+  v.verifica("pct. 12 (2): copia ofertei cu o piesă scoasă din listă", Boolean(copieScoasaId));
+  if (copieScoasaId) {
+    const c = await oferta(copieScoasaId);
+    v.verifica("pct. 12 (2): copia e pe lista activă; un singur produs „vechi” — piesa fără preț în lista activă — și niciunul de recalculat", c.listaPret?.denumire === LISTA_NOUA && c.atentionarePreturi?.produseVechi === 1 && c.atentionarePreturi.produseAltPret === 0 && c.atentionarePreturi.faraPretActiv.join("|") === NUME_SCOASA, JSON.stringify(c.atentionarePreturi));
+    await deschide(copieScoasaId, "preturi");
+    s = await stare();
+    v.verifica("pct. 12 (2): pe ecran — fără „prețuri vechi” și fără „recalculează”; rămâne rândul cu numele", s.atentionare?.text === `Nu mai e în lista activă: ${NUME_SCOASA} — „recalculează” merge doar după ce e scos sau înlocuit.` && s.atentionare.buton.length === 0 && s.atentionare.apasat.length === 0, s.atentionare?.text);
+    t = await capt("f-02-pct12-atentionarea-dupa-copie-cu-produs-scos-din-lista");
+    v.verifica("390 px: rândul cu numele încape în ecran", Boolean(t?.atentionare) && t.atentionare.dr <= t.ecran && t.paginaLat <= t.ecran);
+  }
+
   // ------------------------------------------------------------------ (iii) „Treci la ofertă”, cu lista schimbata
   const fereastra = () =>
     page.evaluate(() => {
       const f = document.querySelector('.fundal-dialog[aria-label="Treci la ofertă"]');
       if (!f) return null;
       const r = f.querySelector(".dialog").getBoundingClientRect();
-      return { primeste: [...f.querySelectorAll(".oferta-primeste li")].map((li) => (li.textContent ?? "").replace(/\s+/g, " ").trim()), st: Math.round(r.left), dr: Math.round(r.right), ecran: document.documentElement.clientWidth };
+      return { primeste: [...f.querySelectorAll(".oferta-primeste li")].map((li) => (li.textContent ?? "").replace(/\s+/g, " ").trim()), apasate: [...f.querySelectorAll(".oferta-primeste li strong")].map((x) => (x.textContent ?? "").trim()), st: Math.round(r.left), dr: Math.round(r.right), ecran: document.documentElement.clientWidth };
     });
   const apasaTrecerea = async () => {
     await page.evaluate(() => [...document.querySelectorAll(".rand-oferta-dreapta button, .rand-oferta-dreapta a")].find((b) => /^Treci la ofertă/.test((b.textContent ?? "").trim()))?.click());
@@ -293,13 +349,18 @@ const NUME_CORECTATA = "Probă S33e — piesă cu preț corectat";
   await deschide(id.Ciorna);
   v.verifica("(iii) „Treci la ofertă” deschide fereastra", await apasaTrecerea());
   let f = await fereastra();
-  v.verifica("(iii) fereastra o spune înainte de trecere: „prețurile recalculate la lista de prețuri de azi — cursul e același (total în ciornă: …)”", f?.primeste[2] === `prețurile recalculate la lista de prețuri de azi — cursul e același (total în ciornă: ${lei(totalCiorna)})`, f?.primeste[2]);
-  await A.captura("e-07-bug36-fereastra-treci-la-oferta-lista-schimbata");
+  // pct. 12 (1): randul arata si totalul de DUPA trecere (citit de la server, verificat mai jos cu oferta trecuta)
+  const totalDupaAratat = (await A.api(`/api/oferte/${id.Ciorna}/treci-la-oferta`)).trecere?.totalDupaLei;
+  const diferentaAratata = Math.round((Number(totalDupaAratat) - Number(totalCiorna)) * 100) / 100;
+  const RAND_PRETURI = `prețurile recalculate la lista de prețuri de azi — cursul e același (totalul: ${lei(totalCiorna).replace(/ lei$/, "")} → ${lei(totalDupaAratat)}, +${lei(diferentaAratata)})`;
+  v.verifica("(iii) fereastra o spune înainte de trecere: „prețurile recalculate la lista de prețuri de azi — cursul e același (totalul: … → … lei, +… lei)”", diferentaAratata > 0 && f?.primeste[2] === RAND_PRETURI, `${f?.primeste[2]} // așteptat: ${RAND_PRETURI}`);
+  v.verifica("pct. 12 (1): totalul de după trecere e scris apăsat", f?.apasate.includes(lei(totalDupaAratat)), JSON.stringify(f?.apasate));
+  await A.captura("f-01-pct12-fereastra-treci-la-oferta-cu-totalul-de-dupa-trecere");
   await latime("telefon");
   await apasaTrecerea();
   const ft = await fereastra();
   v.verifica("390 px: fereastra spune același lucru și încape în ecran", Boolean(ft) && ft.primeste[2] === f.primeste[2] && ft.st >= 0 && ft.dr <= ft.ecran, JSON.stringify(ft && [ft.st, ft.dr, ft.ecran]));
-  await A.captura("e-07-bug36-fereastra-treci-la-oferta-lista-schimbata-390");
+  await A.captura("f-01-pct12-fereastra-treci-la-oferta-cu-totalul-de-dupa-trecere-390");
   await latime("desktop");
   v.verifica("fereastra deschisă din nou (desktop)", await apasaTrecerea());
   const neatinsa = (await A.api(`/api/oferte/${id.Ciorna}`)).oferta;
@@ -312,6 +373,7 @@ const NUME_CORECTATA = "Probă S33e — piesă cu preț corectat";
   const trecuta = await oferta(id.Ciorna);
   const totalDupa = trecuta.preturi.rezultat.totaluri.documentTotalLei;
   const diferenta = Math.round((Number(totalDupa) - Number(totalCiorna)) * 100) / 100;
+  v.verifica("pct. 12 (1): totalul arătat în fereastră înainte e cel pe care îl are oferta după trecere", totalDupa === totalDupaAratat, `${totalDupaAratat} / ${totalDupa}`);
   v.verifica("(iii) după trecere: oferta e pe lista activă, fără atenționare", trecuta.ciorna === false && trecuta.listaPret?.denumire === LISTA_NOUA && trecuta.atentionarePreturi === null, trecuta.listaPret?.denumire);
   const bazeTrecuta = await baze(id.Ciorna);
   v.verifica("(iii) prețurile de bază au trecut pe lista activă (altele decât ale ofertei vechi, aceleași produse)", produseVechi.every((n) => bazeTrecuta[n] !== undefined && bazeTrecuta[n] !== vecheInainte[n]), JSON.stringify(bazeTrecuta));

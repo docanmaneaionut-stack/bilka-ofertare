@@ -1406,3 +1406,34 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 - Push-ul îl face Ionuț: `git push origin main`.
 
 **Următorul pas propus:** verificarea opririi 4 de către Claude chat și Ionuț (capturile `e-01` … `e-09`); hotărârile la cele de mai sus (rândul „Dezactivat în catalog”, textul panoului „Copiază oferta”, interpretarea despre produsul ținut minte); apoi închiderea S33 și pasul următor din PLAN (serverul ca loc de probă, înaintea listei Bilka din ianuarie).
+
+## 2026-12-23 — S33, pasul scurt de după oprirea 4 — S33 închisă
+
+**Obiectiv:** după verificarea testului de pază și a opririi 4 de către Claude chat (`docs/MODIFICARI-S33.md` v1.6, „Decizii la planul S33”, punctul 12): pasul scurt cu trei lucruri mici, cu testul înaintea codului și fără migrare — (1) fereastra „Treci la ofertă” arată și totalul de după trecere; (2) forma a doua a atenționării „⚠ prețuri vechi” numără doar produsele care au preț în lista activă; (3) cele două texte de la „Copiază oferta”. Cu el, S33 se închide.
+
+**Înainte:** documentele aduse la zi de Claude chat (`MODIFICARI-S33.md` v1.6, `FISA-OFERTARE.md` v1.24, `CERERI-BUG-S25.md` v2.28, `OBSERVATII-ECRAN.md` v1.12 — V17 doar notat, `PLAN.md` v0.64) au fost citite și comise separat („docs: S33 după oprirea 4 — punctul 12 din „Decizii la planul S33” …”). Testele dinainte: cele de la sfârșitul opririi 4, toate verzi.
+
+**Ce s-a făcut** (commit „S33, pasul scurt de după oprirea 4: fereastra „Treci la ofertă” arată și totalul de după trecere; forma a doua a atenționării numără doar produsele cu preț în lista activă; textele de la „Copiază oferta” — S33 închisă”):
+- **Întâi testele și scripturile vechi care compară exact rândul din fereastră, aduse la zi înaintea codului:** `server/tests/ofe-s32c.test.ts` (răspunsul ferestrei, două locuri), `server/tests/ofe-s33e.test.ts` (fereastra și cele cinci comparații exacte ale atenționării), `web/src/pages/s32c.test.tsx` (trei rânduri), `web/src/pages/oferta/preturiVechi.test.tsx`, scripturile `s32c-treci-la-oferta.cjs` și `s33e-preturi-de-baza.cjs`. Testele noi, alături de ele. **Văzute roșii înaintea codului:** 10 teste de server și 6 de ecran pică fără el, iar testul textelor „Copiază oferta” nu pornește (fișierul lui încă nu exista).
+- **(1) Totalul de după trecere, în fereastră.** Serverul îl calculează **doar în citire**: aceeași ciornă, în memorie, cu cursul zilei și cu prețurile de bază ale listei active (aceeași alegere a prețurilor ca la trecerea adevărată), trecută prin același calcul ca orice ofertă — nimic nu se scrie. Testele arată că e **exact** totalul pe care îl are oferta imediat după trecere: cu lista schimbată, cu cursul schimbat, cu amândouă; cu nimic schimbat e egal cu cel din ciornă; ciorna fără produse nu are total. Pe ecran: „(totalul: 15.266,81 → **16.961,86 lei**, +1.695,05 lei)” în locul lui „(total în ciornă: …)”, cu „−” când scade; când cele două totaluri sunt egale sau al doilea lipsește, rândul rămâne cum era. Mențiunea de după trecere nu s-a schimbat.
+- **(2) Forma a doua a atenționării.** Serverul numără separat produsele care **au** preț în lista activă, dar altul decât cel din ofertă; forma a doua („… au alt preț decât cel de acum din lista activă”) le numără doar pe ele. Când nu rămâne niciunul, propoziția și butonul „recalculează” lipsesc, iar rândurile cu numele rămân. Forma întâi („… sunt pe prețurile listei …”) nu s-a schimbat.
+- **(3) „Copiază oferta”.** În meniul „⋯”: „ofertă nouă cu aceleași produse, la cursul și lista de prețuri de azi”; în panou: textul de la punctul 12, întocmai. „aceleași produse și prețuri” nu mai apare nicăieri pe ecran (test).
+- **Fără migrare.** Motorul (`mot/`) neatins: 0 linii față de `v0.4-comenzi`; fișierele etalon neatinse; cele 13 oferte-model la zero (14 teste din 14).
+
+**Verificări:**
+- Server: 59 de fișiere, **674 de teste verzi**; etalon 14/14; verificarea de tipuri curată.
+- Ecran: 27 de fișiere, **333 de teste verzi**; verificarea de tipuri curată; oxlint 38 de avertismente (pragul, neschimbat); construirea curată.
+- Browser, pe instanța de test (pornită și oprită de Code), desktop și 390 px: `s33e-preturi-de-baza` **59/59** (8 verificări noi), `s32c-treci-la-oferta` **48/48** (una nouă); toate celelalte scripturi vechi rulate din nou, fără nicio picare și fără nicio schimbare în ele: s25-s27 26, s29-bug20-21 18, s29-m12 50, s26a 11, s26b 24, s27 11, s27b 15, s28 28, s29b-editor 46, s29b-m14 12, s30-toate-paginile 59, s30-corectii 48, s30-m13 30, s31a 33, s31b 59, s31c 49, s31d 36, s32a 25, s32b 43, s33a 49, s33b 65, s33d 46.
+- Capturile, în `docs/verificari/S33-capturi/`: `f-01` fereastra cu cele două totaluri, `f-02` atenționarea de după o copie cu un produs scos din listă (doar rândul cu numele), `f-03` panoul „Copiază oferta” — fiecare și la 390 px.
+- Nicio parolă în cod sau în scripturi. Pe baza de lucru nu s-a scris nimic.
+
+**De știut:**
+- **Ținta „total cu TVA în lei”:** totalul rămâne cel discutat, dar restul de rotunjire se poate mișca cu câțiva bani când se schimbă lista (în test: 20.000,39 → 20.000,29 lei). Fereastra arată atunci cele două totaluri, cu „−0,10 lei” — e adevărul, la ban. Rândul rămâne „cum e azi” doar când totalurile sunt egale la ban. N-am pus niciun prag sub care diferența să fie ascunsă (nu era cerut) — de hotărât de Claude chat dacă e nevoie de unul.
+- **Două câmpuri noi în răspunsurile serverului** (fără migrare): `totalDupaLei` în răspunsul ferestrei și `produseAltPret` în atenționare. De aici comparațiile exacte aduse la zi, de data aceasta toate înaintea codului.
+- **Forma întâi cu toate produsele vechi fără preț în lista activă:** propoziția și butonul rămân (forma întâi nu se schimbă), iar „recalculează” e refuzat cu mesajul de până acum, până când produsele sunt scoase sau înlocuite.
+- **Capturile `e-07`** (fereastra cu „(total în ciornă: …)”, de la oprirea 4) au rămas în folder ca istoric; fereastra de acum e în `f-01`. Capturile `b-…` și `e-…` regenerate de rularea lotului au fost readuse la versiunea comisă.
+- **Datele testului:** `tests/ofe-s33e.test.ts` lasă în plus oferta „Preturi S33e Piesa Scoasa” (pentru captura `f-02`) și o ciornă cu ținta „total cu TVA în lei”.
+- **V17** (mesajul despre restul de rotunjire scrie cifrele cu punct) — doar notat, neatins.
+- Push-ul îl face Ionuț: `git push origin main`.
+
+**Următorul pas propus:** S33 e închisă. Urmează pasul din PLAN: serverul ca loc de probă, fără datele reale, înaintea listei Bilka din ianuarie.

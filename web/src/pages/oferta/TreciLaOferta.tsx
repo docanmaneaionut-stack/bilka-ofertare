@@ -3,12 +3,28 @@ import { apiCiorne, dataRo, type Client, type ClientDate, type OfertaDetaliu, ty
 import { clientGol, dinClient, FormularClient } from "../../components/FormularClient";
 import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
 import { lei, nr } from "../../lib/numere";
+import { totaluriLaTrecere } from "./ciornaText";
 
 // S32, oprirea 3 (MODIFICAREA M15; „Decizii la planul S32” pct. 6, 7, 8): fereastra „Treci la ofertă”. Cere
 // clientul - aceleasi campuri si aceleasi reguli ca la „+ Ofertă nouă” (numele si adresa lucrarii obligatorii,
 // propunerea clientului existent pe telefon si pe nume) -, reaminteste „Pentru cine e” si arata CE PRIMESTE
 // OFERTA: numarul urmator pe seria contului, data si cursul zilei, preturile (recalculate daca ciorna era pe
 // alt curs). Contul fara serie isi afla mesajul inainte sa completeze ceva. „Înapoi la ciornă” nu trimite nimic.
+// S33, pasul scurt de dupa oprirea 4 (pct. 12): pe randul despre preturi, totalul din ciorna si cel de DUPA trecere
+// (trecerea nu se poate desface, iar pretul spus clientului e cel din ciorna); cand al doilea lipseste sau e
+// acelasi, ramane doar totalul din ciorna, ca pana acum
+function TotaluriInFereastra({ ciorna, dupa }: { ciorna: string | null; dupa?: string | null }) {
+  if (!ciorna) return null;
+  const t = totaluriLaTrecere(ciorna, dupa);
+  if (!t) return <> (total în ciornă: {lei(ciorna)})</>;
+  return (
+    <>
+      {" "}
+      (totalul: {t.inainte} → <strong>{t.dupa}</strong>, {t.diferenta})
+    </>
+  );
+}
+
 export function TreciLaOferta({ oferta, onInapoi, onTrecuta }: { oferta: OfertaDetaliu; onInapoi: () => void; onTrecuta: (o: OfertaDetaliu, t: TotaluriTrecere) => void }) {
   const [primeste, setPrimeste] = useState<TrecereCiorna | null>(null);
   const [eroarePrimeste, setEroarePrimeste] = useState<string | null>(null);
@@ -110,12 +126,12 @@ export function TreciLaOferta({ oferta, onInapoi, onTrecuta }: { oferta: OfertaD
                 {primeste.listaSchimbata ? (
                   <>
                     prețurile <strong>recalculate</strong> {primeste.cursSchimbat ? `la cursul și la lista de prețuri de azi — ciorna era pe ${nr(primeste.cursCiorna, 4)}` : "la lista de prețuri de azi — cursul e același"}
-                    {primeste.totalCiornaLei ? ` (total în ciornă: ${lei(primeste.totalCiornaLei)})` : ""}
+                    <TotaluriInFereastra ciorna={primeste.totalCiornaLei} dupa={primeste.totalDupaLei} />
                   </>
                 ) : primeste.cursSchimbat ? (
                   <>
                     prețurile <strong>recalculate</strong> la cursul acesta — ciorna era pe {nr(primeste.cursCiorna, 4)}
-                    {primeste.totalCiornaLei ? ` (total în ciornă: ${lei(primeste.totalCiornaLei)})` : ""}
+                    <TotaluriInFereastra ciorna={primeste.totalCiornaLei} dupa={primeste.totalDupaLei} />
                   </>
                 ) : (
                   "prețurile rămân cele din ciornă — cursul e același"

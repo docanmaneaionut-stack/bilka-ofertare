@@ -41,3 +41,13 @@ export function textTrecere(t: { totalCiornaLei: string | null; totalLei: string
   const pe = !t.listaSchimbata ? "pe cursul de azi" : t.cursSchimbat ? "pe cursul și lista de prețuri de azi" : "pe lista de prețuri de azi";
   return `Totalul din ciornă era ${lei(t.totalCiornaLei)}; ${pe} e ${lei(t.totalLei)} (${diferenta > 0 ? "+" : "−"}${lei(Math.abs(diferenta))}).`;
 }
+
+// S33, pasul scurt de dupa oprirea 4 („Decizii la planul S33” pct. 12, (1)): fereastra „Treci la ofertă” arata si
+// totalul de DUPA trecere, inainte de confirmare - „(totalul: 15.266,81 → 16.961,86 lei, +1.695,05 lei)”. null =
+// nimic de aratat in plus (un total lipseste sau cele doua sunt egale): randul ramane cu totalul din ciorna.
+export function totaluriLaTrecere(totalCiornaLei: string | null, totalDupaLei: string | null | undefined): { inainte: string; dupa: string; diferenta: string } | null {
+  if (totalCiornaLei === null || totalDupaLei === null || totalDupaLei === undefined) return null;
+  const diferenta = Math.round((Number(totalDupaLei) - Number(totalCiornaLei)) * 100) / 100;
+  if (!Number.isFinite(diferenta) || diferenta === 0) return null;
+  return { inainte: lei(totalCiornaLei).replace(/ lei$/, ""), dupa: lei(totalDupaLei), diferenta: `${diferenta > 0 ? "+" : "−"}${lei(Math.abs(diferenta))}` };
+}

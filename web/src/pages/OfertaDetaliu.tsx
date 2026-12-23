@@ -8,6 +8,7 @@ import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
 import { CompunerePret, TotalOferta } from "./oferta/CompunerePret";
+import { EXPLICATIE_COPIE, LAMURIRE_COPIE } from "./oferta/copieText";
 import { CasetaFataDe } from "./oferta/FataDeVarianta";
 import { NumarOferta } from "./oferta/NumarOferta";
 import { BandaSalt } from "./oferta/BandaSalt";
@@ -526,7 +527,7 @@ export function OfertaDetaliu() {
             <MeniuActiuni
               actiuni={[
                 ...actiuniTelefon,
-                { eticheta: "Copiază oferta", explicatie: "ofertă nouă cu aceleași produse și prețuri", onClick: cuPoarta(() => setDialog("copie")), dezactivat: poateSume ? undefined : "doar cine a făcut oferta și Administratorul" },
+                { eticheta: "Copiază oferta", explicatie: EXPLICATIE_COPIE, onClick: cuPoarta(() => setDialog("copie")), dezactivat: poateSume ? undefined : "doar cine a făcut oferta și Administratorul" },
                 { eticheta: "Creează variantă", explicatie: "versiune nouă sub același număr, cu adaosul real păstrat", onClick: cuPoarta(() => void actiune("varianta", async () => (await apiPreturi.varianta(oferta.id)).oferta)), dezactivat: comandata ? "oferta e comandată" : oferta.poateModifica ? undefined : "doar cine a făcut oferta și Administratorul" },
                 { eticheta: "Completare la această ofertă", explicatie: "ofertă nouă legată de aceasta, fără gardă", onClick: cuPoarta(() => deschideMotiv("completare")), dezactivat: oferta.completareLa ? "oferta e ea însăși o completare" : poateSume ? undefined : "doar cine a făcut oferta și Administratorul" },
                 { eticheta: "Leagă ca completare la…", explicatie: "oferta aceasta devine completarea unei oferte inițiale", onClick: cuPoarta(() => deschideMotiv("legare")), dezactivat: oferta.completareLa ? `e deja completare la ${oferta.completareLa.numarComplet}` : poateSume ? undefined : "doar cine a făcut oferta și Administratorul" },
@@ -722,7 +723,7 @@ export function OfertaDetaliu() {
       {dialog === "copie" && (
         <section className="panou">
           <h2>Copiază {oferta.numarComplet}</h2>
-          <p className="mic text-secundar">Ofertă nouă, cu număr nou, aceleași produse și prețuri, „În lucru”, fără istoric. Clientul: același sau altul (vecinul cu un acoperiș asemănător).</p>
+          <p className="mic text-secundar">{LAMURIRE_COPIE}</p>
           <FormularClient client={clientCopie} onSchimba={setClientCopie} onAlegeExistent={(cl) => setClientCopie(dinClient(cl))} />
           <div className="actiuni">
             <button className="buton" type="button" disabled={lucru !== null} onClick={() => void actiune("copie", async () => (await apiStatus.copie(oferta.id, clientCopie)).oferta)}>

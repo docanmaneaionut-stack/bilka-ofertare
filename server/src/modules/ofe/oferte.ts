@@ -41,7 +41,7 @@ import {
   surseDePreluare,
   versiunile,
 } from "./preturi.js";
-import { ciorneleContului, deschideCiorna, EroareCiorna, esteCiornaGoala, gardaCiorna, schemaPentruCine, seteazaPentruCine, stergeCiorna, cePrimesteOferta, ceSchimbaTrecerea, treciLaOferta } from "./ciorna.js";
+import { ciorneleContului, deschideCiorna, EroareCiorna, esteCiornaGoala, gardaCiorna, schemaPentruCine, seteazaPentruCine, stergeCiorna, cePrimesteOferta, ceSchimbaTrecerea, totalDupaTrecere, treciLaOferta } from "./ciorna.js";
 import { atentionarePreturi } from "./preturiBaza.js";
 import { includeProduse } from "./intrareMot.js";
 import { calculeazaStructura, EroareProduse, salveazaProduse, schemaProduse } from "./produse.js";
@@ -455,7 +455,8 @@ oferteRouter.get("/:id/treci-la-oferta", cereRol(...ROLURI_CU_OFERTE), async (re
   }
   try {
     const trecere = await cePrimesteOferta(r.oferta.id, u, dataLocalaAzi());
-    res.json({ trecere: { ...trecere, totalCiornaLei: await totalulInLei(r.oferta.id, u) } });
+    // S33, pasul scurt de dupa oprirea 4 (pct. 12): langa totalul din ciorna, cel de dupa trecere (doar citire)
+    res.json({ trecere: { ...trecere, totalCiornaLei: await totalulInLei(r.oferta.id, u), totalDupaLei: await totalDupaTrecere(r.oferta.id) } });
   } catch (e) {
     if (raspundeEroareCiorna(res, e)) return;
     throw e;

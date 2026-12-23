@@ -155,7 +155,10 @@ const FARA_SERIE = "Contul nu are serie de ofertă; Administratorul o setează �
   v.verifica("reamintirea „Pentru cine e” — fără să completeze nimic în locul omului", f?.reamintire === `Pentru cine e: ${PENTRU_CINE}` && f.valori.Nume === "" && f.valori.Telefon === "", f?.reamintire);
   v.verifica("„Oferta primește”: numărul următor pe seria contului", f?.primeste[0] === `numărul ${numarul(contorInainte + 1)} — următorul pe seria ta`, f?.primeste[0]);
   v.verifica("„Oferta primește”: data de azi și cursul zilei", f?.primeste[1] === `data de azi, ${aziRo}, și cursul zilei, 5,3485`, f?.primeste[1]);
-  v.verifica("ciorna începută pe alt curs: prețurile se recalculează — cu cursul ciornei și totalul din ciornă alături", f?.primeste[2] === `prețurile recalculate la cursul acesta — ciorna era pe 5,0000 (total în ciornă: ${totalCiorna})`, f?.primeste[2]);
+  // S33, pasul scurt de dupa oprirea 4 („Decizii la planul S33” pct. 12, (1)): randul arata si totalul de DUPA trecere
+  const totalDupaAsteptat = (await A1.api(`/api/oferte/${veche.id}/treci-la-oferta`)).trecere?.totalDupaLei;
+  const randPreturi = `prețurile recalculate la cursul acesta — ciorna era pe 5,0000 (totalul: ${totalCiorna.replace(/ lei$/, "")} → ${leiRo(Number(totalDupaAsteptat))}, +${leiRo(Math.round((Number(totalDupaAsteptat) - nr(totalCiorna)) * 100) / 100)})`;
+  v.verifica("ciorna începută pe alt curs: prețurile se recalculează — cu cursul ciornei și cu totalul din ciornă și cel de după trecere alături", f?.primeste[2] === randPreturi, `${f?.primeste[2]} // așteptat: ${randPreturi}`);
   v.verifica("butoanele: „Înapoi la ciornă” și „Treci la ofertă →”", f?.butoane.join(" | ") === "Înapoi la ciornă | Treci la ofertă →", f?.butoane.join(" | "));
   v.verifica("pct. 11: în caseta „Oferta primește”, sub listă, scris la vedere: „După trecere nu mai e cale de întoarcere…” — text obișnuit (culoarea listei), fără bifă și fără buton", f?.faraIntoarcere?.text === FARA_INTOARCERE && f.faraIntoarcere.subLista && f.faraIntoarcere.culoare === f.faraIntoarcere.culoareLista && f.faraIntoarcere.controale === 0, JSON.stringify(f?.faraIntoarcere));
   v.verifica("pct. 11: cursorul ferestrei pornește în primul câmp — telefonul", f?.cursor === "Telefon (obligatoriu la „Comandat”)", f?.cursor);
@@ -203,6 +206,7 @@ const FARA_SERIE = "Contul nu are serie de ofertă; Administratorul o setează �
   p = await pagina(A1);
   v.verifica("după trecere pagina rămâne pe loc și e pagina unei oferte: numărul arătat în fereastră, clientul, statusurile, „Prețuri și documente”, „Salvează”", p.titlu === numarAratat && p.cale === `/oferte/${veche.id}` && p.client === "Popescu Ion S32c · Golești" && p.statusuri && !p.lamurire && p.file[2] === "Prețuri și documente" && p.butoane.includes("Salvează") && !p.butoane.includes("Treci la ofertă"), JSON.stringify([p.titlu, p.client, p.statusuri, p.file[2], p.butoane]));
   v.verifica("pagina o spune: „Ciorna a devenit oferta …, «În lucru»”", p.mesaje.some((m) => m.startsWith(`ok: Ciorna a devenit oferta ${numarAratat}, „În lucru”`)), p.mesaje.join(" || "));
+  v.verifica("pct. 12: totalul de după trecere arătat în fereastră e cel pe care îl are oferta după trecere", p.total === leiRo(Number(totalDupaAsteptat)), `${p.total} / ${totalDupaAsteptat}`);
   const diferenta = Math.round((nr(p.total) - nr(totalCiorna)) * 100) / 100;
   const asteptat = `Totalul din ciornă era ${totalCiorna}; pe cursul de azi e ${p.total} (+${leiRo(diferenta)}).`;
   const totalSpus = p.mesaje.find((m) => /Totalul din ciornă era/.test(m)) ?? "";

@@ -111,6 +111,9 @@ describe("M15 - fereastra „Treci la ofertă”: ce primeste oferta", () => {
       listaSchimbata: false,
       pentruCine: "dna Ionescu, Panciu — revine luni",
       totalCiornaLei: total,
+      // S33, pasul scurt de dupa oprirea 4 („Decizii la planul S33” pct. 12): si totalul de DUPA trecere, calculat
+      // doar in citire - aici cursul si lista sunt aceleasi, deci e totalul din ciorna
+      totalDupaLei: total,
     });
   });
 
@@ -139,6 +142,9 @@ describe("M15 - fereastra „Treci la ofertă”: ce primeste oferta", () => {
     expect(t.status, JSON.stringify(t.body)).toBe(200);
     expect(t.body.trecere.totalCiornaLei).toBe(r.totalCiornaLei);
     expect(Number(t.body.trecere.totalLei)).toBeGreaterThan(Number(r.totalCiornaLei));
+    // S33, pasul scurt de dupa oprirea 4 (pct. 12): fereastra arata INAINTE totalul de dupa trecere - exact cel
+    // pe care il are oferta imediat dupa
+    expect(r.totalDupaLei).toBe(t.body.trecere.totalLei);
   });
 
   it("pe acelasi curs, totalul de dupa trecere e cel din ciorna", async () => {

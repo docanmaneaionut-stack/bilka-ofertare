@@ -20,6 +20,9 @@ import { autentificaAgent, creeazaUtilizatorTest } from "./helpers.js";
 //     merge; adaugat acum intr-o oferta in care n-a fost, e refuzat ca pana acum; atentionarea il spune pe nume;
 //   - copia si „Treci la ofertă” pornesc pe lista activa (se schimba alegerea 4 de la planul S32);
 //   - atentionarea spune cate PRODUSE (nu linii) sunt pe preturi vechi si pe ce lista.
+// Pasul scurt de dupa oprirea 4 („Decizii la planul S33” pct. 12): fereastra „Treci la ofertă” primeste si totalul
+// de DUPA trecere (calculat doar in citire - e cel pe care il are oferta imediat dupa); atentionarea numara separat
+// produsele care AU pret in lista activa, dar altul decat cel din oferta ("produseAltPret" - forma a doua a textului).
 // Testele lucreaza cu DOUA liste de pret ale compartimentului Bilka: cea „veche” (pe care se fac ofertele), apoi
 // una „noua”, activa, cu preturi schimbate si cu un produs lipsa. Lista noua are, pentru toate produsele reale,
 // exact preturile listei de la import - testele si verificarile din browser de dupa acest fisier vad aceleasi
@@ -207,6 +210,9 @@ beforeAll(async () => {
   veche.ciorna = await ciorna(liniiDeBaza());
   veche.ciornaTrecere = await ciorna([{ rubrica: STANDARD, produs: scoasa, cantitate: "6" }, ...liniiDeBaza()]);
   veche.ciornaAmandoua = await ciorna(liniiDeBaza());
+  // pct. 12 (1): o ciorna cu tinta „total cu TVA în lei” - totalul ei nu se misca la trecere
+  veche.ciornaTotalFix = await ciorna(liniiDeBaza());
+  expect((await agent.put(`/api/oferte/${veche.ciornaTotalFix}/preturi`).send({ tinta: { tip: "TOTAL_CU_TVA_LEI", valoare: "20000" } })).status).toBe(200);
   // pentru verificarea din browser (server/scripts/verificari-browser/s33e-preturi-de-baza.cjs): oferte si o ciorna
   // facute pe lista veche, neatinse de testele de aici
   for (const [nume, linii, t] of [
@@ -214,6 +220,8 @@ beforeAll(async () => {
     ["Preturi S33e Golit", liniiDeBaza(), tigla],
     ["Preturi S33e Copie", liniiDeBaza(), tigla],
     ["Preturi S33e Scoase", cuScoase(), tiglaProba],
+    // pct. 12 (2): copiata dupa schimbarea listei, ramane doar cu piesa scoasa din lista (niciun pret de recalculat)
+    ["Preturi S33e Piesa Scoasa", cuScoase(), tigla],
   ] as [string, Linie[], Rand][]) {
     await salveaza(await ofertaNoua(nume), linii, { tigla: t });
   }
@@ -307,7 +315,7 @@ describe("BUG-36 - la salvarea produselor, ce era în ofertă își păstrează 
     expect(pret(b, altul)).not.toBe(pretV.get(altul.id));
     expect(dupa.preturiVechi).toBe(true);
     expect(dupa.listaPret.denumire).toBe(LISTA_VECHE);
-    expect(dupa.atentionarePreturi).toEqual({ produseVechi: 4, produseTotal: 5, listaOfertei: LISTA_VECHE, listaActiva: LISTA_NOUA, aceeasiLista: false, faraPretActiv: [], dezactivate: [] });
+    expect(dupa.atentionarePreturi).toEqual({ produseVechi: 4, produseAltPret: 4, produseTotal: 5, listaOfertei: LISTA_VECHE, listaActiva: LISTA_NOUA, aceeasiLista: false, faraPretActiv: [], dezactivate: [] });
     // produsul nou e si el tinut minte, cu pretul cu care a intrat
     expect(ca4(Number((await memoria(id))![altul.id]))).toBe(pretN.get(altul.id));
   });
@@ -453,7 +461,8 @@ describe("BUG-36 - produsul scos din lista activă sau dezactivat în catalog, d
     const o = await detaliu(veche.scoase);
     expect(o.preturiVechi).toBe(true);
     // 5 produse: tigla de proba (5,00 fata de 5,50), piesa scoasa (fara pret), coama, bordura, surubul (lista veche)
-    expect(o.atentionarePreturi).toEqual({ produseVechi: 5, produseTotal: 5, listaOfertei: LISTA_VECHE, listaActiva: LISTA_NOUA, aceeasiLista: false, faraPretActiv: [NUME_SCOASA], dezactivate: [NUME_TIGLA] });
+    // (dintre cele 5, piesa scoasa nu are pret in lista activa: 4 au pret acolo, dar altul)
+    expect(o.atentionarePreturi).toEqual({ produseVechi: 5, produseAltPret: 4, produseTotal: 5, listaOfertei: LISTA_VECHE, listaActiva: LISTA_NOUA, aceeasiLista: false, faraPretActiv: [NUME_SCOASA], dezactivate: [NUME_TIGLA] });
   });
 
   it("nu e oprire: statusul merge mai departe", async () => {
@@ -508,7 +517,7 @@ describe("BUG-36 - un preț corectat de mână în lista activă", () => {
     const dupa = await salveaza(id, [{ rubrica: STANDARD, produs: corectata, cantitate: "9" }, ...liniiDeBaza()]);
     expect(pret(await baze(id), corectata)).toBe("2.0000");
     expect(dupa.preturiVechi).toBe(true);
-    expect(dupa.atentionarePreturi).toEqual({ produseVechi: 1, produseTotal: 5, listaOfertei: LISTA_NOUA, listaActiva: LISTA_NOUA, aceeasiLista: true, faraPretActiv: [], dezactivate: [] });
+    expect(dupa.atentionarePreturi).toEqual({ produseVechi: 1, produseAltPret: 1, produseTotal: 5, listaOfertei: LISTA_NOUA, listaActiva: LISTA_NOUA, aceeasiLista: true, faraPretActiv: [], dezactivate: [] });
     // la cerere, trece pe pretul corectat
     const r = await agent.post(`/api/oferte/${id}/recalculeaza-preturi`);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
@@ -531,7 +540,8 @@ describe("BUG-36 - copia pornește pe lista activă", () => {
     expect(pret(b, scoasa)).toBe("3.0000");
     expect(pret(b, tiglaProba)).toBe("5.0000");
     expect(await memoria(id)).toBeNull();
-    expect(r.body.oferta.atentionarePreturi).toEqual({ produseVechi: 2, produseTotal: 5, listaOfertei: LISTA_NOUA, listaActiva: LISTA_NOUA, aceeasiLista: true, faraPretActiv: [NUME_SCOASA], dezactivate: [NUME_TIGLA] });
+    // pct. 12 (2): cu pret in lista activa, dar altul - doar tigla dezactivata (5,00 fata de 5,50); piesa scoasa nu se numara
+    expect(r.body.oferta.atentionarePreturi).toEqual({ produseVechi: 2, produseAltPret: 1, produseTotal: 5, listaOfertei: LISTA_NOUA, listaActiva: LISTA_NOUA, aceeasiLista: true, faraPretActiv: [NUME_SCOASA], dezactivate: [NUME_TIGLA] });
     // oferta de la care a plecat nu e atinsa
     const sursa = await baze(veche.copie);
     for (const p of [coama, bordura, surub]) expect(pret(sursa, p), p.denumire).toBe(pretV.get(p.id));
@@ -571,22 +581,45 @@ describe("BUG-36 - „Treci la ofertă” pornește pe lista activă", () => {
     for (const p of [tigla, coama, bordura, surub]) expect(pret(b, p), p.denumire).toBe(pretN.get(p.id));
     // produsul fara pret in lista activa ramane cu pretul lui si e numit
     expect(pret(b, scoasa)).toBe("3.0000");
-    expect(r.body.oferta.atentionarePreturi).toEqual({ produseVechi: 1, produseTotal: 5, listaOfertei: LISTA_NOUA, listaActiva: LISTA_NOUA, aceeasiLista: true, faraPretActiv: [NUME_SCOASA], dezactivate: [] });
+    // pct. 12 (2): niciun produs cu pret in lista activa nu difera - ramane doar randul cu numele
+    expect(r.body.oferta.atentionarePreturi).toEqual({ produseVechi: 1, produseAltPret: 0, produseTotal: 5, listaOfertei: LISTA_NOUA, listaActiva: LISTA_NOUA, aceeasiLista: true, faraPretActiv: [NUME_SCOASA], dezactivate: [] });
     expect(await memoria(id)).toBeNull();
     // raspunsul spune ce s-a schimbat, pentru mentiunea de dupa trecere
     const dupa = totaluri(r.body.oferta).total;
     expect(Number(dupa)).toBeGreaterThan(Number(totaluri(inCiorna).total));
     expect(r.body.trecere).toEqual({ totalCiornaLei: totaluri(inCiorna).total, totalLei: dupa, cursSchimbat: false, listaSchimbata: true });
+    // pct. 12 (1): fereastra a aratat inainte exact totalul de dupa trecere (altul decat cel din ciorna)
+    expect(f.totalDupaLei).toBe(dupa);
+    expect(f.totalDupaLei).not.toBe(f.totalCiornaLei);
   });
 
   it("și cursul, și lista schimbate: fereastra și răspunsul le spun pe amândouă", async () => {
     const id = veche.ciornaAmandoua;
     await prisma.oferta.update({ where: { id }, data: { cursBnr: "5.0000", cursAchizitie: "5.0500", dataCurs: new Date(`${dataLocala(-10)}T00:00:00Z`), sursaCurs: "test vechi" } });
-    expect(await fereastra(id)).toMatchObject({ cursSchimbat: true, listaSchimbata: true, cursCiorna: "5.0000" });
+    const f = await fereastra(id);
+    expect(f).toMatchObject({ cursSchimbat: true, listaSchimbata: true, cursCiorna: "5.0000" });
+    // fereastra doar citeste: ciorna e tot pe cursul si pe preturile ei
+    expect((await prisma.oferta.findUniqueOrThrow({ where: { id }, select: { cursBnr: true } })).cursBnr.toFixed(4)).toBe("5.0000");
+    expect(pret(await bazeDinBaza(id), coama)).toBe(pretV.get(coama.id));
     const r = await trece(id, "Probă S33e Trecere Amândouă");
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.trecere).toMatchObject({ cursSchimbat: true, listaSchimbata: true });
+    // pct. 12 (1): totalul de dupa trecere, aratat inainte, e cel pe care il are oferta - pe cursul zilei si pe lista activa
+    expect(f.totalDupaLei).toBe(r.body.trecere.totalLei);
+    expect(Number(f.totalDupaLei)).toBeGreaterThan(Number(f.totalCiornaLei));
     expect(pret(await baze(id), coama)).toBe(pretN.get(coama.id));
+  });
+
+  it("ținta „total cu TVA în lei”: lista s-a schimbat, dar totalul rămâne cel discutat (se mișcă doar restul de rotunjire, câțiva bani)", async () => {
+    const id = veche.ciornaTotalFix;
+    const f = await fereastra(id);
+    expect(f).toMatchObject({ listaSchimbata: true, cursSchimbat: false });
+    // totalul e tinta de 20.000 lei, cu restul de rotunjire al motorului (sub un leu), inainte si dupa
+    for (const total of [f.totalCiornaLei, f.totalDupaLei]) expect(Math.abs(Number(total) - 20000)).toBeLessThan(1);
+    const r = await trece(id, "Probă S33e Trecere Total Fix");
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    // si aici fereastra a aratat exact totalul de dupa trecere
+    expect(r.body.trecere).toMatchObject({ totalCiornaLei: f.totalCiornaLei, totalLei: f.totalDupaLei, listaSchimbata: true });
   });
 
   it("cu lista neschimbată între timp: nimic nou în fereastră, prețurile rămân cele din ciornă", async () => {
@@ -594,7 +627,7 @@ describe("BUG-36 - „Treci la ofertă” pornește pe lista activă", () => {
     expect(c.status, JSON.stringify(c.body)).toBe(201);
     const id = c.body.oferta.id as string;
     const inCiorna = await salveaza(id, liniiDeBaza());
-    expect(await fereastra(id)).toMatchObject({ cursSchimbat: false, listaSchimbata: false });
+    expect(await fereastra(id)).toMatchObject({ cursSchimbat: false, listaSchimbata: false, totalCiornaLei: totaluri(inCiorna).total, totalDupaLei: totaluri(inCiorna).total });
     const r = await trece(id, "Probă S33e Trecere Neschimbată");
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.trecere).toEqual({ totalCiornaLei: totaluri(inCiorna).total, totalLei: totaluri(inCiorna).total, cursSchimbat: false, listaSchimbata: false });

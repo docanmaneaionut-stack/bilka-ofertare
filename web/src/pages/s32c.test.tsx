@@ -16,6 +16,10 @@ import { textTrecere } from "./oferta/ciornaText";
 // - in caseta „Oferta primește”, sub lista, scris la vedere: „După trecere nu mai e cale de întoarcere…” (nu si
 //   contului fara serie); cursorul ferestrei porneste in primul camp (telefonul);
 // - BUG-35: dupa trecere pagina urca la inceputul filei, ca mesajul trecerii si mentiunea totalului sa fie la vedere.
+// Pasul scurt de dupa oprirea 4 a S33 (MODIFICARI-S33.md v1.6, „Decizii la planul S33” pct. 12, (1)):
+// - cand trecerea schimba cursul sau lista de preturi si amandoua totalurile se pot calcula, randul despre preturi
+//   arata si totalul de DUPA trecere: „(totalul: 15.266,81 → 16.961,86 lei, +1.695,05 lei)” in locul lui „(total în
+//   ciornă: …)”; cand totalul nu se schimba sau nu se poate calcula, randul ramane cum era.
 
 const FARA_INTOARCERE = "După trecere nu mai e cale de întoarcere: oferta rămâne în listă, cu numărul ei, și nu se mai șterge.";
 
@@ -90,27 +94,45 @@ describe("M15 - fereastra „Treci la ofertă”", () => {
   });
 
   it("ciorna inceputa pe alt curs: fereastra spune ca preturile se recalculeaza si cat era totalul in ciorna", async () => {
-    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, cursCiorna: "5.0412", cursSchimbat: true, avertizareCurs: "curs de ieri / offline: cursul BNR al zilei nu a putut fi preluat" } });
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, cursCiorna: "5.0412", cursSchimbat: true, totalDupaLei: "24812.40", avertizareCurs: "curs de ieri / offline: cursul BNR al zilei nu a putut fi preluat" } });
     fereastra();
     const primeste = await screen.findByRole("list", { name: "Oferta primește" });
-    expect(primeste).toHaveTextContent("prețurile recalculate la cursul acesta — ciorna era pe 5,0412 (total în ciornă: 24.560,12 lei)");
+    // pct. 12 (1): si totalul de dupa trecere, cu diferenta
+    expect(primeste).toHaveTextContent("prețurile recalculate la cursul acesta — ciorna era pe 5,0412 (totalul: 24.560,12 → 24.812,40 lei, +252,28 lei)");
     expect(screen.getByText(/curs de ieri \/ offline/)).toBeInTheDocument();
   });
 
   // S33, oprirea 4 (BUG-36; „Decizii la planul S33” pct. 11): oferta porneste pe lista de preturi ACTIVA. Cand
   // vreun pret de baza din ciorna difera de cel din lista activa, fereastra o spune inainte de trecere.
   it("lista de preturi schimbata intre timp (si cursul): „recalculate la cursul și la lista de prețuri de azi”, cu totalul din ciorna alaturi", async () => {
-    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, cursCiorna: "5.0412", cursSchimbat: true, listaSchimbata: true } });
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, cursCiorna: "5.0412", cursSchimbat: true, listaSchimbata: true, totalCiornaLei: "15266.81", totalDupaLei: "16961.86" } });
     fereastra();
     const primeste = await screen.findByRole("list", { name: "Oferta primește" });
-    expect(primeste).toHaveTextContent("prețurile recalculate la cursul și la lista de prețuri de azi — ciorna era pe 5,0412 (total în ciornă: 24.560,12 lei)");
+    expect(primeste).toHaveTextContent("prețurile recalculate la cursul și la lista de prețuri de azi — ciorna era pe 5,0412 (totalul: 15.266,81 → 16.961,86 lei, +1.695,05 lei)");
+    // totalul de dupa trecere e scris apasat
+    expect([...primeste.querySelectorAll("strong")].map((s) => s.textContent)).toContain("16.961,86 lei");
   });
 
   it("doar lista de preturi schimbata (cursul e acelasi): „recalculate la lista de prețuri de azi”", async () => {
-    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, listaSchimbata: true } });
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, listaSchimbata: true, totalDupaLei: "24100.00" } });
     fereastra();
     const primeste = await screen.findByRole("list", { name: "Oferta primește" });
-    expect(primeste).toHaveTextContent("prețurile recalculate la lista de prețuri de azi — cursul e același (total în ciornă: 24.560,12 lei)");
+    // cand scade, cu „−”
+    expect(primeste).toHaveTextContent("prețurile recalculate la lista de prețuri de azi — cursul e același (totalul: 24.560,12 → 24.100,00 lei, −460,12 lei)");
+  });
+
+  it("totalul nu se schimba la trecere (tinta „total cu TVA în lei”) sau nu se poate calcula: randul ramane cum era", async () => {
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, listaSchimbata: true, totalDupaLei: "24560.12" } });
+    const { unmount } = render(
+      <MemoryRouter>
+        <TreciLaOferta oferta={ciorna} onInapoi={() => undefined} onTrecuta={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("list", { name: "Oferta primește" })).toHaveTextContent("prețurile recalculate la lista de prețuri de azi — cursul e același (total în ciornă: 24.560,12 lei)");
+    unmount();
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, cursCiorna: "5.0412", cursSchimbat: true, totalDupaLei: null } });
+    fereastra();
+    expect(await screen.findByRole("list", { name: "Oferta primește" })).toHaveTextContent("prețurile recalculate la cursul acesta — ciorna era pe 5,0412 (total în ciornă: 24.560,12 lei)");
   });
 
   it("lista neschimbata: nimic nou in fereastra", async () => {

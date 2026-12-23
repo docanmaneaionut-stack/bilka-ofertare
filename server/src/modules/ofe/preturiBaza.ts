@@ -90,6 +90,18 @@ export async function trecePeListaActiva(tx: Prisma.TransactionClient, ofertaId:
   }
 }
 
+// oferta asa cum ar arata dupa trecerea pe lista activa, DOAR IN MEMORIE (nimic nu se scrie): aceleasi randuri, cu
+// preturile de baza pe care le-ar pune trecePeListaActiva. Din ea se calculeaza totalul de dupa trecere, aratat in
+// fereastra „Treci la ofertă” inainte de confirmare (S33, pasul scurt de dupa oprirea 4; „Decizii…” pct. 12).
+export async function cuPreturileListeiActive<I extends CuPret, L extends CuPret, T extends { invelitori: I[]; linii: L[] }>(o: T): Promise<T> {
+  const noi = await preturiDeTrecere(cuProdus([...o.invelitori, ...o.linii]), prisma);
+  const cuPret = <R extends CuPret>(r: R): R => {
+    const p = r.produsId ? noi.get(r.produsId) : undefined;
+    return p ? { ...r, pretBazaEur: p } : r;
+  };
+  return { ...o, invelitori: o.invelitori.map(cuPret), linii: o.linii.map(cuPret) };
+}
+
 // ar schimba trecerea pe lista activa vreun pret de baza al ofertei? (fereastra „Treci la ofertă”; doar citire)
 export async function arSchimbaListaActiva(ofertaId: string): Promise<boolean> {
   const o = await prisma.oferta.findUnique({ where: { id: ofertaId }, select: SELECT_PRODUSELE_OFERTEI });
@@ -110,6 +122,9 @@ export async function arSchimbaListaActiva(ofertaId: string): Promise<boolean> {
 export interface AtentionarePreturi {
   // produsele al caror pret de baza din oferta difera de cel de acum din lista activa (sau nu mai au pret in ea)
   produseVechi: number;
+  // dintre ele, cele care AU pret in lista activa, dar altul decat cel din oferta - pe ele le numara forma a doua
+  // a textului („… au alt preț decât cel de acum din lista activă”) si doar ele au ce recalcula (pct. 12)
+  produseAltPret: number;
   produseTotal: number;
   // lista scrisa pe oferta si cea activa acum; "aceeasiLista" = oferta e pe lista activa (un pret din ea a fost corectat)
   listaOfertei: string | null;
@@ -136,11 +151,14 @@ export async function atentionarePreturi(o: { listaPretId: string | null; listaP
   const [active, inactive] = await Promise.all([preturiActive(ids), prisma.produs.findMany({ where: { id: { in: ids }, activ: false }, select: { id: true } })]);
   const dezactivat = new Set(inactive.map((p) => p.id));
   let produseVechi = 0;
+  let produseAltPret = 0;
   const faraPretActiv: string[] = [];
   const dezactivate: string[] = [];
   for (const [id, p] of produse) {
     const a = active.get(id);
-    if (!a || p.preturi.some((x) => !a.pret.equals(x))) produseVechi += 1;
+    const altPret = a !== undefined && p.preturi.some((x) => !a.pret.equals(x));
+    if (!a || altPret) produseVechi += 1;
+    if (altPret) produseAltPret += 1;
     if (!a) faraPretActiv.push(p.denumire);
     else if (dezactivat.has(id)) dezactivate.push(p.denumire);
   }
@@ -148,6 +166,7 @@ export async function atentionarePreturi(o: { listaPretId: string | null; listaP
   const activa = await listaActiva();
   return {
     produseVechi,
+    produseAltPret,
     produseTotal: produse.size,
     listaOfertei: o.listaPret?.denumire ?? null,
     listaActiva: activa?.denumire ?? null,
