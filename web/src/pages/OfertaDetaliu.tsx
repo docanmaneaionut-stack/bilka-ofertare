@@ -9,6 +9,7 @@ import { lei, nr } from "../lib/numere";
 import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
 import { CompunerePret, TotalOferta } from "./oferta/CompunerePret";
 import { CasetaFataDe } from "./oferta/FataDeVarianta";
+import { NumarOferta } from "./oferta/NumarOferta";
 import { LAMURIRE_CIORNA, textTrecere } from "./oferta/ciornaText";
 import { DupaTrecere, TreciLaOferta } from "./oferta/TreciLaOferta";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
@@ -437,10 +438,7 @@ export function OfertaDetaliu() {
               </>
             ) : (
               <>
-                <h1>
-                  {oferta.numarComplet}
-                  {oferta.versiune > 1 ? ` · varianta ${oferta.versiune}` : ""}
-                </h1>
+                <NumarOferta numar={oferta.numarComplet} versiune={oferta.versiune} />
                 <span className="client-oferta">
                   {oferta.client.nume}
                   {(oferta.localitate ?? oferta.client.localitate) ? ` · ${oferta.localitate ?? oferta.client.localitate}` : ""}
@@ -470,7 +468,7 @@ export function OfertaDetaliu() {
           </div>
           <div className="actiuni rand-oferta-dreapta">
             {/* S33 (M21 a): totalul se poate deschide - „Din ce e compus prețul”, din orice fila */}
-            {total && <TotalOferta total={total} compunere={oferta.compunere} nesalvat={salvareProduse !== "salvat"} onRand={laRubrica} onOprire={laOprire} fataDe={oferta.fataDeVarianta} onFataDe={() => mergiLa("preturi", { id: "fata-de-varianta" })} />}
+            {total && <TotalOferta total={total} compunere={oferta.compunere} nesalvat={salvareProduse !== "salvat"} onRand={laRubrica} onOprire={laOprire} fataDe={oferta.fataDeVarianta} onFataDe={() => mergiLa("preturi", { id: "fata-de-varianta" })} oprire={oprire && etichetaOprire ? etichetaOprire : null} />}
             <span className={`eticheta stare-salvare ${stare.fel}`} aria-live="polite">
               {stare.text}
             </span>

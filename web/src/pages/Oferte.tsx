@@ -22,6 +22,7 @@ import {
 import { MeniuActiuni } from "../components/MeniuActiuni";
 import { ButonCiorna, CiorneleMele } from "./oferta/Ciorna";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { perioadaRo } from "../lib/dataAzi";
 import { euro, lei, textRo } from "../lib/numere";
 import { useUtilizator } from "../contextUtilizator";
 
@@ -32,11 +33,9 @@ import { useUtilizator } from "../contextUtilizator";
 type Perioada = "90" | "luna" | "an" | "interval";
 
 function perioadaInDate(p: Perioada, deLa: string, panaLa: string): { deLa?: string; panaLa?: string } {
-  const azi = new Date();
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
   if (p === "90") return {};
-  if (p === "luna") return { deLa: iso(new Date(azi.getFullYear(), azi.getMonth(), 1)), panaLa: iso(azi) };
-  if (p === "an") return { deLa: `${azi.getFullYear()}-01-01`, panaLa: iso(azi) };
+  // BUG-38: capetele se iau dupa ora Romaniei, dintr-un singur loc
+  if (p === "luna" || p === "an") return perioadaRo(p);
   return { ...(deLa ? { deLa } : {}), ...(panaLa ? { panaLa } : {}) };
 }
 

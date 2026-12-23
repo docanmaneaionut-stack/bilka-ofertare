@@ -6,3 +6,10 @@ const ZIUA_RO = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest",
 export function aziRo(acum: Date = new Date()): string {
   return ZIUA_RO.format(acum);
 }
+
+// Capetele perioadelor gata facute din filtre (BUG-38), tot dupa ora Romaniei: „Luna aceasta” = de la 1 ale lunii
+// pana azi; „Anul acesta” = de la 1 ianuarie pana azi.
+export function perioadaRo(fel: "luna" | "an", acum: Date = new Date()): { deLa: string; panaLa: string } {
+  const azi = aziRo(acum);
+  return { deLa: fel === "luna" ? `${azi.slice(0, 7)}-01` : `${azi.slice(0, 4)}-01-01`, panaLa: azi };
+}

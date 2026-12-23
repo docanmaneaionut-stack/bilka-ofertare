@@ -89,9 +89,11 @@ type PropsTotal = Omit<PropsLista, "compunere" | "id"> & {
   // S33 (M21 b): pe o varianta, diferenta fata de varianta din care a fost facuta; clicul duce la caseta ei
   fataDe?: FataDeVarianta | null;
   onFataDe?: () => void;
+  // V16: numele opririi ofertei („accesorii pe altă cheie”) - pe telefon, in randul de sus ramane doar semnul rosu, aici
+  oprire?: string | null;
 };
 
-export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire, fataDe, onFataDe }: PropsTotal) {
+export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire, fataDe, onFataDe, oprire }: PropsTotal) {
   const [deschisa, setDeschisa] = useState(false);
   const buton = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLDivElement>(null);
@@ -131,6 +133,11 @@ export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire, fata
     <span className="total-cadru">
       <button ref={buton} type="button" className={`total-buton${deschisa ? " deschis" : ""}`} aria-expanded={deschisa} aria-haspopup="dialog" onClick={() => setDeschisa((v) => !v)} title={`totalul documentului, în lei — clic: ${TITLU.toLowerCase()}`}>
         <strong className="total-oferta">{total}</strong>
+        {oprire && (
+          <span className="total-oprire" title={`oferta e oprită: ${oprire}`}>
+            ●
+          </span>
+        )}
         {n > 0 && (
           <span className="total-semn" title={`${n} ${n === 1 ? "rubrică e" : "rubrici sunt"} pe altă culoare decât învelitoarea`}>
             ⚠<span className="doar-lat"> {n} pe altă culoare</span>

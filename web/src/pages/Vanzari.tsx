@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiComenzi, apiVanzari, dataRo, type ContScurt, type FiltreVanzari, type RandVanzari, type StatisticiVanzari } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { perioadaRo } from "../lib/dataAzi";
 import { lei } from "../lib/numere";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
@@ -15,10 +16,9 @@ type Perioada = "luna" | "an" | "interval";
 
 
 function perioadaInDate(p: Perioada, deLa: string, panaLa: string): { deLa?: string; panaLa?: string } {
-  const azi = new Date();
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  // „Luna aceasta” o hotaraste serverul (dupa ora Romaniei); BUG-38: „Anul acesta” isi ia capetele tot dupa ea
   if (p === "luna") return {};
-  if (p === "an") return { deLa: `${azi.getFullYear()}-01-01`, panaLa: iso(azi) };
+  if (p === "an") return perioadaRo("an");
   return { ...(deLa ? { deLa } : {}), ...(panaLa ? { panaLa } : {}) };
 }
 

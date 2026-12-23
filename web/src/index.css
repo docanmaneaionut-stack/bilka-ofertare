@@ -2874,7 +2874,7 @@ button.fata-de-legatura {
   /* in capul paginii: diferenta sta pe al doilea rand al butonului de total */
   button.total-buton:has(.total-fata-de) {
     display: inline-grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(4, auto);
     justify-content: end;
     row-gap: 0;
   }
@@ -2927,5 +2927,38 @@ button.fata-de-legatura {
   }
   .fd-cap .buton {
     margin-left: 0;
+  }
+}
+
+/* V16 (docs/OBSERVATII-ECRAN.md v1.11): pe telefon, la oferta oprita, randul de sus nu mai iese din ecran -
+   mentiunea rosie cu numele opririi nu mai sta in el; ramane semnul rosu, pe butonul de total (numele opririi se
+   citeste in lista deschisa din total si in fila „Produse”). Tot pe telefon, varianta se scrie scurt langa numar
+   („· v2”). Pe desktop nu se schimba nimic. */
+.total-oprire {
+  display: none;
+}
+@media (max-width: 720px) {
+  .total-oprire {
+    display: inline;
+    color: var(--rosu);
+    font-size: 11px;
+  }
+  .rand-oferta-dreapta:has(.total-oprire) .mentiune-oprire {
+    display: none;
+  }
+  .varianta-lung {
+    display: none;
+  }
+  .varianta::after {
+    content: attr(data-scurt);
+    font-size: 12px;
+  }
+  /* loc pentru numar si varianta, intregi, langa total: spatiul dintre cele doua jumatati ale randului se strange,
+     iar numarul unei variante se scrie cu un punct mai mic */
+  .rand-oferta {
+    gap: 6px;
+  }
+  .rand-oferta-stanga h1:has(.varianta) {
+    font-size: 14px;
   }
 }

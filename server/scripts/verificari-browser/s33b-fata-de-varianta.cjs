@@ -13,7 +13,12 @@
 //   - varianta 3 facuta din a 2-a se compara cu a 2-a; randul rosu cu „Du-mă acolo”; rubrica scoasa;
 //   - varianta facuta inainte de S33: mentiunea „softul nu știe din ce variantă a fost făcută…”; randul galben
 //     la curs diferit;
-//   - compararea nu modifica niciuna dintre variante.
+//   - compararea nu modifica niciuna dintre variante;
+//   - V16 (docs/OBSERVATII-ECRAN.md v1.11): pe telefon, la oferta oprita, randul de sus tine cat ecranul - in el
+//     ramane doar semnul rosu, pe butonul de total; varianta se scrie scurt langa numar („· v3”); pe desktop
+//     mentiunea rosie si „varianta 3” raman ca inainte;
+//   - BUG-38 (docs/CERERI-BUG-S25.md v2.25): „Luna aceasta” si „Anul acesta” din Oferte, Comenzi si Vânzări cer
+//     serverului perioada de la 1 ale lunii / 1 ianuarie pana azi, dupa ora Romaniei.
 // Desktop si 390 px (prima captura e cea de telefon). Folosire: node s33b-fata-de-varianta.cjs <adresa> <parola> <folder-capturi>
 const { pauza, verificari, porneste, conectat } = require("./comun.cjs");
 const [BAZA, PAROLA, CAPTURI] = process.argv.slice(2);
@@ -99,6 +104,24 @@ const S = "-s33b@exemplu.local";
         ecran: { lat: document.documentElement.clientWidth, inalt: window.innerHeight },
         paginaLat: document.documentElement.scrollWidth,
         baraDreapta: Math.round(Math.max(0, ...[...document.querySelectorAll(".rand-oferta-dreapta > *")].filter(laVedere).map((e) => e.getBoundingClientRect().right))),
+        // V16: ce e in randul de sus
+        sus: (() => {
+          const h = document.querySelector(".rand-oferta-stanga h1");
+          const mentiune = document.querySelector(".rand-oferta-dreapta .mentiune-oprire");
+          const semn = document.querySelector("button.total-buton .total-oprire");
+          const salveaza = [...document.querySelectorAll(".rand-oferta-dreapta button")].find((x) => text(x) === "Salvează");
+          const stanga = document.querySelector(".rand-oferta-stanga");
+          return {
+            titlu: text(h),
+            scurt: h?.querySelector(".varianta") ? getComputedStyle(h.querySelector(".varianta"), "::after").content.replace(/^"|"$/g, "") : "",
+            lungLaVedere: laVedere(h?.querySelector(".varianta-lung")),
+            titluIntreg: h && stanga ? h.getBoundingClientRect().right <= stanga.getBoundingClientRect().right + 1 && h.scrollWidth <= h.clientWidth + 1 : false,
+            mentiune: laVedere(mentiune) ? text(mentiune) : null,
+            semn: laVedere(semn) ? { text: text(semn), titlu: semn.getAttribute("title"), culoare: getComputedStyle(semn).color } : null,
+            salveazaDreapta: salveaza ? Math.round(salveaza.getBoundingClientRect().right) : null,
+            punctFila: laVedere(document.querySelector("#tab-produse .fila-rezumat.lipsa")),
+          };
+        })(),
         url: location.pathname,
       };
     });
@@ -152,6 +175,24 @@ const S = "-s33b@exemplu.local";
   s = await stare();
   v.verifica("390 px: pe varianta 3, rândul roșu încape în ecran, cu „Du-mă acolo”", s.caseta && s.caseta.randuri.filter((r) => r.rosu).length === 1 && /Du-mă acolo/.test(s.caseta.randuri.find((r) => r.rosu).oprire) && s.caseta.celMaiLat <= s.ecran.lat, `${s.caseta?.randuri.filter((r) => r.rosu).length} roșii; până la ${s.caseta?.celMaiLat}`);
   await A.captura("b-03-telefon-rand-rosu");
+  // V16: randul de sus al ofertei oprite, pe telefon - in fiecare fila
+  for (const f of ["generale", "produse", "preturi"]) {
+    await fila(f);
+    s = await stare();
+    v.verifica(`V16, 390 px, fila ${f}: rândul de sus al ofertei oprite ține cât ecranul („Salvează” întreg, pagina nu se trage în lateral)`, s.paginaLat <= s.ecran.lat && s.baraDreapta <= s.ecran.lat && s.sus.salveazaDreapta !== null && s.sus.salveazaDreapta <= s.ecran.lat, `pagina ${s.paginaLat} / ecran ${s.ecran.lat}; bara până la ${s.baraDreapta}; „Salvează” până la ${s.sus.salveazaDreapta}`);
+    v.verifica(`V16, 390 px, fila ${f}: în rândul de sus rămâne doar semnul roșu, pe butonul de total — fără mențiunea cu numele opririi`, s.sus.mentiune === null && s.sus.semn && s.sus.semn.text === "●" && s.sus.semn.titlu === "oferta e oprită: accesorii pe altă cheie", JSON.stringify({ mentiune: s.sus.mentiune, semn: s.sus.semn }));
+    v.verifica(`V16, 390 px, fila ${f}: numărul și varianta se văd întregi, cu varianta scrisă scurt („· v3”)`, s.sus.scurt === " · v3" && !s.sus.lungLaVedere && s.sus.titluIntreg, JSON.stringify({ scurt: s.sus.scurt, lung: s.sus.lungLaVedere, intreg: s.sus.titluIntreg, titlu: s.sus.titlu }));
+  }
+  v.verifica("V16, 390 px: numele opririi rămâne de citit — punctul roșu pe fila „Produse” și rândul roșu din lista deschisă din total", s.sus.punctFila && (await (async () => {
+    await A.page.click("button.total-buton");
+    await pauza(300);
+    const r = await A.page.evaluate(() => [...document.querySelectorAll(".compunere-plutitoare .compunere-rand.rosu")].map((li) => (li.textContent ?? "").replace(/\s+/g, " ")));
+    await A.page.keyboard.press("Escape");
+    await pauza(200);
+    return r.length === 1 && /accesorii pe altă cheie — oprește oferta/.test(r[0]);
+  })()));
+  await fila("generale");
+  await A.captura("b-09-telefon-oferta-oprita-randul-de-sus");
   await A.desktop();
 
   // ------------------------------------------------------------------ desktop: varianta 2 fata de varianta 1
@@ -203,6 +244,7 @@ const S = "-s33b@exemplu.local";
   const f3 = V[3].fataDeVarianta;
   await deschide(V[3]);
   s = await stare();
+  v.verifica("V16, desktop: nimic schimbat — mențiunea roșie cu numele opririi stă în rândul de sus, fără semnul de pe total; „varianta 3” scris întreg", s.sus.mentiune === "accesorii pe altă cheie" && s.sus.semn === null && s.sus.lungLaVedere && (s.sus.scurt === "none" || s.sus.scurt === "") && s.sus.titlu.endsWith("· varianta 3") && s.paginaLat <= s.ecran.lat, JSON.stringify(s.sus));
   v.verifica("desktop: varianta 3, făcută din a 2-a, se compară cu a 2-a (lângă total: „… față de varianta 2”)", s.langaTotal && s.langaTotal.text === `${cuSemn(f3.diferentaLei)} lei față de varianta 2`, JSON.stringify(s.langaTotal));
   await A.page.click("button.fata-de-buton");
   await pauza(700);
@@ -242,6 +284,39 @@ const S = "-s33b@exemplu.local";
   // ------------------------------------------------------------------ doar compara
   const dupa = JSON.stringify((await Promise.all([V[1], V[2], V[3]].map((o) => detaliu(o.id)))).map((o) => [o.updatedAt, o.preturi.rezultat.totaluri.documentTotalLei]));
   v.verifica("compararea nu a modificat nimic în niciuna dintre variante (aceeași ultimă modificare, aceleași totaluri)", dupa === inainte, `${inainte} → ${dupa}`);
+  // ------------------------------------------------------------------ BUG-38: capetele filtrelor de perioada
+  const aziRo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const cereri = [];
+  A.page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (/^\/api\/(oferte|comenzi|comenzi\/vanzari|vanzari)\/?$/.test(u.pathname)) cereri.push({ cale: u.pathname, deLa: u.searchParams.get("deLa"), panaLa: u.searchParams.get("panaLa") });
+  });
+  const alegePerioada = async (cale, valoare) => {
+    cereri.length = 0;
+    await A.page.evaluate((val) => {
+      const sel = [...document.querySelectorAll("select")].find((x) => [...x.options].some((o) => o.textContent === "Luna aceasta"));
+      const pune = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
+      pune.call(sel, val);
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }, valoare);
+    await pauza(900);
+    return cereri[cereri.length - 1] ?? null;
+  };
+  for (const [nume, cale] of [["Oferte", "/oferte"], ["Comenzi", "/comenzi"]]) {
+    await A.mergi(cale, "select");
+    await pauza(600);
+    const luna = await alegePerioada(cale, "luna");
+    v.verifica(`BUG-38, ${nume}: „Luna aceasta” cere de la 1 ale lunii până azi (ora României)`, luna && luna.deLa === `${aziRo.slice(0, 7)}-01` && luna.panaLa === aziRo, JSON.stringify(luna));
+    const an = await alegePerioada(cale, "an");
+    v.verifica(`BUG-38, ${nume}: „Anul acesta” cere de la 1 ianuarie până azi (ora României)`, an && an.deLa === `${aziRo.slice(0, 4)}-01-01` && an.panaLa === aziRo, JSON.stringify(an));
+  }
+  await A.mergi("/vanzari", "select");
+  await pauza(600);
+  const anV = await alegePerioada("/vanzari", "an");
+  v.verifica("BUG-38, Vânzări: „Anul acesta” cere de la 1 ianuarie până azi (ora României)", anV && anV.deLa === `${aziRo.slice(0, 4)}-01-01` && anV.panaLa === aziRo, JSON.stringify(anV));
+  const lunaV = await alegePerioada("/vanzari", "luna");
+  v.verifica("BUG-38, Vânzări: „Luna aceasta” nu trimite capete — luna o hotărăște serverul, după ora României", lunaV && lunaV.deLa === null && lunaV.panaLa === null, JSON.stringify(lunaV));
+
   await A.mergi("/oferte", "table, .tabel, main");
   v.verifica("în lista de oferte nu apare nimic din comparație", await A.page.evaluate(() => !document.querySelector(".fata-de-buton, .fata-de-varianta, .total-fata-de")));
 
