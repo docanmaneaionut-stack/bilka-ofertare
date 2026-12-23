@@ -1,6 +1,6 @@
 # Observații de ecran — pentru S18 (finisajul vizual)
 
-Versiunea 1.9 · 22 decembrie 2026 (se adaugă V14 — bara ofertei pe telefon) · v1.8 · 16 decembrie 2026 (V13 hotărâtă) · v1.7 · 26 noiembrie 2026 · Scris de Claude (chat) din observațiile lui Ionuț și ale testerilor. Se completează pe măsură ce apar, pe ecrane; înainte de S18, Claude chat face simulări grafice pentru punctele mai mari, Ionuț le alege, iar planul S18 pornește de la lista finală. **Nimic de funcționalitate aici** — acelea sunt în `CERERI-BUG-S25.md`.
+Versiunea 1.10 · 23 decembrie 2026 (se adaugă V15 — butonul „+ Adaugă accesorii speciale pentru învelitoarea secundară …” iese din ecran pe telefon) · v1.9 · 22 decembrie 2026 (se adaugă V14 — bara ofertei pe telefon) · v1.8 · 16 decembrie 2026 (V13 hotărâtă) · v1.7 · 26 noiembrie 2026 · Scris de Claude (chat) din observațiile lui Ionuț și ale testerilor. Se completează pe măsură ce apar, pe ecrane; înainte de S18, Claude chat face simulări grafice pentru punctele mai mari, Ionuț le alege, iar planul S18 pornește de la lista finală. **Nimic de funcționalitate aici** — acelea sunt în `CERERI-BUG-S25.md`.
 
 Legendă priorități: **A** deranjează la fiecare folosire · **B** vizibil, de făcut în S18 · **C** gust, dacă încape.
 
@@ -53,3 +53,4 @@ Legendă priorități: **A** deranjează la fiecare folosire · **B** vizibil, d
 | Nr | Observația | Prioritate | Simulare / decizie |
 |---|---|---|---|
 | V14 | (22.12, găsit de Code la S31, oprirea 4) Pe telefon (390 px), bara fixă de sus a paginii ofertei (de la M12, S29) iese cu 4 px din lățimea ecranului: pagina se poate trage puțin în lateral. | B | de corectat la începutul S32 (`MODIFICARI-S32.md`); mic, fără simulare — **făcut S32, oprirea 1** (22.12.2026, commit „S32, oprirea 1: ce se încasează la livrare se hotărăște din lista metodelor (M22), bara ofertei pe telefon (V14)”): bara ține exact cât ecranul; captura `S32-capturi/a-07` |
+| V15 | (23.12, găsit de Code la S33, oprirea 1) Pe telefon (390 px), în fila Produse, la ofertele cu învelitoare secundară, butonul „+ Adaugă accesorii speciale pentru învelitoarea secundară …” e mai lat decât ecranul cu 28 px: pagina se poate trage în lateral. Exista dinainte de S33. | B | de corectat la începutul opririi 2 a S33 (`MODIFICARI-S33.md`, „Decizii la planul S33”, punctul 7); mic, fără simulare |
