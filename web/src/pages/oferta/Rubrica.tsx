@@ -62,7 +62,7 @@ export function Rubrica({ rubrica, titlu, catalog, stare, set, poate, categorieP
           <Sectiune key={inv.cheie} rubrica={rubrica} categorie={categoriaInvelitorii(inv.produsId) ?? categoriePrincipala} cheie={cheieInvelitoare(inv)} invelitoare={inv.cheie} titlu={`pentru învelitoarea secundară ${inv.model} · ${textCheie(cheieInvelitoare(inv))}`} stare={stare} set={set} poate={poate} catalog={catalog} />
         ) : (
           poate && (
-            <button key={inv.cheie} className="buton secundar mic" type="button" tabIndex={-1} onClick={() => setSecundareDeschise((d) => [...d, inv.cheie])} style={{ marginRight: 8 }}>
+            <button key={inv.cheie} className="buton secundar mic buton-lung" type="button" tabIndex={-1} onClick={() => setSecundareDeschise((d) => [...d, inv.cheie])} style={{ marginRight: 8 }}>
               + Adaugă {rubrica === "Fixare și etanșare" ? "fixare" : "accesorii"} pentru învelitoarea secundară ({inv.model} {textCheie(cheieInvelitoare(inv))})
             </button>
           )

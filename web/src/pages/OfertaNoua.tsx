@@ -4,6 +4,7 @@ import { apiCurs, apiOfertare, apiOferte, dataRo, type Client, type ClientDate, 
 import { clientGol, dinClient, FormularClient } from "../components/FormularClient";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { useUtilizator } from "../contextUtilizator";
+import { aziRo } from "../lib/dataAzi";
 
 // "+ Oferta noua" (FISA-OFERTARE cap. 1, 2): antetul (firma si agentul contului,
 // data, cele doua cursuri) + clientul -> oferta "In lucru" salvata si deschisa.
@@ -15,7 +16,8 @@ export function OfertaNoua() {
   const [client, setClient] = useState<ClientDate>(clientGol());
   // S27 (BUG-15): clientul ales din sugestii (pe telefon sau pe nume); alt nume scris dupa = nu mai e el
   const [ales, setAles] = useState<Client | null>(null);
-  const [data, setData] = useState(new Date().toISOString().slice(0, 10));
+  // ziua de azi dupa ora Romaniei (BUG-37)
+  const [data, setData] = useState(() => aziRo());
   const [sursaClient, setSursaClient] = useState("");
   // eroarea cererii, nu doar textul: motivele validarii se arata la camp (BUG-4)
   const [eroare, setEroare] = useState<unknown>(null);

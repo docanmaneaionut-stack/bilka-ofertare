@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiImport, apiListe, type ImportPropunere as TipPropunere, type Problema, type RaportImport, type SchimbareCamp } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { Sectiune, TabelPaginat } from "../components/TabelPaginat";
+import { aziRo } from "../lib/dataAzi";
 import { dataRo } from "./ListePret";
 
 const TITLU_REFERINTA: Record<string, string> = {
@@ -115,7 +116,8 @@ export function ImportPropunere() {
   const [eroare, setEroare] = useState<string | null>(null);
   const [mesaj, setMesaj] = useState<string | null>(null);
   const [denumire, setDenumire] = useState("");
-  const [valabilaDeLa, setValabilaDeLa] = useState(new Date().toISOString().slice(0, 10));
+  // ziua de azi dupa ora Romaniei (BUG-37)
+  const [valabilaDeLa, setValabilaDeLa] = useState(() => aziRo());
   const [seLucreaza, setSeLucreaza] = useState(false);
 
   async function incarca() {

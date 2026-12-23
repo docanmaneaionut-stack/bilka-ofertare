@@ -167,8 +167,11 @@ export function grupeleOfertei(o: OfertaPentruCompunere): Grupa[] {
       const ca = invelitori.length > 1 ? `ca ${numeInv(k)}` : "ca învelitoarea";
       // la fixare se spune culoarea pieselor colorate (cele cu finisaj); fara ele, nimic de spus
       const colorate = id !== "fixare" || aLor.some((l) => curat(l.finisaj));
-      const peCe = id === "fixare" ? (colorate ? numeCuloare(i.culoare, i.finisaj) || FARA : FARA) : sir([finisajScurt(i.finisaj ?? undefined), i.grosime, numeCuloare(i.culoare, i.finisaj)]);
-      adauga({ loc: `${id}:inv:${k + 1}`, rubrica: id, nume: R[id], peCe, caInvelitoarea: colorate && peCe !== FARA ? ca : null, linii: aLor.map((l) => l.id), invelitoareId: i.id, fel: "produse" });
+      const culoarea = id === "fixare" ? (colorate ? numeCuloare(i.culoare, i.finisaj) || FARA : FARA) : sir([finisajScurt(i.finisaj ?? undefined), i.grosime, numeCuloare(i.culoare, i.finisaj)]);
+      // fara nimic de spus despre culoare: la doua sau mai multe invelitori randul spune macar a cui e („Decizii la
+      // planul S33”, pct. 7) - altfel doua randuri „Fixare și etanșare” cu liniuta nu se pot deosebi
+      const peCe = culoarea === FARA && invelitori.length > 1 ? `pentru ${numeInv(k)}` : culoarea;
+      adauga({ loc: `${id}:inv:${k + 1}`, rubrica: id, nume: R[id], peCe, caInvelitoarea: colorate && culoarea !== FARA ? ca : null, linii: aLor.map((l) => l.id), invelitoareId: i.id, fel: "produse" });
     });
     peChei(
       rubrica.filter((l) => !legata(l)),

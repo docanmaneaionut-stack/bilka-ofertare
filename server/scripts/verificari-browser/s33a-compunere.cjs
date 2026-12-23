@@ -96,7 +96,8 @@ const S = "-s33a@exemplu.local";
   const E07 = await gaseste("Model E07");
   const ROSU = await gaseste("Rosu Alta Cheie");
   const COMANDATA = await gaseste("Comandata S33a");
-  v.verifica("ofertele lăsate de testul de server există (Model E11, Model E07, Rosu Alta Cheie, Comandata S33a)", E11 && E07 && ROSU && COMANDATA);
+  const FIX2 = await gaseste("Fixare Doua Invelitori");
+  v.verifica("ofertele lăsate de testul de server există (Model E11, Model E07, Rosu Alta Cheie, Comandata S33a, Fixare Doua Invelitori)", E11 && E07 && ROSU && COMANDATA && FIX2);
   const o1 = await detaliu(E11);
   const total1 = leiRo(o1.compunere.totalLei);
 
@@ -122,6 +123,22 @@ const S = "-s33a@exemplu.local";
   s = await stare();
   v.verifica("390 px: în fila „Prețuri și documente” lista stă deschisă, prima", s.inFila && s.inFila.prima && s.inFila.randuri.length === o1.compunere.randuri.length && s.inFila.cutie.dreapta <= s.ecran.lat, JSON.stringify({ prima: s.inFila?.prima, randuri: s.inFila?.randuri.length, cutie: s.inFila?.cutie }));
   await A.captura("a-02-telefon-fila-preturi");
+
+  // V15 (docs/OBSERVATII-ECRAN.md v1.10): in fila Produse, butoanele „+ Adaugă … pentru învelitoarea secundară (…)”
+  // nu mai ies din ecranul de telefon (textul lung se rupe pe doua randuri) - pagina nu se mai trage in lateral
+  for (const [nume, id] of [["Model E11", E11], ["Fixare Doua Invelitori", FIX2]]) {
+    await A.mergi(`/oferte/${id}`, "button.total-buton");
+    await fila("produse");
+    const m = await A.page.evaluate(() => {
+      const lat = document.documentElement.clientWidth;
+      const butoane = [...document.querySelectorAll("button.buton")].filter((e) => /pentru învelitoarea secundară/.test(e.textContent) && e.offsetParent !== null);
+      butoane[0]?.scrollIntoView({ block: "center" });
+      return { lat, pagina: document.documentElement.scrollWidth, butoane: butoane.map((e) => ({ text: e.textContent.trim().slice(0, 70), dreapta: Math.round(e.getBoundingClientRect().right) })) };
+    });
+    v.verifica(`V15, 390 px, „${nume}”: butoanele „+ Adaugă … pentru învelitoarea secundară” încap în ecran; pagina nu se trage în lateral`, m.butoane.length > 0 && m.pagina <= m.lat && m.butoane.every((b) => b.dreapta <= m.lat), JSON.stringify(m));
+    await pauza(300);
+    if (id === FIX2) await A.captura("a-09-telefon-buton-invelitoare-secundara");
+  }
   await A.desktop();
 
   // ------------------------------------------------------------------ desktop: din fiecare fila
@@ -137,6 +154,9 @@ const S = "-s33a@exemplu.local";
     if (id === "produse") {
       verificaLista("desktop", s.plutitoare, s, o1);
       v.verifica("desktop: capul de tabel (Rubrica · Pe ce e · Cât · Cu TVA) e la vedere; „pe ce e” spune modelul, finisajul, grosimea, culoarea", s.plutitoare.antet && s.plutitoare.randuri[0].nume === "Învelitoare principală" && s.plutitoare.randuri[0].pe === o1.compunere.randuri[0].peCe && / mp$/.test(s.plutitoare.randuri[0].cat), `${s.plutitoare.randuri[0].pe} — ${s.plutitoare.randuri[0].cat}`);
+      // „Decizii la planul S33”, pct. 7: la doua invelitori, randul fara nicio piesa colorata spune a cui e
+      const fixari = s.plutitoare.randuri.filter((x) => x.nume === "Fixare și etanșare").map((x) => x.pe);
+      v.verifica("desktop: cele două rânduri „Fixare și etanșare” se deosebesc — cel fără piese colorate spune „pentru învelitoarea secundară 2”, nu liniuță", fixari.length === 2 && fixari[1] === "pentru învelitoarea secundară 2" && !fixari.includes("—"), fixari.join(" | "));
       v.verifica("desktop: semnul galben pe rândurile aflate pe altă culoare (învelitoarea secundară, al doilea sistem pluvial), și doar pe ele", s.plutitoare.randuri.filter((r) => r.galben).map((r) => r.nume).join() === "Învelitoare secundară 2,Sistem pluvial B" && s.plutitoare.randuri.every((r) => !r.rosu), s.plutitoare.randuri.find((r) => r.galben)?.semn);
       await A.captura("a-03-desktop-lista-din-total");
     }

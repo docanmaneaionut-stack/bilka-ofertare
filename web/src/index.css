@@ -2706,3 +2706,17 @@ button.total-buton.deschis {
     font-size: var(--text-sec);
   }
 }
+
+/* V15 (docs/OBSERVATII-ECRAN.md v1.10): butoanele cu text lung din fila Produse („+ Adaugă accesorii … pentru
+   învelitoarea secundară (…)”) nu mai ies din ecranul de telefon - textul se rupe pe doua randuri. */
+@media (max-width: 720px) {
+  .buton.buton-lung {
+    max-width: 100%;
+    height: auto;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    white-space: normal;
+    text-align: left;
+    justify-content: flex-start;
+  }
+}

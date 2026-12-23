@@ -378,6 +378,30 @@ describe("rândurile: câte unul pe fiecare învelitoare și pe fiecare rubrică
     expect(randul(o, "fixare:inv:1")).toMatchObject({ peCe: "RAL 7016", caInvelitoarea: "ca învelitoarea", cat: "2 produse" });
     verificaAdunarea(o, "fixare");
   });
+
+  // „Decizii la planul S33”, pct. 7: la doua sau mai multe invelitori, randul fara nicio piesa colorata spune a cui e
+  it("două învelitori, fixare fără nicio piesă colorată la fiecare: rândul spune a cui e — „pentru învelitoarea …” în loc de liniuță", async () => {
+    const fixare = await lista(MAT);
+    const necolorat = fixare.find((p) => !p.finisaj)!;
+    const colorat = fixare.find((p) => p.finisaj)!;
+    const id = await ofertaNoua("Fixare Doua Invelitori");
+    const inv = [{ produs: t18("mat", "0,50 mm"), culoare: "RAL 7016" }, { produs: t18("mat", "0,50 mm"), culoare: "RAL 8017" }];
+    let o = await salveaza(id, inv, [
+      { rubrica: FIXARE, produs: necolorat, cantitate: "3", invelitoare: "I1" },
+      { rubrica: FIXARE, produs: necolorat, cantitate: "2", invelitoare: "I2" },
+    ]);
+    expect(randul(o, "fixare:inv:1")).toMatchObject({ nume: "Fixare și etanșare", peCe: "pentru învelitoarea principală", caInvelitoarea: null });
+    expect(randul(o, "fixare:inv:2")).toMatchObject({ nume: "Fixare și etanșare", peCe: "pentru învelitoarea secundară 2", caInvelitoarea: null, altaCuloare: null });
+    verificaAdunarea(o, "fixare, două învelitori");
+    // cu o piesa colorata, randul spune iar culoarea ei si „ca învelitoarea …”
+    o = await salveaza(id, inv, [
+      { rubrica: FIXARE, produs: necolorat, cantitate: "3", invelitoare: "I1" },
+      { rubrica: FIXARE, produs: necolorat, cantitate: "2", invelitoare: "I2" },
+      { rubrica: FIXARE, produs: colorat, cantitate: "2", invelitoare: "I2" },
+    ]);
+    expect(randul(o, "fixare:inv:1")).toMatchObject({ peCe: "pentru învelitoarea principală", caInvelitoarea: null });
+    expect(randul(o, "fixare:inv:2")).toMatchObject({ peCe: "RAL 8017", caInvelitoarea: "ca învelitoarea secundară 2" });
+  });
 });
 
 describe("rândul roșu: rubrica ce oprește oferta (opririle din S31, arătate și lângă preț)", () => {

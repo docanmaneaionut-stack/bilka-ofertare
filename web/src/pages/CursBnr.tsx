@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiCurs, dataRo, type CursAzi, type CursZi, type IncercareCurs } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { aziRo } from "../lib/dataAzi";
 
 // Zona tehnica - Curs BNR (FISA-OFERTARE 11.8): cursul valabil acum, ultimele
 // cursuri, preluare manuala (BNR, rezerva cursbnr.ro) si introducere manuala
@@ -10,7 +11,8 @@ export function CursBnr() {
   const [ultimaIncercare, setUltimaIncercare] = useState<IncercareCurs | null>(null);
   const [eroare, setEroare] = useState<string | null>(null);
   const [mesaj, setMesaj] = useState<string | null>(null);
-  const [data, setData] = useState(new Date().toISOString().slice(0, 10));
+  // ziua de azi dupa ora Romaniei (BUG-37)
+  const [data, setData] = useState(() => aziRo());
   const [curs, setCurs] = useState("");
   const [seLucreaza, setSeLucreaza] = useState(false);
 

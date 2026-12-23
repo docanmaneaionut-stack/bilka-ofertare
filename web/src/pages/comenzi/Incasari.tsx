@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { apiComenzi, dataRo, type ComandaDetaliu } from "../../api";
 import { Camp } from "../../components/ui";
+import { aziRo } from "../../lib/dataAzi";
 import { cuVirgula, lei } from "../../lib/numere";
 import { AlegeMetoda } from "./AlegeMetoda";
 import { ETICHETA_FEL, FELURI_INCASARE, ramaneDupa, sumaPentruServer, textDupaFel, type FelIncasare } from "./plata";
@@ -20,7 +21,8 @@ export function CasetaIncasari({ c, ocupat, ruleaza, ajustare = null }: { c: Com
   // metoda unei sume noi porneste de la cea a comenzii (cat e inca in lista)
   const metodaComenzii = c.metodaPlata && metode.includes(c.metodaPlata) ? c.metodaPlata : null;
   const [suma, setSuma] = useState("");
-  const [data, setData] = useState(() => new Date().toISOString().slice(0, 10));
+  // BUG-37: ziua de azi dupa ora Romaniei (dupa ora universala, intre miezul noptii si ora 2 iesea ziua de ieri)
+  const [data, setData] = useState(() => aziRo());
   const [ce, setCe] = useState("");
   const [fel, setFel] = useState<FelIncasare | null>(null);
   // cat nu a ales nimeni altceva pe suma in lucru (null), metoda ei urmeaza metoda comenzii

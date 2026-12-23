@@ -50,7 +50,7 @@ export function Speciale2ML({ catalog, stare, set, poate }: Props) {
           <SectiuneSpeciale key={inv.cheie} catalog={catalog} stare={stare} set={set} poate={poate} tinta={{ invelitoare: inv.cheie, cheie: cheieInvelitoare(inv) }} titlu={`pentru învelitoarea secundară ${inv.model} · ${textCheie(cheieInvelitoare(inv))}`} />
         ) : (
           poate && (
-            <button key={inv.cheie} className="buton secundar mic" type="button" tabIndex={-1} onClick={() => setSecundareDeschise((d) => [...d, inv.cheie])}>
+            <button key={inv.cheie} className="buton secundar mic buton-lung" type="button" tabIndex={-1} onClick={() => setSecundareDeschise((d) => [...d, inv.cheie])}>
               + Adaugă accesorii speciale pentru învelitoarea secundară ({inv.model})
             </button>
           )
