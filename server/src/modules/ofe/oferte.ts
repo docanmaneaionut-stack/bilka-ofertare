@@ -31,7 +31,6 @@ import {
   EroareGarda,
   EroarePreturi,
   faCurenta,
-  suntPreturiVechi,
   preiaPreturiDinOferta,
   recalculeazaPreturiDeBaza,
   reimprospateazaCursul,
@@ -42,7 +41,8 @@ import {
   surseDePreluare,
   versiunile,
 } from "./preturi.js";
-import { ciorneleContului, deschideCiorna, EroareCiorna, esteCiornaGoala, gardaCiorna, schemaPentruCine, seteazaPentruCine, stergeCiorna, cePrimesteOferta, treciLaOferta } from "./ciorna.js";
+import { ciorneleContului, deschideCiorna, EroareCiorna, esteCiornaGoala, gardaCiorna, schemaPentruCine, seteazaPentruCine, stergeCiorna, cePrimesteOferta, ceSchimbaTrecerea, treciLaOferta } from "./ciorna.js";
+import { atentionarePreturi } from "./preturiBaza.js";
 import { includeProduse } from "./intrareMot.js";
 import { calculeazaStructura, EroareProduse, salveazaProduse, schemaProduse } from "./produse.js";
 import { seteazaContor, urmatorulNumar } from "./numerotare.js";
@@ -472,6 +472,8 @@ oferteRouter.post("/:id/treci-la-oferta", cereRol(...ROLURI_CU_OFERTE), async (r
   }
   const corp = z.object({ client: schemaClient, antet: schemaAntet.optional(), clientExistentId: z.string().min(1).nullish() }).parse(req.body);
   const totalCiornaLei = await totalulInLei(r.oferta.id, u);
+  // S33 (BUG-36): ce schimba trecerea in preturi (cursul, lista) - citit inaintea ei, pentru mentiunea de dupa
+  const schimbari = await ceSchimbaTrecerea(r.oferta.id);
   try {
     await treciLaOferta(r.oferta.id, u, dataLocalaAzi(), corp);
   } catch (e) {
@@ -480,7 +482,7 @@ oferteRouter.post("/:id/treci-la-oferta", cereRol(...ROLURI_CU_OFERTE), async (r
   }
   await scrieCreare(u, "Oferta", r.oferta.id);
   const oferta = await detaliu(r.oferta.id, u);
-  res.json({ oferta, trecere: { totalCiornaLei, totalLei: oferta.preturi.rezultat?.totaluri.documentTotalLei ?? null } });
+  res.json({ oferta, trecere: { totalCiornaLei, totalLei: oferta.preturi.rezultat?.totaluri.documentTotalLei ?? null, ...schimbari } });
 });
 
 // ---------------------------------------------------------------- detaliu
@@ -507,7 +509,10 @@ async function detaliu(id: string, u: Utilizator) {
     },
   });
   const cuPreturi = vedePreturiDeBaza(u);
-  const preturiVechi = await suntPreturiVechi([...o.invelitori, ...o.linii]);
+  // S33 (BUG-36): atentionarea despre preturile de baza - cate produse sunt pe preturi vechi, pe ce lista, si
+  // produsele care nu mai sunt in lista activa, pe nume (fara cifre de pret: pleaca si spre Agent)
+  const atentionare = await atentionarePreturi(o);
+  const preturiVechi = (atentionare?.produseVechi ?? 0) > 0;
   // S30 (M13): locatia lucrarii - a ofertei pana la "Comandat"; apoi cea de pe comanda (acolo se corecteaza):
   // neschimbata = cu tot ce stia oferta (coordonate, de unde vine); corectata pe comanda = doar linkul de acolo
   const locatiaOfertei = o.locatieUrl ? { url: o.locatieUrl, lat: o.locatieLat?.toString() ?? null, lng: o.locatieLng?.toString() ?? null, sursa: o.locatieSursa, precizieM: o.locatiePrecizieM, de: o.locatieDeNume, la: o.locatieLa } : null;
@@ -565,6 +570,7 @@ async function detaliu(id: string, u: Utilizator) {
     tinta: { tip: o.tintaTip, valoare: o.tintaValoare.toString() },
     // "⚠ preturi vechi" (11.8): un pret de baza din snapshot difera de lista activa a produsului
     preturiVechi,
+    atentionarePreturi: atentionare,
     preluataDin: o.preluataDin ? { id: o.preluataDin.id, numarComplet: numarComplet(o.preluataDin.serie, o.preluataDin.numar) } : null,
     // S15: avansul, montatorul / recomandarea, comanda minima, rezultatul salvat, istoricul
     avansLei: o.avansLei?.toString() ?? null,

@@ -107,6 +107,8 @@ describe("M15 - fereastra „Treci la ofertă”: ce primeste oferta", () => {
       avertizareCurs: null,
       cursCiorna: "5.3485",
       cursSchimbat: false,
+      // S33, oprirea 4 (BUG-36): si daca lista de preturi activa ar schimba vreun pret de baza al ciornei
+      listaSchimbata: false,
       pentruCine: "dna Ionescu, Panciu — revine luni",
       totalCiornaLei: total,
     });
@@ -144,7 +146,8 @@ describe("M15 - fereastra „Treci la ofertă”: ce primeste oferta", () => {
     const r = (await ceVaPrimi(id).expect(200)).body.trecere;
     const t = await trece(id, clientNou("Probă S32c Același Curs"));
     expect(t.status, JSON.stringify(t.body)).toBe(200);
-    expect(t.body.trecere).toEqual({ totalCiornaLei: r.totalCiornaLei, totalLei: r.totalCiornaLei });
+    // S33, oprirea 4 (BUG-36): raspunsul spune si ce s-a schimbat la trecere - cursul, lista de preturi
+    expect(t.body.trecere).toEqual({ totalCiornaLei: r.totalCiornaLei, totalLei: r.totalCiornaLei, cursSchimbat: false, listaSchimbata: false });
   });
 
   it("ciorna fara produse: fara total; „Pentru cine e” necompletat ramane gol", async () => {

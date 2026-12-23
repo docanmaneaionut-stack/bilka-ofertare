@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OfertaDetaliu, ProdusEditor } from "../../api";
-import { cantitateaLiniei, catalogulLiniilor, idurileLiniilor, invelitoareGoala, sistemulLiniei, spreServer, stareDinOferta, stareGoala, treaptaDinDenumire, type InvelitoareUI, type LinieUI, type StareEditor } from "./editor";
+import { cantitateaLiniei, catalogulLiniilor, idurileLiniilor, invelitoareGoala, sistemulLiniei, spreServer, stareDinOferta, stareGoala, treaptaDinDenumire, type InvelitoareUI, type LinieUI, type StareEditor, cuInvelitorileOfertei } from "./editor";
 
 // S25b (BUG-12): cele trei moduri de cantitate (FISA-OFERTARE 3.2) - spre motor pleaca, in fiecare
 // mod, exact ce pleca si inainte de S25 in modul acela: panotaj -> doar pozitiile; mp direct -> doar
@@ -147,6 +147,19 @@ describe("oferta redeschisa: treapta, sistemul, linia salvata (S29b)", () => {
   const LUNGIMI = "Accesorii speciale la lungimi (ML)";
   const SPECIALE = "Accesorii speciale (2 ML)";
   const PLUVIAL = "Sistem pluvial";
+
+  // S33 (BUG-36, „Decizii la planul S33” pct. 11, testul i): invelitoarea ofertei dezactivata intre timp in
+  // catalog nu mai vine in catalogul editorului - se ia din produsele trimise odata cu oferta, ca pagina s-o arate
+  it("invelitoarea dezactivata in catalog e adusa din produsele ofertei; cele din catalog raman cum sunt", () => {
+    const activa = catalog("t1", { denumire: "Țiglă activă" });
+    const dezactivata = catalog("t9", { denumire: "Țiglă dezactivată" });
+    const o = { ...oferta([salvata("l0", "Învelitori", "t9"), salvata("l1", SPECIALE, "sp5")], [dezactivata, catalog("sp5", {})]), invelitori: [{ id: "i1", produsId: "t9" }, { id: "i2", produsId: "t1" }] } as unknown as OfertaDetaliu;
+    expect(cuInvelitorileOfertei([activa], o).map((p) => p.id)).toEqual(["t1", "t9"]);
+    // nimic de adus: aceeasi lista, neatinsa
+    const lista = [activa, dezactivata];
+    expect(cuInvelitorileOfertei(lista, o)).toBe(lista);
+    expect(cuInvelitorileOfertei(lista, oferta([]))).toBe(lista);
+  });
 
   it("linia la lungimi si cea de speciale 2 ML isi aduc treapta din catalog (D05, nu D01)", () => {
     const o = oferta(

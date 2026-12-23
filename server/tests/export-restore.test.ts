@@ -19,6 +19,8 @@ const app = creeazaApp();
 const EMAIL_EXPORT_ADMIN = "export-http-admin@exemplu.local";
 const EMAIL_EXPORT_FIRMA = "export-firma-admin@exemplu.local";
 // rezultatul salvat la "Comandat" (Json): minimul pe care il citeste lista de oferte
+// S33 (migrarea 33, BUG-36): memoria preturilor de baza ale unei oferte ({ produsId: pret })
+const MEMORIE_PRETURI = { "produs-proba-1": "4.4100", "produs-proba-2": "0.0525" };
 const REZULTAT_SALVAT = { totaluri: { documentCuTvaEur: "3178.46", documentTotalLei: "17000.00" }, cantitati: { invelitori: [], accesoriiMl: [], sipci: [] }, linii: [], pachete: [], formulareBilka: [], avertizari: [] };
 let firmaA: string;
 let firmaB: string;
@@ -73,7 +75,8 @@ beforeAll(async () => {
   const o2 = await oferta(firmaA, adminFirma.id, client.id, "EXF", 2, { completareLaId: o1.id, preluataDinId: o1.id, motivCompletare: "Altele" });
   const oB = await oferta(firmaB, agentB.id, clientB.id, "EXB", 1);
   // S33 (migrarea 32, M21 b): o varianta a ofertei o2, care tine minte din ce varianta a fost facuta
-  ofertaA2Varianta = (await oferta(firmaA, adminFirma.id, client.id, "EXF", 2, { versiune: 2, curenta: false, variantaDinId: o2.id })).id;
+  // S33 (migrarea 33, BUG-36): varianta tine minte si preturile de baza ale produselor care au fost in ea
+  ofertaA2Varianta = (await oferta(firmaA, adminFirma.id, client.id, "EXF", 2, { versiune: 2, curenta: false, variantaDinId: o2.id, preturiBazaProduse: MEMORIE_PRETURI })).id;
   ofertaA1 = o1.id;
   ofertaA2 = o2.id;
   // S32 (M15): doua ciorne ale firmei A (una stearsa, una cu „Pentru cine e”), pe clientul tehnic - trec prin
@@ -217,6 +220,9 @@ describe("Export 'descarca tot' si restaurare", () => {
     expect(o2.variantaDinId).toBeNull();
     const varianta = await prismaRestore.oferta.findUniqueOrThrow({ where: { id: ofertaA2Varianta } });
     expect([varianta.versiune, varianta.curenta, varianta.variantaDinId]).toEqual([2, false, ofertaA2]);
+    // S33 (migrarea 33): memoria preturilor de baza trece prin export si restaurare; goala ramane goala
+    expect(varianta.preturiBazaProduse).toEqual(MEMORIE_PRETURI);
+    expect(o2.preturiBazaProduse).toBeNull();
     const o1 = await prismaRestore.oferta.findUniqueOrThrow({ where: { id: ofertaA1 }, include: { invelitori: { include: { panotaj: true } }, linii: { include: { pozitii: true } }, sipci: { include: { tronsoane: true } }, zonaB: true, istoric: true, atasamente: true, notite: true, documente: true, comanda: true } });
     expect(o1.status).toBe("COMANDAT");
     expect(o1.rezultatMotor).toEqual(REZULTAT_SALVAT);

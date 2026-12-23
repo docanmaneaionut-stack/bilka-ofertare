@@ -18,6 +18,7 @@ import { includeProduse, intrareMot, type OfertaCuProduse } from "./intrareMot.j
 import { inOrdineaDeAfisare, rangDeAfisare } from "./ordineAfisare.js";
 import { locatiaDe, locatiaPentruCompletare } from "./locatie.js";
 import { opririOferta } from "./opriri.js";
+import { listaActiva as listaDePretActiva, preturiActive, trecePeListaActiva } from "./preturiBaza.js";
 import { urmatorulNumar } from "./numerotare.js";
 import { filtruVizibilitateOferte, poateVedeaOferta, vedePreturiDeBaza } from "./vizibilitate.js";
 
@@ -286,6 +287,8 @@ export async function creeazaVarianta(ofertaId: string, u: Utilizator): Promise<
         sursaCurs: baza.sursaCurs,
         avertizareCurs: baza.avertizareCurs,
         listaPretId: baza.listaPretId,
+        // S33 (BUG-36): varianta mosteneste ce tine minte oferta de baza despre preturile produselor ei
+        preturiBazaProduse: baza.preturiBazaProduse === null ? Prisma.DbNull : (baza.preturiBazaProduse as Prisma.InputJsonValue),
         tvaPct: baza.tvaPct,
         modPrezentare: baza.modPrezentare,
         discountGeneralPct: baza.discountGeneralPct,
@@ -349,13 +352,16 @@ async function copiazaCopiii(tx: Prisma.TransactionClient, baza: OfertaCuProduse
 }
 
 // "copiaza oferta" (cap. 15, meniul ⋯): oferta noua, numar nou pe seria contului,
-// aceleasi produse si preturi, "In lucru", fara istoric; clientul preluat sau
-// altul (vecinul cu un acoperis asemanator); cursurile zilei, ca la orice oferta noua
+// aceleasi produse si preturi de vanzare, "In lucru", fara istoric; clientul preluat sau
+// altul (vecinul cu un acoperis asemanator); cursurile zilei, ca la orice oferta noua.
+// S33 (BUG-36, „Decizii la planul S33” pct. 11): copia e oferta noua - PORNESTE PE LISTA ACTIVA: preturile de
+// baza se iau din ea chiar la copiere (produsul fara pret activ sau dezactivat ramane cu pretul lui), iar
+// memoria preturilor porneste goala.
 export async function copiazaOferta(ofertaId: string, u: Utilizator, client: DateClient | undefined): Promise<string> {
   const baza = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: includeProduse });
   if (!u.serieOferta || !u.firmaId) throw new EroarePreturi("Contul nu are serie de ofertă sau firmă");
   const curs = await cursulZilei();
-  const listaActiva = await prisma.listaPret.findFirst({ where: { status: "ACTIVA" }, orderBy: { activataLa: "desc" }, select: { id: true } });
+  const listaActiva = await listaDePretActiva();
   const serie = u.serieOferta;
   return prisma.$transaction(async (tx) => {
     const clientId = client ? (await gasesteSauCreeazaClient(tx, client, u)).client.id : baza.clientId;
@@ -393,6 +399,7 @@ export async function copiazaOferta(ofertaId: string, u: Utilizator, client: Dat
       },
     });
     await copiazaCopiii(tx, baza, noua.id);
+    await trecePeListaActiva(tx, noua.id);
     return noua.id;
   });
 }
@@ -595,37 +602,13 @@ export async function reimprospateazaCursul(ofertaId: string, u: Utilizator): Pr
   });
 }
 
-// pretul activ al fiecarui produs: din lista activa a compartimentului lui (fiecare
-// compartiment - Bilka, mai tarziu Fakro - are lista lui; la mai multe, cea
-// activata ultima)
-async function preturiActive(ids: string[]): Promise<Map<string, { pret: Prisma.Decimal; listaPretId: string }>> {
-  const randuri = await prisma.pretListaProdus.findMany({
-    where: { produsId: { in: ids }, listaPret: { status: "ACTIVA" } },
-    select: { produsId: true, pret: true, listaPretId: true, listaPret: { select: { activataLa: true } } },
-  });
-  randuri.sort((a, b) => (b.listaPret.activataLa?.getTime() ?? 0) - (a.listaPret.activataLa?.getTime() ?? 0));
-  const m = new Map<string, { pret: Prisma.Decimal; listaPretId: string }>();
-  for (const r of randuri) if (!m.has(r.produsId)) m.set(r.produsId, { pret: r.pret, listaPretId: r.listaPretId });
-  return m;
-}
-
-type ProdusSnapshot = { produsId: string | null; pretBazaEur: Prisma.Decimal };
-
-// "⚠ preturi vechi" (11.8): un snapshot e vechi cand pretul de baza al produsului
-// din lista activa difera de el (sau produsul nu mai are pret activ)
-export async function suntPreturiVechi(produse: ProdusSnapshot[]): Promise<boolean> {
-  const ids = [...new Set(produse.map((p) => p.produsId).filter((x): x is string => Boolean(x)))];
-  if (ids.length === 0) return false;
-  const active = await preturiActive(ids);
-  return produse.some((p) => {
-    if (!p.produsId) return false;
-    const a = active.get(p.produsId);
-    return !a || !a.pret.equals(p.pretBazaEur);
-  });
-}
+// "⚠ preturi vechi" (11.8): un snapshot e vechi cand pretul de baza al produsului din lista activa difera de el
+// (sau produsul nu mai are pret activ). De la S33 (BUG-36) regula si textul atentionarii stau in preturiBaza.ts
+// (atentionarePreturi), impreuna cu pretul activ al produselor (preturiActive).
 
 // "recalculeaza": preturile de baza din snapshot se refac din listele active;
-// fara istoric cat e "In lucru"
+// fara istoric cat e "In lucru". S33 (BUG-36): toata oferta trece pe lista activa,
+// deci ce tinea minte despre preturile produselor ei se goleste.
 export async function recalculeazaPreturiDeBaza(ofertaId: string, u: Utilizator): Promise<void> {
   const o = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: includeProduse });
   if (o.status !== "IN_LUCRU") throw new EroarePreturi("Prețurile de bază se refac doar cât oferta e „În lucru”", 409);
@@ -638,6 +621,6 @@ export async function recalculeazaPreturiDeBaza(ofertaId: string, u: Utilizator)
   await prisma.$transaction(async (tx) => {
     for (const i of o.invelitori) await tx.ofertaInvelitoare.update({ where: { id: i.id }, data: { pretBazaEur: active.get(i.produsId!)!.pret } });
     for (const l of o.linii) await tx.ofertaLinie.update({ where: { id: l.id }, data: { pretBazaEur: active.get(l.produsId!)!.pret } });
-    await tx.oferta.update({ where: { id: ofertaId }, data: { listaPretId: listaPrincipala, modificatDeId: u.id } });
+    await tx.oferta.update({ where: { id: ofertaId }, data: { listaPretId: listaPrincipala, preturiBazaProduse: Prisma.DbNull, modificatDeId: u.id } });
   });
 }

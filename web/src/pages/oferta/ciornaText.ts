@@ -32,10 +32,12 @@ export function intrebareStergere(c: {
 
 // „Decizii la planul S32” pct. 8: dupa „Treci la ofertă”, cand totalul pe data si cursul zilei difera de cel din
 // ciorna, oferta o spune o data, sus (pretul spus la telefon era cel din ciorna). Acelasi total sau ciorna fara
-// total = nimic de spus.
-export function textTrecere(t: { totalCiornaLei: string | null; totalLei: string | null }): string | null {
+// total = nimic de spus. S33 (BUG-36, „Decizii la planul S33” pct. 11): la trecere oferta porneste si pe lista
+// de preturi activa - mentiunea spune ce s-a schimbat (cursul, lista de preturi sau amandoua).
+export function textTrecere(t: { totalCiornaLei: string | null; totalLei: string | null; cursSchimbat?: boolean; listaSchimbata?: boolean }): string | null {
   if (t.totalCiornaLei === null || t.totalLei === null) return null;
   const diferenta = Math.round((Number(t.totalLei) - Number(t.totalCiornaLei)) * 100) / 100;
   if (!Number.isFinite(diferenta) || diferenta === 0) return null;
-  return `Totalul din ciornă era ${lei(t.totalCiornaLei)}; pe cursul de azi e ${lei(t.totalLei)} (${diferenta > 0 ? "+" : "−"}${lei(Math.abs(diferenta))}).`;
+  const pe = !t.listaSchimbata ? "pe cursul de azi" : t.cursSchimbat ? "pe cursul și lista de prețuri de azi" : "pe lista de prețuri de azi";
+  return `Totalul din ciornă era ${lei(t.totalCiornaLei)}; ${pe} e ${lei(t.totalLei)} (${diferenta > 0 ? "+" : "−"}${lei(Math.abs(diferenta))}).`;
 }

@@ -1,4 +1,4 @@
-import type { Prisma, Utilizator } from "@prisma/client";
+import { Prisma, type Utilizator } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
@@ -6,6 +6,7 @@ import { env } from "../../env.js";
 import { cursulZilei } from "../curs/serviciu.js";
 import { ADRESA_NECOMPLETATA, gasesteSauCreeazaClient, numarComplet, type schemaClient } from "./clienti.js";
 import { urmatorulNumar } from "./numerotare.js";
+import { arSchimbaListaActiva, listaActiva as listaDePretActiva, trecePeListaActiva } from "./preturiBaza.js";
 import { ID_CLIENT_TEHNIC, NUME_CLIENT_TEHNIC, SERIE_CIORNE } from "./vizibilitate.js";
 
 // S32 (MODIFICAREA M15; docs/MODIFICARI-S32.md, „Decizii la planul S32” pct. 3, 4, 6, 7): CIORNA - calcul fara
@@ -126,7 +127,10 @@ export async function stergeCiorna(id: string, u: Utilizator): Promise<void> {
 }
 
 // „Treci la ofertă”: clientul dupa regulile de la „+ Ofertă nouă”, seria si numarul urmator al contului, data si
-// cursul zilei - toate intr-o tranzactie; lista de preturi ramane a ciornei (cu „⚠ Prețuri vechi” cand e cazul).
+// cursul zilei - toate intr-o tranzactie. S33 (BUG-36, „Decizii la planul S33” pct. 11 - se schimba alegerea 4
+// de la planul S32): oferta se naste in ziua trecerii, deci PORNESTE PE LISTA ACTIVA - preturile de baza trec pe
+// ea (produsul fara pret activ sau dezactivat ramane cu pretul lui), „Lista de preț” devine cea activa, iar
+// memoria preturilor se goleste.
 // Daca intre timp ciorna a fost trecuta sau stearsa de alta cerere, tranzactia se intoarce cu totul: niciun
 // numar consumat, niciun client creat.
 export const MESAJ_FARA_SERIE = "Contul nu are serie de ofertă; Administratorul o setează în Utilizatori";
@@ -151,8 +155,19 @@ export async function cePrimesteOferta(id: string, u: Utilizator, azi: string) {
     avertizareCurs: curs.avertizareCurs,
     cursCiorna,
     cursSchimbat: cursCiorna !== cursBnr,
+    // S33 (BUG-36): vreun pret de baza din ciorna difera de cel din lista activa - la trecere se recalculeaza si pe ea
+    listaSchimbata: await arSchimbaListaActiva(id),
     pentruCine: o.ciornaPentruCine,
   };
+}
+
+// ce schimba trecerea in preturi: cursul zilei fata de cel al ciornei si lista activa fata de preturile de baza
+// ale ciornei (S33, BUG-36). Doar citire - fereastra le spune inainte, mentiunea de dupa trecere le spune dupa.
+export async function ceSchimbaTrecerea(id: string): Promise<{ cursSchimbat: boolean; listaSchimbata: boolean }> {
+  const o = await prisma.oferta.findUnique({ where: { id }, select: { cursBnr: true } });
+  if (!o) return { cursSchimbat: false, listaSchimbata: false };
+  const curs = await cursulZilei();
+  return { cursSchimbat: o.cursBnr.toFixed(4) !== Number(curs.cursBnr).toFixed(4), listaSchimbata: await arSchimbaListaActiva(id) };
 }
 
 export async function treciLaOferta(
@@ -164,6 +179,7 @@ export async function treciLaOferta(
   if (!u.serieOferta) throw new EroareCiorna(MESAJ_FARA_SERIE, 400);
   const serie = u.serieOferta;
   const curs = await cursulZilei();
+  const lista = await listaDePretActiva();
   await prisma.$transaction(async (tx) => {
     const { client } = await gasesteSauCreeazaClient(tx, date.client, u, date.clientExistentId);
     const numar = await urmatorulNumar(tx, serie);
@@ -187,6 +203,9 @@ export async function treciLaOferta(
         dataCurs: new Date(`${curs.dataCurs}T00:00:00Z`),
         sursaCurs: curs.sursaCurs,
         avertizareCurs: curs.avertizareCurs,
+        // S33 (BUG-36): oferta porneste pe lista activa, cu memoria preturilor goala
+        ...(lista ? { listaPretId: lista.id } : {}),
+        preturiBazaProduse: Prisma.DbNull,
         // oferta „se naste” acum: momentul crearii si al statusului sunt ale trecerii, nu ale ciornei
         createdAt: acum,
         statusLa: acum,
@@ -194,5 +213,6 @@ export async function treciLaOferta(
       },
     });
     if (r.count !== 1) throw new EroareCiorna("Ciorna a fost deja trecută la ofertă sau ștearsă");
+    await trecePeListaActiva(tx, id);
   });
 }

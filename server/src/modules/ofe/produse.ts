@@ -5,11 +5,13 @@ import { prisma } from "../../db/prisma.js";
 import { calculeazaOferta } from "../mot/calcul.js";
 import { selectProdusEditor, spreProdusEditor, type ProdusEditor } from "./catalog.js";
 import { includeProduse, intrareMot, rezultatStructura, type RezultatStructura } from "./intrareMot.js";
+import { memoriaDupaSalvare, preturiActive, preturileOfertei, SELECT_PRODUSELE_OFERTEI } from "./preturiBaza.js";
 
 // Salvarea zonei produselor (FISA-OFERTARE cap. 3-10): starea editorului vine
 // intreaga, serverul ia snapshot-ul fiecarui produs din catalog (cod, denumire,
-// UM, finisaj, grosime, grup, familie, optiune, pretul de baza din lista activa)
-// si inlocuieste copiii ofertei intr-o tranzactie. Cat e "In lucru" nu se
+// UM, finisaj, grosime, grup, familie, optiune) si inlocuieste copiii ofertei intr-o
+// tranzactie. Pretul de baza (S33, BUG-36 - regula e in preturiBaza.ts): produsul care
+// a fost in oferta il pastreaza pe al lui; doar produsul nou ia pretul listei active. Cat e "In lucru" nu se
 // jurnalizeaza (istoricul incepe la "Transmisa", S15). Apoi motorul (INGHETAT)
 // da cantitatile si structura.
 
@@ -100,15 +102,21 @@ export class EroareProduse extends Error {
 
 const nr = (s: string) => s.replace(",", ".");
 
-// produsele cerute, cu pretul de baza din lista activa (snapshot)
-async function produseCuPret(ids: string[]): Promise<Map<string, { editor: ProdusEditor; pret: string; activ: boolean }>> {
-  const randuri = await prisma.produs.findMany({
-    where: { id: { in: [...new Set(ids)] } },
-    select: { ...selectProdusEditor, preturi: { where: { listaPret: { status: "ACTIVA" } }, select: { pret: true } } },
-  });
+// produsele cerute, cu pretul de baza al fiecaruia (snapshot). S33 (BUG-36): produsul care a fost in oferta
+// ("aleOfertei" - liniile ei si ce tine minte) are pretul lui din oferta - si cand intre timp a iesit din lista
+// activa sau a fost dezactivat in catalog (ramane in oferta, salvarea merge). Produsul care n-a fost in oferta
+// ia pretul listei active; fara pret activ nu e intors (refuzat), iar dezactivat e refuzat - ca pana acum.
+async function produseCuPret(ids: string[], aleOfertei: Map<string, string>): Promise<Map<string, { editor: ProdusEditor; pret: string; activ: boolean }>> {
+  const unice = [...new Set(ids)];
+  const [randuri, active] = await Promise.all([prisma.produs.findMany({ where: { id: { in: unice } }, select: selectProdusEditor }), preturiActive(unice)]);
   const m = new Map<string, { editor: ProdusEditor; pret: string; activ: boolean }>();
   for (const r of randuri) {
-    const pret = r.preturi[0]?.pret;
+    const alOfertei = aleOfertei.get(r.id);
+    if (alOfertei !== undefined) {
+      m.set(r.id, { editor: spreProdusEditor(r), pret: alOfertei, activ: true });
+      continue;
+    }
+    const pret = active.get(r.id)?.pret;
     if (pret === undefined) continue;
     m.set(r.id, { editor: spreProdusEditor(r), pret: pret.toString(), activ: r.activ });
   }
@@ -131,7 +139,9 @@ export function latimeInvelitoare(p: ProdusEditor): string | null {
 
 export async function salveazaProduse(ofertaId: string, date: DateProduse, u: Utilizator): Promise<void> {
   const ids = [...date.invelitori.map((i) => i.produsId), ...date.linii.map((l) => l.produsId)];
-  const produse = await produseCuPret(ids);
+  // S33 (BUG-36): ce era in oferta inaintea acestei salvari (liniile ei + ce tine minte), cu pretul de baza
+  const aleOfertei = preturileOfertei(await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, select: SELECT_PRODUSELE_OFERTEI }));
+  const produse = await produseCuPret(ids, aleOfertei);
   const ia = (id: string, ce: string) => {
     const p = produse.get(id);
     if (!p) throw new EroareProduse(`${ce}: produsul nu există în catalog sau nu are preț în lista activă`);
@@ -273,7 +283,9 @@ export async function salveazaProduse(ofertaId: string, date: DateProduse, u: Ut
     if (date.zonaB.length > 0) {
       await tx.ofertaZonaB.createMany({ data: date.zonaB.map((zb, k) => ({ ofertaId, ordine: k + 1, denumire: zb.denumire, um: zb.um, cantitate: nr(zb.cantitate), sumaLei: nr(zb.sumaLei), contineTva: zb.contineTva, preiaInFactura: zb.preiaInFactura })) });
     }
-    const data: Prisma.OfertaUpdateInput = { modificatDe: { connect: { id: u.id } } };
+    // S33 (BUG-36): oferta tine minte preturile produselor ei - cele de pana acum si cele abia intrate
+    const intrate = new Map(ids.flatMap((id) => (aleOfertei.has(id) ? [] : [[id, produse.get(id)!.pret] as [string, string]])));
+    const data: Prisma.OfertaUpdateInput = { modificatDe: { connect: { id: u.id } }, preturiBazaProduse: memoriaDupaSalvare(aleOfertei, intrate) };
     if (date.grupaPct !== undefined) data.grupaPct = nr(date.grupaPct);
     if (date.precizariZonaB !== undefined) data.precizariZonaB = date.precizariZonaB || null;
     await tx.oferta.update({ where: { id: ofertaId }, data });

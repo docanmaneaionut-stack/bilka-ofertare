@@ -447,7 +447,8 @@ describe("M15 - „Treci la ofertă”", () => {
     expect(o.invelitori.map((i: Rand) => i.id)).toEqual(inCiorna.invelitori.map((i: Rand) => i.id));
     expect(o.linii.map((l: Rand) => [l.id, l.cantitate])).toEqual(inCiorna.linii.map((l: Rand) => [l.id, l.cantitate]));
     expect(o.preturi.rezultat.totaluri.documentTotalLei).toBe(inCiorna.preturi.rezultat.totaluri.documentTotalLei);
-    expect(r.body.trecere).toEqual({ totalCiornaLei: inCiorna.preturi.rezultat.totaluri.documentTotalLei, totalLei: o.preturi.rezultat.totaluri.documentTotalLei });
+    // S33, oprirea 4 (BUG-36): raspunsul spune si ce s-a schimbat la trecere - cursul, lista de preturi
+    expect(r.body.trecere).toEqual({ totalCiornaLei: inCiorna.preturi.rezultat.totaluri.documentTotalLei, totalLei: o.preturi.rezultat.totaluri.documentTotalLei, cursSchimbat: false, listaSchimbata: false });
     // contorul a crescut cu exact unu; oferta e in lista si in numaratori; nu mai e in „Ciornele mele”
     expect(await contor("ZBG")).toBe(numarInainte + 1);
     const listaDupa = await lista(agent);
@@ -469,7 +470,10 @@ describe("M15 - „Treci la ofertă”", () => {
     expect((await agent.delete(`/api/oferte/${id}/ciorna`)).status).toBe(409);
   });
 
-  it("data si cursul zilei, lista de preturi a ciornei; raspunsul da totalul din ciorna si pe cel de la trecere", async () => {
+  // S33, oprirea 4 (BUG-36; „Decizii la planul S33” pct. 11 - se schimba alegerea 4 de la planul S32): la trecere,
+  // oferta trece si pe lista de preturi ACTIVA. Aici lista nu s-a schimbat de la inceperea ciornei, deci ramane
+  // aceeasi; raspunsul spune ce s-a schimbat (cursul - da, lista - nu). Lista schimbata: ofe-s33e.test.ts.
+  it("data si cursul zilei, lista de preturi activa; raspunsul da totalul din ciorna si pe cel de la trecere, si ce s-a schimbat", async () => {
     const id = await ciornaCuProduse(agent, "9");
     // ciorna inceputa acum zece zile, pe alt curs
     await prisma.oferta.update({ where: { id }, data: { data: new Date(`${dataLocala(-10)}T00:00:00Z`), cursBnr: "5.0000", cursAchizitie: "5.0500", dataCurs: new Date(`${dataLocala(-10)}T00:00:00Z`), sursaCurs: "test vechi" } });
@@ -485,7 +489,7 @@ describe("M15 - „Treci la ofertă”", () => {
     expect((await prisma.oferta.findUniqueOrThrow({ where: { id } })).listaPretId).toBe(listaPret);
     const [inainte, dupa] = [inCiorna.preturi.rezultat.totaluri.documentTotalLei, r.body.oferta.preturi.rezultat.totaluri.documentTotalLei];
     expect(Number(dupa)).toBeGreaterThan(Number(inainte));
-    expect(r.body.trecere).toEqual({ totalCiornaLei: inainte, totalLei: dupa });
+    expect(r.body.trecere).toEqual({ totalCiornaLei: inainte, totalLei: dupa, cursSchimbat: true, listaSchimbata: false });
   });
 
   it("clientul dupa regulile de la „+ Ofertă nouă”: telefonul unui client existent leaga oferta de el; numele si adresa sunt obligatorii", async () => {
@@ -554,7 +558,8 @@ describe("M15 - „Treci la ofertă”", () => {
     const r = await trece(id, clientNou("Probă S32b Goală"));
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.oferta).toMatchObject({ ciorna: false, status: "IN_LUCRU" });
-    expect(r.body.trecere).toEqual({ totalCiornaLei: null, totalLei: null });
+    // S33, oprirea 4 (BUG-36): raspunsul spune si ce s-a schimbat la trecere - cursul, lista de preturi
+    expect(r.body.trecere).toEqual({ totalCiornaLei: null, totalLei: null, cursSchimbat: false, listaSchimbata: false });
   });
 });
 

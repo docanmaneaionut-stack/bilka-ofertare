@@ -2480,6 +2480,10 @@ tr.rand-alta-cheie > td {
 .oferta-primeste .fara-intoarcere {
   margin: 6px 0 0;
 }
+/* S33 (BUG-36): randurile de sub atentionarea „⚠ prețuri vechi” - produsele care nu mai sunt in lista activa */
+.mesaj .rand-preturi-vechi {
+  margin-top: 4px;
+}
 
 /* --- S33 (MODIFICAREA M21 a): „Din ce e compus prețul” ------------------------------------------------------
    Totalul din capul paginii e buton: deschide lista sub zona fixa, peste continut, din orice fila. In fila

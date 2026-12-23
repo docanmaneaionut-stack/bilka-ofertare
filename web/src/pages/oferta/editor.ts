@@ -228,6 +228,18 @@ export function catalogulLiniilor(o: OfertaDetaliu): Map<string, ProdusEditor> {
   return new Map((o.produseCatalog ?? []).map((p) => [p.id, p]));
 }
 
+// S33 (BUG-36, „Decizii la planul S33” pct. 11): invelitoarea ofertei dezactivata intre timp in catalog ramane in
+// oferta, dar nu mai vine in catalogul editorului (el aduce doar produsele active). Se ia din produsele trimise
+// odata cu oferta, ca pagina s-o arate ca pe oricare alta - cu culorile, rezumatul si accesoriile ei.
+export function cuInvelitorileOfertei(invelitori: ProdusEditor[], o: OfertaDetaliu): ProdusEditor[] {
+  const ale = catalogulLiniilor(o);
+  const lipsa = [...new Set((o.invelitori as InvelitoareSalvata[]).map((i) => i.produsId))].flatMap((id) => {
+    const p = id && !invelitori.some((x) => x.id === id) ? ale.get(id) : undefined;
+    return p ? [p] : [];
+  });
+  return lipsa.length > 0 ? [...invelitori, ...lipsa] : invelitori;
+}
+
 function produsDinSnapshot(l: LinieSalvata | InvelitoareSalvata, categorie: string | null, catalog: Map<string, ProdusEditor>): ProdusEditor {
   const dinCatalog = l.produsId ? catalog.get(l.produsId) : undefined;
   if (dinCatalog) return dinCatalog;

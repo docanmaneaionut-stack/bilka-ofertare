@@ -106,7 +106,13 @@ export function TreciLaOferta({ oferta, onInapoi, onTrecuta }: { oferta: OfertaD
                 data de azi, <strong>{dataRo(primeste.data)}</strong>, și cursul zilei, <strong>{nr(primeste.cursBnr, 4)}</strong>
               </li>
               <li>
-                {primeste.cursSchimbat ? (
+                {/* S33 (BUG-36): oferta porneste si pe lista de preturi activa - spus aici cand schimba vreun pret */}
+                {primeste.listaSchimbata ? (
+                  <>
+                    prețurile <strong>recalculate</strong> {primeste.cursSchimbat ? `la cursul și la lista de prețuri de azi — ciorna era pe ${nr(primeste.cursCiorna, 4)}` : "la lista de prețuri de azi — cursul e același"}
+                    {primeste.totalCiornaLei ? ` (total în ciornă: ${lei(primeste.totalCiornaLei)})` : ""}
+                  </>
+                ) : primeste.cursSchimbat ? (
                   <>
                     prețurile <strong>recalculate</strong> la cursul acesta — ciorna era pe {nr(primeste.cursCiorna, 4)}
                     {primeste.totalCiornaLei ? ` (total în ciornă: ${lei(primeste.totalCiornaLei)})` : ""}

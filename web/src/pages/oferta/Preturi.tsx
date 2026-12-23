@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiPreturi, EroareGarda, type DatePreturi, type LiniePret, type OfertaDetaliu, type SursaPreluare, type TipPretFixIntrare } from "../../api";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
 import { cantitate, nr } from "../../lib/numere";
+import { PreturiVechi } from "./PreturiVechi";
 import { useAcordTransmisa } from "./Transmisa";
 
 // Zona de preturi (FISA-OFERTARE cap. 11, 11.9): modul de prezentare, "Preia preturi
@@ -160,16 +161,8 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
           <span className="eticheta inactiv">{lucru ? "se salvează…" : "salvat"}</span>
         </div>
       </div>
-      {oferta.preturiVechi && (
-        <Mesaj tip="avertizare">
-          ⚠ prețuri vechi: lista de preț a ofertei nu mai e cea activă.{" "}
-          {poate && oferta.status === "IN_LUCRU" && (
-            <button className="buton secundar mic" type="button" disabled={lucru} onClick={() => void actiune(async () => (await apiPreturi.recalculeaza(oferta.id)).oferta)}>
-              recalculează
-            </button>
-          )}
-        </Mesaj>
-      )}
+      {/* S33 (BUG-36): cate produse sunt pe preturi vechi si pe ce lista; produsele care nu mai sunt in lista activa, pe nume */}
+      <PreturiVechi atentionare={oferta.atentionarePreturi ?? null} cuButon={poate && oferta.status === "IN_LUCRU"} lucru={lucru} onRecalculeaza={() => void actiune(async () => (await apiPreturi.recalculeaza(oferta.id)).oferta)} />
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
       {r.avertizari.map((a, i) => (
         <Mesaj key={i} tip="avertizare">

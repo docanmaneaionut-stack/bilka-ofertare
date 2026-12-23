@@ -748,6 +748,11 @@ model Oferta {
   variantaDinId   String?
   variantaDin     Oferta?  @relation("Variante", fields: [variantaDinId], references: [id])
   varianteDinEa   Oferta[] @relation("Variante")
+  // S33 (migrarea 33, BUG-36): memoria preturilor de baza - { produsId: pretul de baza in EUR } pentru produsele
+  // care au fost in oferta (si cele scoase intre timp). Un produs care a mai fost in oferta revine cu pretul lui;
+  // doar cel care n-a fost niciodata ia pretul listei active. „Recalculează” o goleste; varianta o mosteneste.
+  // Goala la ofertele dinaintea migrarii: prima salvare porneste de la liniile pe care le are oferta.
+  preturiBazaProduse Json?
 
   note String?
 

@@ -97,6 +97,30 @@ describe("M15 - fereastra „Treci la ofertă”", () => {
     expect(screen.getByText(/curs de ieri \/ offline/)).toBeInTheDocument();
   });
 
+  // S33, oprirea 4 (BUG-36; „Decizii la planul S33” pct. 11): oferta porneste pe lista de preturi ACTIVA. Cand
+  // vreun pret de baza din ciorna difera de cel din lista activa, fereastra o spune inainte de trecere.
+  it("lista de preturi schimbata intre timp (si cursul): „recalculate la cursul și la lista de prețuri de azi”, cu totalul din ciorna alaturi", async () => {
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, cursCiorna: "5.0412", cursSchimbat: true, listaSchimbata: true } });
+    fereastra();
+    const primeste = await screen.findByRole("list", { name: "Oferta primește" });
+    expect(primeste).toHaveTextContent("prețurile recalculate la cursul și la lista de prețuri de azi — ciorna era pe 5,0412 (total în ciornă: 24.560,12 lei)");
+  });
+
+  it("doar lista de preturi schimbata (cursul e acelasi): „recalculate la lista de prețuri de azi”", async () => {
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, listaSchimbata: true } });
+    fereastra();
+    const primeste = await screen.findByRole("list", { name: "Oferta primește" });
+    expect(primeste).toHaveTextContent("prețurile recalculate la lista de prețuri de azi — cursul e același (total în ciornă: 24.560,12 lei)");
+  });
+
+  it("lista neschimbata: nimic nou in fereastra", async () => {
+    mocks.cePrimeste.mockResolvedValue({ trecere: { ...PRIMESTE, listaSchimbata: false } });
+    fereastra();
+    const primeste = await screen.findByRole("list", { name: "Oferta primește" });
+    expect(primeste).toHaveTextContent("prețurile rămân cele din ciornă — cursul e același");
+    expect(primeste).not.toHaveTextContent("lista de prețuri");
+  });
+
   it("„Înapoi la ciornă” inchide fereastra fara sa trimita nimic", async () => {
     const { onInapoi, onTrecuta } = fereastra();
     await screen.findByRole("list", { name: "Oferta primește" });
@@ -186,6 +210,11 @@ describe("M15 - totalul din ciorna fata de cel de la trecere (pct. 8)", () => {
 
   it("cand e acelasi sau cand ciorna n-avea total, nu spune nimic", () => {
     expect(textTrecere({ totalCiornaLei: "14200.00", totalLei: "14200.00" })).toBeNull();
+    // S33 (BUG-36): mentiunea spune ce s-a schimbat - cursul, lista de preturi sau amandoua
+    expect(textTrecere({ totalCiornaLei: "14200.00", totalLei: "14310.00", cursSchimbat: true, listaSchimbata: false })).toBe("Totalul din ciornă era 14.200,00 lei; pe cursul de azi e 14.310,00 lei (+110,00 lei).");
+    expect(textTrecere({ totalCiornaLei: "14200.00", totalLei: "14310.00", cursSchimbat: true, listaSchimbata: true })).toBe("Totalul din ciornă era 14.200,00 lei; pe cursul și lista de prețuri de azi e 14.310,00 lei (+110,00 lei).");
+    expect(textTrecere({ totalCiornaLei: "14200.00", totalLei: "14310.00", cursSchimbat: false, listaSchimbata: true })).toBe("Totalul din ciornă era 14.200,00 lei; pe lista de prețuri de azi e 14.310,00 lei (+110,00 lei).");
+    expect(textTrecere({ totalCiornaLei: "14200.00", totalLei: "14200.00", cursSchimbat: false, listaSchimbata: true })).toBeNull();
     expect(textTrecere({ totalCiornaLei: null, totalLei: null })).toBeNull();
     expect(textTrecere({ totalCiornaLei: null, totalLei: "100.00" })).toBeNull();
     expect(textTrecere({ totalCiornaLei: "100.00", totalLei: null })).toBeNull();

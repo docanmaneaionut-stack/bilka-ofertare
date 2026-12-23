@@ -739,6 +739,9 @@ export type OfertaDetaliu = {
   pragSaltTotal?: number | null;
   versiuni?: VersiuneOferta[];
   preturiVechi?: boolean;
+  // S33 (BUG-36): ce spune atentionarea „⚠ prețuri vechi” - cate produse, pe ce lista, si produsele care nu mai
+  // sunt in lista activa, pe nume (null = nimic de spus)
+  atentionarePreturi?: AtentionarePreturi | null;
   preluataDin?: { id: string; numarComplet: string } | null;
   discountGeneralPct?: string | null;
   discountImplicitPct?: string | null;
@@ -986,9 +989,13 @@ export const apiOferte = {
 // S32 (M15): ciorna. "deschide" = butonul „Ciornă” (creeaza una sau o redeschide pe cea goala a contului);
 // "lista" = „Ciornele mele”; "cePrimeste" = ce arata fereastra „Treci la ofertă” inainte de trecere (numarul
 // urmator, data si cursul zilei - doar citire); "trece" = „Treci la ofertă”
-export type TrecereCiorna = { numarComplet: string | null; faraSerie: string | null; data: string; cursBnr: string; dataCurs: string; avertizareCurs: string | null; cursCiorna: string; cursSchimbat: boolean; pentruCine: string | null; totalCiornaLei: string | null };
-// totalul din ciorna langa cel de dupa trecere („Decizii la planul S32” pct. 8)
-export type TotaluriTrecere = { totalCiornaLei: string | null; totalLei: string | null };
+// S33 (BUG-36): "listaSchimbata" = vreun pret de baza din ciorna difera de cel din lista activa (la trecere,
+// oferta porneste pe lista activa)
+export type TrecereCiorna = { numarComplet: string | null; faraSerie: string | null; data: string; cursBnr: string; dataCurs: string; avertizareCurs: string | null; cursCiorna: string; cursSchimbat: boolean; listaSchimbata?: boolean; pentruCine: string | null; totalCiornaLei: string | null };
+// totalul din ciorna langa cel de dupa trecere („Decizii la planul S32” pct. 8) si ce s-a schimbat la trecere
+export type TotaluriTrecere = { totalCiornaLei: string | null; totalLei: string | null; cursSchimbat?: boolean; listaSchimbata?: boolean };
+// S33 (BUG-36): atentionarea despre preturile de baza ale ofertei, fara cifre de pret (o vede si Agentul)
+export type AtentionarePreturi = { produseVechi: number; produseTotal: number; listaOfertei: string | null; listaActiva: string | null; aceeasiLista: boolean; faraPretActiv: string[]; dezactivate: string[] };
 export type Ciorna = { id: string; inceputaLa: string; pentruCine: string | null; continut: string | null; totalLei: string | null };
 export const apiCiorne = {
   deschide: () => cerere<{ oferta: OfertaDetaliu; noua: boolean }>(`${BAZA_OFE}/ciorna`, { method: "POST", body: "{}" }),

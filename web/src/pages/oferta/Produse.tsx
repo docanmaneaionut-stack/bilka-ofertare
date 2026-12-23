@@ -12,7 +12,7 @@ import { Rubrica } from "./Rubrica";
 import { Sipca } from "./Sipca";
 import { Speciale2ML } from "./Speciale2ML";
 import { ZonaB } from "./ZonaB";
-import { catalogulLiniilor, categorieInvelitoare, idurileLiniilor, RUBRICI, spreServer, stareDinOferta, stareGoala, type StareEditor } from "./editor";
+import { catalogulLiniilor, cuInvelitorileOfertei, categorieInvelitoare, idurileLiniilor, RUBRICI, spreServer, stareDinOferta, stareGoala, type StareEditor } from "./editor";
 import { oprireaOfertei, type StareSalvareProduse } from "./file";
 import { problemaDinRefuz, problemeEditor, type Problema } from "./probleme";
 import { idRubricaPeEcran, numarPeRubrici, rezumatRubrica, RUBRICI_BARA, type IdRubrica } from "./rubrici";
@@ -105,10 +105,12 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
     Promise.all([apiCatalogEditor.invelitori(), apiCatalogEditor.referinte()])
       .then(([inv, ref]) => {
         if (!activ) return;
-        const c = { invelitori: inv.produse, ref };
+        // S33 (BUG-36): si invelitoarea ofertei dezactivata intre timp in catalog (pagina o arata, cu pretul ei)
+        const invelitori = cuInvelitorileOfertei(inv.produse, oferta);
+        const c = { invelitori, ref };
         setCatalog(c);
         // S29b: produsele din catalog ale liniilor vin odata cu oferta (treapta, sistemul, culorile lor)
-        const s = oferta.invelitori.length || oferta.linii.length || (oferta.randuriGoale?.length ?? 0) > 0 ? stareDinOferta(oferta, inv.produse, catalogulLiniilor(oferta)) : stareGoala();
+        const s = oferta.invelitori.length || oferta.linii.length || (oferta.randuriGoale?.length ?? 0) > 0 ? stareDinOferta(oferta, invelitori, catalogulLiniilor(oferta)) : stareGoala();
         setStare(s);
         idStare.current = oferta.id;
         setRefuz(null);
