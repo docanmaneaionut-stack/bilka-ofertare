@@ -625,6 +625,33 @@ export type ListaOferte = {
   perioada: { deLa: string; panaLa: string };
 };
 
+// S33 (M21 a): un rand al listei „Din ce e compus prețul” - o invelitoare sau o rubrica / grupa a ofertei salvate
+export type RandCompunere = {
+  // locul randului in oferta („inv:1”, „standard:inv:1”, „pluvial:2”) - acelasi dupa orice salvare
+  loc: string;
+  // rubrica din fila Produse spre care duce clicul (null: rubrica fara loc in editor)
+  rubrica: "invelitori" | "standard" | "speciale" | "fixare" | "pluvial" | "sipca" | "lungimi" | null;
+  nume: string;
+  peCe: string;
+  caInvelitoarea: string | null;
+  // „150,00 mp”, „6 produse”
+  cat: string;
+  // partea randului din total: lei, cu TVA; adunate, randurile dau exact „totalLei”
+  lei: string;
+  linii: string[];
+  // „altă culoare decât învelitoarea” (M18)
+  altaCuloare: string | null;
+  // rubrica opreste oferta: numele opririi si ce e de corectat
+  oprire: { nume: string; text: string } | null;
+};
+export type Compunere = {
+  totalLei: string;
+  randuri: RandCompunere[];
+  nrAltaCuloare: number;
+  // Zona B nu intra in totalul ofertei: sta sub total, pe un rand aparte
+  zonaB: { linii: number; lei: string } | null;
+};
+
 export type OfertaDetaliu = {
   id: string;
   // S32 (M15): ciorna - calcul fara client si fara numar ("numarComplet" e „Ciornă”, clientul e cel tehnic);
@@ -668,6 +695,8 @@ export type OfertaDetaliu = {
   structura?: { rezultat: StructuraOferta | null; eroare: string | null } | null;
   // S14: preturile (filtrate pe rol pe server), versiunile, "preturi vechi", preluarea
   preturi?: { rezultat: RezultatPreturi | null; eroare: string | null } | null;
+  // S33 (M21 a): lista „Din ce e compus prețul” - partea fiecarei rubrici din totalul in lei (null: fara rezultat)
+  compunere?: Compunere | null;
   versiuni?: VersiuneOferta[];
   preturiVechi?: boolean;
   preluataDin?: { id: string; numarComplet: string } | null;

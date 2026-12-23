@@ -608,7 +608,8 @@ async function detaliu(id: string, u: Utilizator) {
     randuriGoale: o.randuriGoale,
     produseCatalog,
     structura: await calculeazaStructura(o.id),
-    preturi: await blocPreturi(o.id, u),
+    // S33 (M21 a): „preturi” = rezultatul si eroarea, ca pana acum; „compunere” = lista rubricilor de langa total
+    ...(await preturiSiCompunere(o.id, u)),
     // "Comandat" ingheata produsele, cantitatile si preturile (cap. 14); sumele,
     // montatorul, notitele si atasamentele raman ale celui care poate modifica
     poateModifica: poateModificaOferta(u, o) && o.status !== "COMANDAT",
@@ -618,6 +619,11 @@ async function detaliu(id: string, u: Utilizator) {
     createdAt: o.createdAt,
     updatedAt: o.updatedAt,
   };
+}
+
+async function preturiSiCompunere(id: string, u: Utilizator) {
+  const { compunere, ...preturi } = await blocPreturi(id, u);
+  return { preturi, compunere };
 }
 
 async function incarcaCuDrepturi(req: Parameters<typeof oferteRouter.get>[1] extends never ? never : { params: { id?: string }; utilizator?: Utilizator }, pentruModificare: boolean) {

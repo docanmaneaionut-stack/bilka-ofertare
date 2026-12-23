@@ -23,6 +23,10 @@ export interface Oprire {
   fel: FelOprire;
   // ce e de corectat, fara urmarea („… nu are culoare: alege culoarea în fila Produse”)
   text: string;
+  // S33 (M21 a): invelitorile si liniile vinovate (id-urile lor) - lista „Din ce e compus prețul” face rosu randul
+  // lor. Regulile de mai jos nu se schimba: e aceeasi oprire, spusa si cu locul ei.
+  invelitori: string[];
+  linii: string[];
 }
 
 const lista = (nume: string[]) => (nume.length <= 3 ? nume.join("; ") : `${nume.slice(0, 3).join("; ")} și încă ${nume.length - 3}`);
@@ -32,13 +36,13 @@ export async function opririOferta(o: OfertaCuProduse): Promise<Oprire[]> {
   const opriri: Oprire[] = [];
 
   const faraCuloare = invelitoriFaraCuloare(o.invelitori);
-  if (faraCuloare.length > 0) opriri.push({ fel: "invelitoare-fara-culoare", text: mesajFaraCuloare(faraCuloare, "").replace(/ — fără ea $/, "") });
+  if (faraCuloare.length > 0) opriri.push({ fel: "invelitoare-fara-culoare", text: mesajFaraCuloare(faraCuloare, "").replace(/ — fără ea $/, ""), invelitori: faraCuloare.map((i) => i.id), linii: [] });
 
   const linii = o.linii.filter((l) => RUBRICI_CU_CHEIA_INVELITORII.includes(l.rubrica));
   const faraCheie = linii.filter((l) => !l.invelitoareId && !(l.culoareRal ?? "").trim() && (l.finisaj ?? "").trim());
   if (faraCheie.length > 0) {
     const unul = faraCheie.length === 1;
-    opriri.push({ fel: "accesoriu-fara-culoare", text: `${unul ? "Accesoriul" : "Accesoriile"} ${lista(faraCheie.map((l) => l.denumire))} ${unul ? "nu are" : "nu au"} culoare (${unul ? "a rămas" : "au rămas"} fără învelitoare): alege culoarea sau mută-${unul ? "l" : "le"} la învelitoare, în fila Produse` });
+    opriri.push({ fel: "accesoriu-fara-culoare", text: `${unul ? "Accesoriul" : "Accesoriile"} ${lista(faraCheie.map((l) => l.denumire))} ${unul ? "nu are" : "nu au"} culoare (${unul ? "a rămas" : "au rămas"} fără învelitoare): alege culoarea sau mută-${unul ? "l" : "le"} la învelitoare, în fila Produse`, invelitori: [], linii: faraCheie.map((l) => l.id) });
   }
 
   const legate = linii.filter((l) => l.invelitoareId && l.produsId);
@@ -51,22 +55,29 @@ export async function opririOferta(o: OfertaCuProduse): Promise<Oprire[]> {
       const cheie = { finisaj: inv.finisaj, grosime: inv.grosime };
       const altaCheie: string[] = [];
       const faraEchivalent: string[] = [];
+      const idAltaCheie: string[] = [];
+      const idFaraEchivalent: string[] = [];
       for (const l of legate.filter((x) => x.invelitoareId === inv.id)) {
         // produsul din catalog, cu finisajul si grosimea salvate pe linie
         const p: ProdusEditor | undefined = dupaId.get(l.produsId!);
         if (!p) continue;
         const potrivire = potrivirePeCheie({ ...p, finisaj: l.finisaj ?? p.finisaj, grosime: l.grosime ?? p.grosime }, cheie, ctx);
-        if (potrivire.fel === "echivalent") altaCheie.push(l.denumire);
-        else if (potrivire.fel === "fara-echivalent") faraEchivalent.push(l.denumire);
+        if (potrivire.fel === "echivalent") {
+          altaCheie.push(l.denumire);
+          idAltaCheie.push(l.id);
+        } else if (potrivire.fel === "fara-echivalent") {
+          faraEchivalent.push(l.denumire);
+          idFaraEchivalent.push(l.id);
+        }
       }
       const nume = numeInvelitoare(inv);
       if (altaCheie.length > 0) {
         const unul = altaCheie.length === 1;
-        opriri.push({ fel: "accesoriu-alta-cheie", text: `${unul ? "Accesoriul" : "Accesoriile"} ${lista(altaCheie)} ${unul ? "e" : "sunt"} pe altă cheie decât învelitoarea ${nume}: trece-${unul ? "l" : "le"} pe cheia învelitorii, din fila Produse` });
+        opriri.push({ fel: "accesoriu-alta-cheie", text: `${unul ? "Accesoriul" : "Accesoriile"} ${lista(altaCheie)} ${unul ? "e" : "sunt"} pe altă cheie decât învelitoarea ${nume}: trece-${unul ? "l" : "le"} pe cheia învelitorii, din fila Produse`, invelitori: [], linii: idAltaCheie });
       }
       if (faraEchivalent.length > 0) {
         const unul = faraEchivalent.length === 1;
-        opriri.push({ fel: "accesoriu-fara-echivalent", text: `${unul ? "Accesoriul" : "Accesoriile"} ${lista(faraEchivalent)} nu există pe cheia învelitorii ${nume}: scoate-${unul ? "l" : "le"} sau alege alt produs, în fila Produse` });
+        opriri.push({ fel: "accesoriu-fara-echivalent", text: `${unul ? "Accesoriul" : "Accesoriile"} ${lista(faraEchivalent)} nu există pe cheia învelitorii ${nume}: scoate-${unul ? "l" : "le"} sau alege alt produs, în fila Produse`, invelitori: [], linii: idFaraEchivalent });
       }
     }
   }

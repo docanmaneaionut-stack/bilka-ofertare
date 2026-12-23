@@ -184,7 +184,7 @@ const TEXT_TRANSMISA = "Oferta a fost transmisă clientului. Faci o variantă no
   v.verifica("BUG-34 a: clicul pe rândul de jos duce la marcajul de sub învelitoare", dus);
   // fila Preturi: rezultatul motorului spune si el oprirea
   await laFila("preturi");
-  const sus = await page.evaluate(() => (document.querySelector("#fila-preturi .panou")?.innerText ?? "").replace(/\s+/g, " ").trim());
+  const sus = await page.evaluate(() => (document.querySelector("#fila-preturi .panou:not(.compunere-pret)")?.innerText ?? "").replace(/\s+/g, " ").trim());
   v.verifica("BUG-34 a: în fila Prețuri, rezultatul spune oprirea („Du-mă acolo →”), nu „Oferta se poate comanda”", sus.includes("Oferta e oprită: accesorii pe altă cheie — statusul și documentele nu merg până e corectat.") && /Du-mă acolo →/.test(sus) && !/Oferta se poate comanda/.test(sus), sus.slice(0, 260));
   await capturi("g-02-bug34a-fila-preturi-spune-oprirea", () => page.evaluate(() => window.scrollTo(0, 0)));
   // dupa corectare: „Oferta se poate comanda”

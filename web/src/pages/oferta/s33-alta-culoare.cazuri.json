@@ -1,0 +1,96 @@
+[
+  {
+    "nume": "sistemul pluvial pe altă culoare decât învelitoarea",
+    "invelitori": [{ "culoare": "RAL 7016" }],
+    "linii": [
+      { "rubrica": "Accesorii standard", "invelitoare": 1 },
+      { "rubrica": "Sistem pluvial", "sistem": "125 / 90", "culoare": { "ral": "RAL 8017", "finisaj": "colorat (lucios)", "grosime": null } }
+    ],
+    "asteptat": { "pluvial:1": "altă culoare decât învelitoarea" }
+  },
+  {
+    "nume": "aceeași culoare scrisă cu și fără „RAL” — nimic",
+    "invelitori": [{ "culoare": "RAL 7016" }],
+    "linii": [{ "rubrica": "Sistem pluvial", "sistem": "125 / 90", "culoare": { "ral": "7016", "finisaj": "mat", "grosime": null } }],
+    "asteptat": {}
+  },
+  {
+    "nume": "se compară culoarea, nu finisajul și nu grosimea",
+    "invelitori": [{ "culoare": "RAL 7016" }],
+    "linii": [{ "rubrica": "Accesorii standard", "culoare": { "ral": "RAL 7016", "finisaj": "lucios", "grosime": "0,45 mm" } }],
+    "asteptat": {}
+  },
+  {
+    "nume": "învelitoarea secundară pe altă culoare; accesoriile ei nu poartă semn",
+    "invelitori": [{ "culoare": "RAL 7016" }, { "culoare": "RAL 8017" }],
+    "linii": [
+      { "rubrica": "Accesorii standard", "invelitoare": 1 },
+      { "rubrica": "Accesorii standard", "invelitoare": 2 },
+      { "rubrica": "Fixare și etanșare", "invelitoare": 2 }
+    ],
+    "asteptat": { "inv:2": "altă culoare decât învelitoarea" }
+  },
+  {
+    "nume": "două secțiuni de sine stătătoare: una pe culoarea învelitorii, una pe alta",
+    "invelitori": [{ "culoare": "RAL 7016" }],
+    "linii": [
+      { "rubrica": "Accesorii standard", "culoare": { "ral": "RAL 7016", "finisaj": "mat", "grosime": "0,50 mm" } },
+      { "rubrica": "Accesorii standard", "culoare": { "ral": "RAL 3005", "finisaj": "mat", "grosime": "0,50 mm" } },
+      { "rubrica": "Accesorii speciale (2 ML)", "culoare": { "ral": "RAL 3005", "finisaj": "mat", "grosime": "0,50 mm" } }
+    ],
+    "asteptat": { "standard:sec:2": "altă culoare decât învelitoarea", "speciale:sec:1": "altă culoare decât învelitoarea" }
+  },
+  {
+    "nume": "două sisteme pluviale: A pe culoarea învelitorii, B pe alta",
+    "invelitori": [{ "culoare": "RAL 8017" }],
+    "linii": [
+      { "rubrica": "Sistem pluvial", "sistem": "125 / 90", "culoare": { "ral": "RAL 8017", "finisaj": "mat", "grosime": null } },
+      { "rubrica": "Sistem pluvial", "sistem": "150 / 100", "culoare": { "ral": "RAL 9005", "finisaj": "mat", "grosime": null } }
+    ],
+    "asteptat": { "pluvial:2": "altă culoare decât învelitoarea" }
+  },
+  {
+    "nume": "șipcă pe altă culoare; la lungimi o poziție la fel și una diferită",
+    "invelitori": [{ "culoare": "RAL 7016" }],
+    "linii": [
+      { "rubrica": "Șipcă gard", "sipca": true, "culoare": { "ral": "RAL 8017", "finisaj": "mat", "grosime": "0,50 mm" } },
+      { "rubrica": "Accesorii speciale la lungimi (ML)", "culoare": { "ral": "RAL 7016", "finisaj": "mat", "grosime": "0,50 mm" } },
+      { "rubrica": "Accesorii speciale la lungimi (ML)", "culoare": { "ral": "RAL 9002", "finisaj": "mat", "grosime": "0,50 mm" } }
+    ],
+    "asteptat": { "sipca:1": "altă culoare decât învelitoarea", "lungimi": "altă culoare decât învelitoarea" }
+  },
+  {
+    "nume": "învelitoarea principală fără culoare: nu e cu ce compara",
+    "invelitori": [{ "culoare": null }],
+    "linii": [{ "rubrica": "Sistem pluvial", "sistem": "125 / 90", "culoare": { "ral": "RAL 8017", "finisaj": "mat", "grosime": null } }],
+    "asteptat": {}
+  },
+  {
+    "nume": "fără învelitoare: se compară cu prima culoare din ofertă, iar rubrica aceea nu poartă semn",
+    "invelitori": [],
+    "linii": [
+      { "rubrica": "Accesorii standard", "culoare": { "ral": "RAL 9005", "finisaj": "mat", "grosime": "0,50 mm" } },
+      { "rubrica": "Sistem pluvial", "sistem": "125 / 90", "culoare": { "ral": "RAL 8017", "finisaj": "mat", "grosime": null } },
+      { "rubrica": "Sistem pluvial", "sistem": "150 / 100", "culoare": { "ral": "RAL 9005", "finisaj": "mat", "grosime": null } }
+    ],
+    "asteptat": { "pluvial:1": "altă culoare decât prima din ofertă" }
+  },
+  {
+    "nume": "fără învelitoare, doar accesorii la lungimi pe două culori",
+    "invelitori": [],
+    "linii": [
+      { "rubrica": "Accesorii speciale la lungimi (ML)", "culoare": { "ral": "RAL 9005", "finisaj": "mat", "grosime": "0,50 mm" } },
+      { "rubrica": "Accesorii speciale la lungimi (ML)", "culoare": { "ral": "RAL 9002", "finisaj": "mat", "grosime": "0,50 mm" } }
+    ],
+    "asteptat": { "lungimi": "altă culoare decât prima din ofertă" }
+  },
+  {
+    "nume": "fără învelitoare, o singură culoare peste tot — nimic",
+    "invelitori": [],
+    "linii": [
+      { "rubrica": "Șipcă gard", "sipca": true, "culoare": { "ral": "RAL 7016", "finisaj": "mat", "grosime": "0,50 mm" } },
+      { "rubrica": "Accesorii speciale la lungimi (ML)", "culoare": { "ral": "RAL 7016", "finisaj": "mat", "grosime": "0,50 mm" } }
+    ],
+    "asteptat": {}
+  }
+]

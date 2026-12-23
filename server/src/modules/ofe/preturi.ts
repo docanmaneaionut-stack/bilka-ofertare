@@ -11,10 +11,12 @@ import { preiaPreturi as preiaPreturiMot, renuntaLaPreluare as renuntaLaPreluare
 import type { IntrareOferta, RandVanzari, RezultatOferta, Tinta } from "../mot/tipuri.js";
 import { la2, la4, z as zec } from "../mot/zecimal.js";
 import { gasesteSauCreeazaClient, numarComplet, type DateClient } from "./clienti.js";
+import { compunePretul, type Compunere } from "./compunere.js";
 import { scrieIstoric } from "./istoric.js";
 import { includeProduse, intrareMot, type OfertaCuProduse } from "./intrareMot.js";
 import { inOrdineaDeAfisare, rangDeAfisare } from "./ordineAfisare.js";
 import { locatiaDe, locatiaPentruCompletare } from "./locatie.js";
+import { opririOferta } from "./opriri.js";
 import { urmatorulNumar } from "./numerotare.js";
 import { filtruVizibilitateOferte, poateVedeaOferta, vedePreturiDeBaza } from "./vizibilitate.js";
 
@@ -91,10 +93,12 @@ export async function rezultatSauSalvat(o: OfertaCuProduse & { rezultatMotor?: u
   return rezultatOfertei(o);
 }
 
-export async function blocPreturi(ofertaId: string, u: Utilizator): Promise<{ rezultat: RezultatPreturi | null; eroare: string | null }> {
+// S33 (M21 a): alaturi de rezultat pleaca si lista „Din ce e compus prețul” (compunere.ts) - partea fiecarei
+// rubrici din totalul in lei, din ACELASI rezultat din care vine totalul; randurile rosii sunt opririle ofertei
+export async function blocPreturi(ofertaId: string, u: Utilizator): Promise<{ rezultat: RezultatPreturi | null; eroare: string | null; compunere: Compunere | null }> {
   const o = await prisma.oferta.findUniqueOrThrow({ where: { id: ofertaId }, include: includeProduse });
   const { rezultat, eroare } = await rezultatSauSalvat(o);
-  if (!rezultat) return { rezultat: null, eroare };
+  if (!rezultat) return { rezultat: null, eroare, compunere: null };
   // lucrarea: oferta initiala + completarile ei curente (cap. 2b, 19)
   let lucrare: RandVanzari | null = null;
   if (!o.completareLaId) {
@@ -102,7 +106,7 @@ export async function blocPreturi(ofertaId: string, u: Utilizator): Promise<{ re
     const rezultate = (await Promise.all(completari.map((c) => rezultatSauSalvat(c)))).map((r) => r.rezultat).filter((x): x is RezultatOferta => x !== null);
     if (rezultate.length > 0) lucrare = agregaLucrare(rezultat, rezultate, Number(o.tvaPct));
   }
-  return { rezultat: filtreazaPeRol(rezultat, o, u, lucrare, await rangDeAfisare(o)), eroare: null };
+  return { rezultat: filtreazaPeRol(rezultat, o, u, lucrare, await rangDeAfisare(o)), eroare: null, compunere: compunePretul(o, rezultat, await opririOferta(o)) };
 }
 
 // ------------------------------------------------------------- salvarea

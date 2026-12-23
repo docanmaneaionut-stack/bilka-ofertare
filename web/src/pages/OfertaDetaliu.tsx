@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { apiDocumente, apiFormulareBilka, apiOferte, apiOptiuni, apiPreturi, apiStatus, dataRo, EroareCerere, ETICHETA_STATUS, type Client, type ClientDate, type OfertaDetaliu as Oferta, type SursaPreluare, type TipDocument } from "../api";
+import { apiDocumente, apiFormulareBilka, apiOferte, apiOptiuni, apiPreturi, apiStatus, dataRo, EroareCerere, ETICHETA_STATUS, type Client, type ClientDate, type OfertaDetaliu as Oferta, type RandCompunere, type SursaPreluare, type TipDocument } from "../api";
 import { DialogLivrareBilka } from "../components/DialogLivrareBilka";
 import { clientGol, dinClient, FormularClient } from "../components/FormularClient";
 import { MeniuActiuni, type ActiuneMeniu } from "../components/MeniuActiuni";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
+import { CompunerePret, TotalOferta } from "./oferta/CompunerePret";
 import { LAMURIRE_CIORNA, textTrecere } from "./oferta/ciornaText";
 import { DupaTrecere, TreciLaOferta } from "./oferta/TreciLaOferta";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
@@ -392,6 +393,10 @@ export function OfertaDetaliu() {
   const oprita = oferta.poateModifica ? oprireaOfertei({ refuz: refuzProduse, incomplet: problemeProduse.incomplet, nrIncomplete: incomplete, oprire: problemeProduse.oprire }) : null;
   const rezumate = rezumatFile(oferta, { produseNesalvate: salvareProduse === "eroare", randuriIncomplete: incomplete, oprire: oferta.poateModifica && problemeProduse.oprire?.motiv ? ETICHETA_OPRIRE[problemeProduse.oprire.motiv] : null });
   const total = oferta.preturi?.rezultat ? lei(oferta.preturi.rezultat.totaluri.documentTotalLei) : null;
+  // S33 (M21 a): din lista „Din ce e compus prețul” - clicul pe un rand duce la rubrica lui, in fila Produse
+  // (o deschide daca era stransa); „Du-mă acolo” de pe randul rosu duce chiar la randul care opreste oferta
+  const laRubrica = (r: RandCompunere) => mergiLa("produse", r.rubrica ? { problema: { fel: "incomplet", text: "", rubrica: r.rubrica, selector: null } } : undefined);
+  const laOprire = (r: RandCompunere) => (problemeProduse.oprire && (!r.rubrica || problemeProduse.oprire.rubrica === r.rubrica) ? mergiLa("produse", { problema: problemeProduse.oprire }) : laRubrica(r));
   const pretAjustat = comandata && Boolean(oferta.comanda?.pretAjustat);
   const formulareLaVedere = oferta.status === "DE_COMANDAT" || comandata;
   const etichetaFormulare = `Formulare Bilka${oferta.structura?.rezultat ? ` (${oferta.structura.rezultat.formulareBilka.length})` : ""}`;
@@ -463,11 +468,8 @@ export function OfertaDetaliu() {
             </span>
           </div>
           <div className="actiuni rand-oferta-dreapta">
-            {total && (
-              <strong className="total-oferta" title="totalul documentului, în lei">
-                {total}
-              </strong>
-            )}
+            {/* S33 (M21 a): totalul se poate deschide - „Din ce e compus prețul”, din orice fila */}
+            {total && <TotalOferta total={total} compunere={oferta.compunere} nesalvat={salvareProduse !== "salvat"} onRand={laRubrica} onOprire={laOprire} />}
             <span className={`eticheta stare-salvare ${stare.fel}`} aria-live="polite">
               {stare.text}
             </span>
@@ -916,6 +918,7 @@ export function OfertaDetaliu() {
       {/* ------------------------------------------------ fila 3: Preturi si documente */}
       <div className="fila" role="tabpanel" id="fila-preturi" aria-labelledby="tab-preturi" hidden={fila !== "preturi"}>
         {campMentiuni}
+        {oferta.compunere && <CompunerePret id="compunere" compunere={oferta.compunere} nesalvat={salvareProduse !== "salvat"} onRand={laRubrica} onOprire={laOprire} />}
         <Structura structura={oferta.structura ?? null} oprire={oprita ? { nume: oprita.nume, onDu: () => mergiLa("produse", { problema: oprita.problema }) } : null} />
 
         {(oferta.versiuni?.length ?? 0) > 1 && (

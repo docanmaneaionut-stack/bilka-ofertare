@@ -2204,7 +2204,8 @@ td.mesaj-rand {
   color: var(--avertizare-text);
 }
 
-.eticheta.alta-culoare {
+.eticheta.alta-culoare,
+.eticheta.cr-alta-culoare {
   background: #fef3c7;
   color: #92400e;
   text-transform: none;
@@ -2249,6 +2250,7 @@ tr.rand-alta-cheie > td {
 
 @media (max-width: 720px) {
   .eticheta.alta-culoare,
+  .eticheta.cr-alta-culoare,
   .eticheta.alta-cheie-rand {
     white-space: normal;
   }
@@ -2477,4 +2479,230 @@ tr.rand-alta-cheie > td {
 }
 .oferta-primeste .fara-intoarcere {
   margin: 6px 0 0;
+}
+
+/* --- S33 (MODIFICAREA M21 a): „Din ce e compus prețul” ------------------------------------------------------
+   Totalul din capul paginii e buton: deschide lista sub zona fixa, peste continut, din orice fila. In fila
+   „Prețuri și documente” aceeasi lista sta deschisa, prima. Asezarea: simularea S33, pagina 1. */
+.total-cadru {
+  display: inline-flex;
+}
+button.total-buton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  background: var(--rand-activ-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.total-buton:hover,
+button.total-buton.deschis {
+  border-color: var(--accent);
+}
+.total-semn {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--avertizare-bg);
+  color: var(--avertizare-text);
+  font-size: var(--text-sec);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.total-sageata {
+  color: var(--text-secundar);
+  font-size: 11px;
+}
+.compunere-plutitoare {
+  position: absolute;
+  top: 100%;
+  right: 12px;
+  z-index: 40;
+  width: min(820px, calc(100vw - 24px));
+  max-height: min(72vh, 680px);
+  overflow: auto;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 12px 28px rgb(15 23 42 / 22%);
+}
+.compunere-plutitoare .compunere-pret {
+  margin-bottom: 0;
+}
+.compunere-cap {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.compunere-cap h2 {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #1e40af;
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.compunere-nesalvat {
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--avertizare-bg);
+  color: var(--avertizare-text);
+}
+.compunere-antet,
+.compunere-rand-buton {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(0, 2.3fr) minmax(80px, auto) 104px;
+  gap: 2px 12px;
+  align-items: baseline;
+}
+.compunere-antet {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--banda-categorie);
+  color: var(--text-secundar);
+  font-size: var(--text-cap);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.compunere-antet .la-dreapta,
+.cr-cat,
+.cr-lei {
+  text-align: right;
+}
+.compunere-randuri {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.compunere-rand:nth-child(even) {
+  background: var(--zebra);
+}
+.compunere-rand.galben {
+  background: #fffbeb;
+}
+.compunere-rand.rosu {
+  background: #fef2f2;
+  box-shadow: inset 3px 0 0 var(--rosu);
+}
+.compunere-rand-buton {
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.compunere-rand-buton:hover {
+  background: var(--rand-activ-bg);
+}
+.cr-nume {
+  font-weight: 600;
+}
+.cr-cat {
+  color: var(--text-secundar);
+  white-space: nowrap;
+}
+.cr-lei {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cr-semn {
+  margin: 0;
+  padding: 0 8px 7px;
+}
+.cr-oprire-text {
+  color: #991b1b;
+}
+.cr-oprire button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #991b1b;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.compunere-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 8px 4px;
+  border-top: 2px solid var(--contur);
+  font-size: 15px;
+}
+.compunere-zona-b {
+  margin: 0;
+  padding: 2px 8px 4px;
+  color: var(--text-secundar);
+}
+.compunere-nota {
+  margin: 4px 8px 0;
+}
+@media (min-width: 721px) {
+  .cr-semn {
+    /* sub coloana „Pe ce e” */
+    padding-left: calc(8px + 12px + 23.9%);
+  }
+}
+@media (max-width: 720px) {
+  button.total-buton {
+    padding: 1px 5px;
+    gap: 3px;
+    font-size: 13px;
+  }
+  .total-semn {
+    padding: 0 3px;
+    background: none;
+    font-size: 13px;
+  }
+  .compunere-plutitoare {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 74vh;
+    border-width: 1px 0;
+    border-radius: 0 0 8px 8px;
+  }
+  .compunere-antet {
+    display: none;
+  }
+  /* pe telefon: numele si suma pe primul rand; dedesubt, „pe ce e · cât” */
+  .compunere-rand-buton {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "nume lei" "pe cat";
+    gap: 1px 8px;
+    padding: 6px 8px;
+  }
+  .cr-nume {
+    grid-area: nume;
+  }
+  .cr-lei {
+    grid-area: lei;
+    font-weight: 600;
+  }
+  .cr-pe {
+    grid-area: pe;
+    color: var(--text-secundar);
+    font-size: var(--text-sec);
+  }
+  .cr-cat {
+    grid-area: cat;
+    font-size: var(--text-sec);
+  }
 }
