@@ -10,6 +10,8 @@ import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Cior
 import { CompunerePret, TotalOferta } from "./oferta/CompunerePret";
 import { CasetaFataDe } from "./oferta/FataDeVarianta";
 import { NumarOferta } from "./oferta/NumarOferta";
+import { BandaSalt } from "./oferta/BandaSalt";
+import { problemaSalt, type Salt } from "./oferta/saltTotal";
 import { LAMURIRE_CIORNA, textTrecere } from "./oferta/ciornaText";
 import { DupaTrecere, TreciLaOferta } from "./oferta/TreciLaOferta";
 import { Documente, ETICHETA_TIP } from "./oferta/Documente";
@@ -110,6 +112,9 @@ export function OfertaDetaliu() {
   // S29b: „Salvează” / poarta dinaintea actiunilor primesc inapoi ce opreste (refuzul salvarii, un rand incomplet)
   const salvareAcum = useRef<(() => Promise<Problema | null>) | null>(null);
   const duLaProblema = useRef<((p: Problema) => void) | null>(null);
+  // S33 (M21 d): mesajul de salt al totalului - nu se tine minte nicaieri; dispare la „E corect”, la corectarea
+  // randului sau la plecarea din pagina
+  const [salt, setSalt] = useState<Salt | null>(null);
   const [problemeProduse, setProblemeProduse] = useState<{ refuz: Problema | null; incomplet: Problema | null; nrIncomplete: number; oprire: Problema | null }>({ refuz: null, incomplet: null, nrIncomplete: 0, oprire: null });
 
   const laTinta = () => {
@@ -257,6 +262,7 @@ export function OfertaDetaliu() {
   }
 
   useEffect(() => {
+    setSalt(null);
     if (!id) return;
     apiOferte
       .detaliu(id)
@@ -543,6 +549,8 @@ export function OfertaDetaliu() {
             <strong>Oferta NU e salvată.</strong> <span className="banda-nesalvat-text">{refuzProduse.text}</span> <span className="banda-nesalvat-salt">Du-mă la rând →</span>
           </button>
         )}
+
+        {salt && <BandaSalt salt={salt} onDu={() => mergiLa("produse", { problema: problemaSalt(salt) })} onCorect={() => setSalt(null)} />}
 
         {ciorna ? (
           <p className="lamurire-ciorna">
@@ -911,7 +919,7 @@ export function OfertaDetaliu() {
       {/* ------------------------------------------------ fila 2: Produse */}
       <div className="fila" role="tabpanel" id="fila-produse" aria-labelledby="tab-produse" hidden={fila !== "produse"}>
         {campMentiuni}
-        <Produse oferta={oferta} onOferta={preia} mentiuni={mentiuni} activa={fila === "produse"} slotBara={slotBara} onStareSalvare={setSalvareProduse} salvareAcum={salvareAcum} onProbleme={setProblemeProduse} duLaProblema={duLaProblema} onMergiLaPreturi={() => mergiLa("preturi")} />
+        <Produse oferta={oferta} onOferta={preia} mentiuni={mentiuni} activa={fila === "produse"} slotBara={slotBara} onStareSalvare={setSalvareProduse} salvareAcum={salvareAcum} onProbleme={setProblemeProduse} duLaProblema={duLaProblema} onMergiLaPreturi={() => mergiLa("preturi")} salt={salt} onSalt={setSalt} />
       </div>
 
       {/* ------------------------------------------------ fila 3: Preturi si documente */}

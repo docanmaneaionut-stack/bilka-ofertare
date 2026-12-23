@@ -2962,3 +2962,51 @@ button.fata-de-legatura {
     font-size: 14px;
   }
 }
+
+/* ---------------------------------------------------------------- S33 (MODIFICAREA M21 d)
+   Mesajul de salt al totalului: banda galbena din zona fixa de sus a paginii ofertei, sub randul ofertei - se
+   vede oricat e derulata pagina. Nu opreste nimic. */
+.banda-salt {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 4px;
+  padding: 5px 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: var(--text-sec, 12.5px);
+  line-height: 1.35;
+}
+.banda-salt-semn {
+  flex: none;
+}
+.banda-salt-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.banda-salt-text strong {
+  color: #7c2d12;
+}
+.banda-salt-butoane {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.banda-salt-butoane .buton {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .banda-salt {
+    flex-wrap: wrap;
+    padding: 3px 8px;
+    line-height: 1.3;
+  }
+  .banda-salt-text {
+    flex-basis: calc(100% - 24px);
+  }
+  .banda-salt-butoane {
+    margin-left: auto;
+  }
+}

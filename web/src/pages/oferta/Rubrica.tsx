@@ -300,7 +300,7 @@ export function Sectiune({
                 </td>
                 <td>{r.produs.um.toLowerCase()}</td>
                 <td>
-                  <CasutaCantitate value={r.linie?.cantitate ?? ""} onChange={(v) => (v.trim() === "" && r.linie && r.numeLista !== null ? scoate(r.linie.cheie) : seteazaCantitate(r.produs, v, r.numeLista !== null))} eticheta={`Cantitate ${r.produs.denumire}`} disabled={!poate} grup={sectiune} rand={idx} camp="cantitate" />
+                  <CasutaCantitate value={r.linie?.cantitate ?? ""} onChange={(v) => (v.trim() === "" && r.linie && r.numeLista !== null ? scoate(r.linie.cheie) : seteazaCantitate(r.produs, v, r.numeLista !== null))} eticheta={`Cantitate ${r.produs.denumire}`} disabled={!poate} grup={sectiune} rand={idx} camp="cantitate" salt={{ nume: r.numeLista ?? r.produs.denumire, um: r.produs.um.toLowerCase() }} />
                 </td>
                 <td>
                   {r.linie && poate && <BtnSterge onClick={() => scoate(r.linie!.cheie)} eticheta={`Scoate ${r.produs.denumire}`} />}

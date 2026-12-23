@@ -249,6 +249,8 @@ function BlocInvelitoare({
   const adaugaPozitie = () => onSchimba((i) => ({ ...i, panotaj: [...(i.panotaj.length >= minim ? i.panotaj : pozitii), { ...POZITIE_GOALA }] }));
   const sorteaza = () => onSchimba((i) => ({ ...i, panotaj: [...pozitii.filter(completa)].sort((a, b) => numarDinText(b.lungimeM) - numarDinText(a.lungimeM)) }));
   const grup = `panotaj-${inv.cheie}`;
+  // S33 (M21 d): numele din mesajul de salt
+  const numeInvelitoare = idx === 0 ? "Învelitoare principală" : `Învelitoare secundară ${idx + 1}`;
 
   // totalurile: coli si suma lungime x bucati de pe ecran; latimea din catalog; mp din motor
   const complete = pozitii.filter(completa);
@@ -266,8 +268,8 @@ function BlocInvelitoare({
     return (
       <div key={k} className={`bi-pozitie${completa(p) ? " completa" : ""}${MESAJ_RAND[st] ? " rand-cu-problema" : ""}`} data-pozitie={k + 1} title={MESAJ_RAND[st] ?? undefined}>
         <span className="bi-nr">{k + 1}</span>
-        <CasutaCantitate value={p.lungimeM} onChange={(v) => setPozitie(k, { lungimeM: v })} tip="zecimal" eticheta={`Lungime poziția ${k + 1}`} disabled={!poate} grup={grup} rand={k} camp="lungime" className={st === "lungimeGresita" || st === "faraLungime" ? "cu-problema" : undefined} />
-        <CasutaCantitate value={p.bucati} onChange={(v) => setPozitie(k, { bucati: v })} tip="intreg" eticheta={`Bucăți poziția ${k + 1}`} disabled={!poate} grup={grup} rand={k} camp="bucati" className={st === "faraBucati" ? "cu-problema" : undefined} />
+        <CasutaCantitate value={p.lungimeM} onChange={(v) => setPozitie(k, { lungimeM: v })} tip="zecimal" eticheta={`Lungime poziția ${k + 1}`} disabled={!poate} grup={grup} rand={k} camp="lungime" className={st === "lungimeGresita" || st === "faraLungime" ? "cu-problema" : undefined} salt={{ nume: `${numeInvelitoare}, poziția ${k + 1}`, um: "m" }} />
+        <CasutaCantitate value={p.bucati} onChange={(v) => setPozitie(k, { bucati: v })} tip="intreg" eticheta={`Bucăți poziția ${k + 1}`} disabled={!poate} grup={grup} rand={k} camp="bucati" className={st === "faraBucati" ? "cu-problema" : undefined} salt={{ nume: `${numeInvelitoare}, poziția ${k + 1}`, um: "buc" }} />
       </div>
     );
   };
@@ -366,7 +368,7 @@ function BlocInvelitoare({
             <div className="bi-cap">Suprafață (mp)</div>
             <div className="bi-pozitie">
               <span className="bi-nr"></span>
-              <CasutaCantitate value={inv.mpDirect} onChange={(v) => onSchimba((i) => ({ ...i, mpDirect: v }))} tip="zecimal" eticheta="Suprafață directă (mp)" disabled={!poate} placeholder="ex. 148,000" latime={120} />
+              <CasutaCantitate value={inv.mpDirect} onChange={(v) => onSchimba((i) => ({ ...i, mpDirect: v }))} tip="zecimal" eticheta="Suprafață directă (mp)" disabled={!poate} placeholder="ex. 148,000" latime={120} salt={{ nume: numeInvelitoare, um: "mp", loc: `${grup}:mp` }} />
             </div>
             <p className="mic text-secundar">Suprafața directă nu se poate comanda ca atare (FISA 3.2): pentru comandă, panotajul.</p>
           </div>
@@ -436,7 +438,7 @@ function BlocInvelitoare({
             </>
           ) : produs ? (
             <>
-              <CasutaCantitate value={inv.latimeTotalaM} onChange={(v) => onSchimba((i) => ({ ...i, latimeTotalaM: v }))} tip="zecimal" eticheta="Lățime totală (m)" disabled={!poate} latime={80} /> <span className="mic text-secundar">lipsește din catalog — scrie-o</span>
+              <CasutaCantitate value={inv.latimeTotalaM} onChange={(v) => onSchimba((i) => ({ ...i, latimeTotalaM: v }))} tip="zecimal" eticheta="Lățime totală (m)" disabled={!poate} latime={80} salt={{ nume: `${numeInvelitoare}, lățimea totală`, um: "m", loc: `${grup}:latime` }} /> <span className="mic text-secundar">lipsește din catalog — scrie-o</span>
             </>
           ) : (
             <span className="text-secundar">—</span>
@@ -456,7 +458,7 @@ function BlocInvelitoare({
         {inv.mod === "combinat" && (
           <span className="bi-mp-direct">
             Suprafață directă (mp){" "}
-            <CasutaCantitate value={inv.mpDirect} onChange={(v) => onSchimba((i) => ({ ...i, mpDirect: v }))} tip="zecimal" eticheta="Suprafață directă (mp)" disabled={!poate} latime={100} placeholder="ex. 148,000" />
+            <CasutaCantitate value={inv.mpDirect} onChange={(v) => onSchimba((i) => ({ ...i, mpDirect: v }))} tip="zecimal" eticheta="Suprafață directă (mp)" disabled={!poate} latime={100} placeholder="ex. 148,000" salt={{ nume: `${numeInvelitoare}, suprafața directă`, um: "mp", loc: `${grup}:mp` }} />
             <span className="mic text-secundar"> se adună la panotaj</span>
           </span>
         )}

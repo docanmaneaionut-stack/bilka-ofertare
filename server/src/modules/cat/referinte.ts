@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
-import { comenziCuMetoda, LISTE_OPTIUNI } from "../adm/optiuniListe.js";
+import { comenziCuMetoda, LISTE_OPTIUNI, pragSaltValid } from "../adm/optiuniListe.js";
 import { creeazaRuterReferinta } from "./referintaFactory.js";
 
 const textOptional = z.string().trim().min(1).nullish();
@@ -100,7 +100,7 @@ function peCateComenzi(n: number): string {
   return rest >= 1 && rest <= 19 ? `${n} comenzi` : `${n} de comenzi`;
 }
 
-// listele de optiuni configurabile (S14): motivele completarii, sursa clientului
+// listele de optiuni configurabile (S14): motivele completarii, sursa clientului; (S33, M21 d) pragul saltului de total
 // S32 (MODIFICAREA M22): bifa „se incaseaza la livrare” (da / nu / necompletat), doar pe randurile "metoda_plata";
 // o metoda folosita deja pe o comanda sau pe o incasare nu se redenumeste si nu se muta in alta lista (metoda e
 // tinuta pe comanda ca text) - se dezactiveaza si se adauga alta
@@ -124,6 +124,14 @@ export const optiuniListeRouter = creeazaRuterReferinta({
     if (existent && existent.lista === "metoda_plata" && (date.lista !== existent.lista || date.valoare !== existent.valoare)) {
       const n = await comenziCuMetoda(prisma, String(existent.valoare));
       if (n > 0) return `Metoda e folosită pe ${peCateComenzi(n)}: dezactiveaz-o și adaugă alta.`;
+    }
+    // S33, oprirea 3 (M21 d): pragul saltului de total - un numar intreg intre 1 si 99, pe un singur rand activ
+    if (date.lista === "prag_salt_total") {
+      if (!pragSaltValid(String(date.valoare))) return "Pragul saltului de total e un număr întreg între 1 și 99 (procente), scris doar cu cifre.";
+      if (date.activ !== false) {
+        const altul = await prisma.optiuneLista.findFirst({ where: { lista: "prag_salt_total", activ: true, ...(existent ? { id: { not: String(existent.id) } } : {}) }, select: { valoare: true } });
+        if (altul) return `Pragul saltului de total are un singur rând activ (acum: ${altul.valoare} %): schimbă valoarea lui sau dezactivează-l întâi.`;
+      }
     }
     return null;
   },

@@ -735,6 +735,8 @@ export type OfertaDetaliu = {
   compunere?: Compunere | null;
   // S33 (M21 b): pe o varianta, comparatia cu varianta din care a fost facuta (null: varianta 1, ciorna, fara rezultat)
   fataDeVarianta?: FataDeVarianta | null;
+  // S33 (M21 d): pragul saltului de total, in procente (lista de optiuni "prag_salt_total"); null = fara rand activ
+  pragSaltTotal?: number | null;
   versiuni?: VersiuneOferta[];
   preturiVechi?: boolean;
   preluataDin?: { id: string; numarComplet: string } | null;

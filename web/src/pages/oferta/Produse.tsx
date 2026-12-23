@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type MutableRefObject } from "react";
 import { createPortal } from "react-dom";
 import { apiCatalogEditor, apiProduseOferta, EroareCerere, type OfertaDetaliu, type ProdusEditor, type ReferinteEditor, type StructuraOferta } from "../../api";
 import { Ajutor, Mesaj, textEroare } from "../../components/ui";
@@ -16,6 +16,7 @@ import { catalogulLiniilor, categorieInvelitoare, idurileLiniilor, RUBRICI, spre
 import { oprireaOfertei, type StareSalvareProduse } from "./file";
 import { problemaDinRefuz, problemeEditor, type Problema } from "./probleme";
 import { idRubricaPeEcran, numarPeRubrici, rezumatRubrica, RUBRICI_BARA, type IdRubrica } from "./rubrici";
+import { masuraSalt, urmatorulSalt, type MasuraSalt, type Salt, type SchimbareCantitate } from "./saltTotal";
 import { navigheazaTastatura } from "./tastatura";
 
 // Zona produselor din pagina ofertei (FISA-OFERTARE cap. 3-10): rubricile in
@@ -49,9 +50,17 @@ type Props = {
   // S29b: duce la randul cu problema (deschide rubrica daca era stransa, pune cursorul in casuta)
   duLaProblema?: MutableRefObject<((p: Problema) => void) | null>;
   onMergiLaPreturi?: () => void;
+  // S33 (M21 d): mesajul de salt al totalului - cel de pe ecran acum (il tine pagina) si cum se schimba
+  salt?: Salt | null;
+  onSalt?: (s: Salt | null) => void;
 };
 
-export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBara = null, onStareSalvare, salvareAcum, onProbleme, duLaProblema, onMergiLaPreturi }: Props) {
+// S33 (M21 d): casuta de cantitate care muta totalul (Zona B nu e printre ele), cu locul ei pe ecran
+const casutaSalt = (el: EventTarget | null): HTMLInputElement | null => (el instanceof HTMLInputElement && el.dataset.saltLoc !== undefined ? el : null);
+// cate stari salvate isi tin minte totalul (ajung ultimele cateva)
+const MASURI_TINUTE = 8;
+
+export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBara = null, onStareSalvare, salvareAcum, onProbleme, duLaProblema, onMergiLaPreturi, salt = null, onSalt }: Props) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [stare, setStare] = useState<StareEditor | null>(null);
   // S31, oprirea 3 (M19): pe oferta transmisa clientului, prima modificare intreaba intai (varianta sau aici)
@@ -72,6 +81,22 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
   const ultimaTrimisa = useRef<string>("");
   const temporizator = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ofertaId = oferta.id;
+  // S33 (M21 d): pe ce se judeca saltul (totalul sau costul de achizitie), pentru starile ajunse in oferta -
+  // textul starii trimise -> suma ei; cate salvari au plecat; casuta in care s-a intrat
+  const masuri = useRef(new Map<string, MasuraSalt | null>());
+  const noteazaMasura = (text: string, m: MasuraSalt | null) => {
+    masuri.current.delete(text);
+    masuri.current.set(text, m);
+    if (masuri.current.size > MASURI_TINUTE) masuri.current.delete(masuri.current.keys().next().value as string);
+  };
+  const salvariPlecate = useRef(0);
+  const intrare = useRef<{ loc: string; valoare: string; stare: StareEditor; text: string; plecate: number } | null>(null);
+  const saltCurent = useRef<Salt | null>(salt);
+  saltCurent.current = salt;
+  const onSaltCurent = useRef(onSalt);
+  onSaltCurent.current = onSalt;
+  const pragCurent = useRef<number | null>(oferta.pragSaltTotal ?? null);
+  pragCurent.current = oferta.pragSaltTotal ?? null;
 
   // cataloagele (o singura data) si starea din oferta salvata
   useEffect(() => {
@@ -89,6 +114,8 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
         setRefuz(null);
         setIduri(new Map(s.linii.flatMap((l) => (l.idSalvat ? [[l.cheie, l.idSalvat] as [string, string]] : []))));
         ultimaTrimisa.current = JSON.stringify(spreServer(s));
+        masuri.current = new Map([[ultimaTrimisa.current, masuraSalt(oferta)]]);
+        intrare.current = null;
       })
       .catch((e) => setEroare(textEroare(e)));
     return () => {
@@ -111,9 +138,12 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
     if (text === ultimaTrimisa.current) return null;
     const corp = { ...spreServer(s), ...(mentiuni.trim() ? { mentiuni: mentiuni.trim() } : {}) };
     setSalvare("se-salveaza");
+    salvariPlecate.current += 1;
     try {
       const { oferta: dupa } = await apiProduseOferta.salveaza(oferta.id, corp);
       ultimaTrimisa.current = text;
+      noteazaMasura(text, masuraSalt(dupa));
+      pragCurent.current = dupa.pragSaltTotal ?? null;
       setIduri(idurileLiniilor(corp.linii.map((l) => l.cheie), dupa.linii as { id: string; rubrica: string }[]));
       setStructura(dupa.structura ?? null);
       onOferta(dupa);
@@ -185,6 +215,50 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
     onStareSalvare?.(salvare);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salvare]);
+
+  // S33 (M21 d): oferta adusa la zi pe alta cale (preturile, tinta) - suma starii salvate e cea de acum
+  useEffect(() => {
+    if (idStare.current === oferta.id && ultimaTrimisa.current) noteazaMasura(ultimaTrimisa.current, masuraSalt(oferta));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [oferta]);
+
+  // S33 (M21 d): la intrarea intr-o casuta de cantitate se tin minte valoarea ei si starea editorului; la iesire,
+  // daca valoarea ei - care exista la intrare - s-a schimbat, salvarea pleaca pe loc (nu dupa 0,6 s), iar la
+  // raspuns totalul nou se compara cu cel de la intrare. La randurile noi (casuta goala la intrare) nu se schimba
+  // nimic: salvarea ramane cea automata. Ce si cum se salveaza e la fel - difera doar clipa plecarii.
+  const laIntrareaInCasuta = (e: FocusEvent<HTMLDivElement>) => {
+    const c = casutaSalt(e.target);
+    const s = stareCurenta.current;
+    intrare.current = c && s ? { loc: c.dataset.saltLoc ?? "", valoare: c.value, stare: s, text: JSON.stringify(spreServer(s)), plecate: salvariPlecate.current } : null;
+  };
+  const laIesireaDinCasuta = (e: FocusEvent<HTMLDivElement>) => {
+    const c = casutaSalt(e.target);
+    const i = intrare.current;
+    if (!c || !i || i.loc !== c.dataset.saltLoc) return;
+    intrare.current = null;
+    const s = stareCurenta.current;
+    if (i.valoare.trim() === "" || c.value === i.valoare || !s || !oferta.poateModifica) return;
+    const schimbare: SchimbareCantitate = { loc: i.loc, rubrica: (c.closest<HTMLElement>("[data-rubrica]")?.dataset.rubrica as IdRubrica | undefined) ?? null, nume: c.dataset.saltNume ?? "", um: c.dataset.saltUm ?? "", inainte: i.valoare.trim(), dupa: c.value.trim() };
+    if (temporizator.current) clearTimeout(temporizator.current);
+    temporizator.current = null;
+    void (async () => {
+      const textIesire = JSON.stringify(spreServer(s));
+      // ce era pe drum se termina intai: totalul „de la intrare” e cel de dupa
+      await coada.current;
+      let inainte = masuri.current.get(i.text);
+      if (inainte === undefined) {
+        // starea de la intrarea in casuta nu ajunsese in oferta (o schimbare dinainte, inca nesalvata): pleaca ea
+        // intai, singura - daca intre timp n-a plecat alta salvare, care le-ar fi amestecat
+        inainte = salvariPlecate.current !== i.plecate || (await trimiteCurent.current(i.stare)) ? null : (masuri.current.get(i.text) ?? null);
+      }
+      // salvarea refuzata: nimic de comparat
+      if (await trimiteCurent.current(s)) return;
+      const urmator = urmatorulSalt({ prag: pragCurent.current, curent: saltCurent.current, schimbare, inainte, dupa: masuri.current.get(textIesire) ?? null });
+      if (urmator === saltCurent.current) return;
+      saltCurent.current = urmator;
+      onSaltCurent.current?.(urmator);
+    })();
+  };
 
   // S29b: ce e de corectat acum, spre randul ofertei (refuzul) si spre avertizarea la plecare (randul incomplet)
   const toateIncomplete = useMemo(() => (stare && oferta.poateModifica ? problemeEditor(stare, potriviri).filter((x) => x.fel === "incomplet") : []), [stare, oferta.poateModifica, potriviri]);
@@ -296,7 +370,7 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
 
   return (
     <Intrebari stare={stare} potriviri={potriviri}>
-    <div className="zona-produse" onKeyDown={navigheazaTastatura}>
+    <div className="zona-produse" onKeyDown={navigheazaTastatura} onFocus={laIntrareaInCasuta} onBlur={laIesireaDinCasuta}>
       {activa && slotBara && createPortal(<BaraRubrici numere={numarPeRubrici(stare)} activa={rubricaActiva} onSalt={sariLa} />, slotBara)}
       <div className="cap-produse">
         <label className="camp" style={{ gridTemplateColumns: "auto auto", alignItems: "center", gap: 8 }} title="Grupă (adaos discret, 11.3)">
@@ -346,6 +420,12 @@ export function Produse({ oferta, onOferta, mentiuni = "", activa = true, slotBa
             Dacă un rând nu e scris până la capăt (o lungime rămasă „5,”, o poziție cu rânduri și fără culoare), oferta <strong>nu se salvează deloc</strong> până îl corectezi: sus scrie „NU e salvată”, cu ce e de corectat și un clic care te duce la rând, iar fila Produse are un punct roșu. Un rând cu lungime și fără bucăți (sau invers) e marcat „incomplet”: nu e în ofertă. Cât există așa
             ceva, statusul, documentele și acțiunile din „⋯” se opresc și te duc la rând; la plecarea din pagină ești întrebat.
           </li>
+          {oferta.pragSaltTotal != null && (
+            <li>
+              Când schimbi o cantitate care era deja completată, salvarea pleacă pe loc la ieșirea din căsuță. Dacă totalul (la ofertele cu ținta „total cu TVA în lei”: costul de achiziție) ajunge să difere cu peste {oferta.pragSaltTotal} % de cât era la intrarea în căsuță, sus apare un mesaj galben cu rândul și cifrele: „Du-mă la rând” te duce
+              la căsuță, „E corect” îl închide. Mesajul nu oprește nimic și nu apare la rândurile noi.
+            </li>
+          )}
           <li>La blocurile cu rânduri (accesorii la lungimi, șipcă), coșul de la capătul rândului scoate doar rândul; „Scoate accesoriul / rubrica / sistemul / învelitoarea” e în antetul blocului și cere confirmare când blocul are ceva completat.</li>
           <li>Toate rubricile sunt deschise când intri în ofertă, cu lista lor întreagă. Un clic pe banda unei rubrici o strânge pe un rând (arată ce are completat); încă un clic o deschide la loc. Strângerea e doar pentru ochi: nu schimbă nimic în ofertă, în calcul sau în documente.</li>
           <li>Bara de rubrici de sus arată câte produse au cantitate în fiecare rubrică (cele fără nimic completat apar șterse doar acolo); un clic sare la rubrică și o deschide dacă era strânsă.</li>

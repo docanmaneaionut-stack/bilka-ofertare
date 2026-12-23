@@ -81,6 +81,8 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
         const interval = trepte.find((t) => t.treapta === treapta);
         const pozitii = l.pozitii ?? [];
         const grup = `lungimi-${l.cheie}`;
+        // S33 (M21 d): numele din mesajul de salt
+        const numeSalt = neales ? "Accesoriu la lungime" : l.produs.denumire;
         const stari = pozitii.map(stareaRandului);
         const completate = stari.filter((s) => s !== "gol").length;
         const faraCuloare = !neales && stari.includes("bun") && !(l.culoare?.ral ?? "").trim();
@@ -188,10 +190,10 @@ export function Lungimi({ catalog, stare, set, poate, structura, iduri, refuzata
                   return (
                     <tr key={i} className={mesaj ? "rand-cu-problema" : undefined}>
                       <td>
-                        <CasutaCantitate value={p.lungimeM} onChange={(v) => schimba(l.cheie, { pozitii: pozitii.map((x, j) => (j === i ? { ...x, lungimeM: v } : x)) })} eticheta={`Lungime poziția ${i + 1}`} disabled={!poate} grup={grup} rand={i} camp="lungime" className={st === "lungimeGresita" || st === "faraLungime" ? "cu-problema" : undefined} />
+                        <CasutaCantitate value={p.lungimeM} onChange={(v) => schimba(l.cheie, { pozitii: pozitii.map((x, j) => (j === i ? { ...x, lungimeM: v } : x)) })} eticheta={`Lungime poziția ${i + 1}`} disabled={!poate} grup={grup} rand={i} camp="lungime" className={st === "lungimeGresita" || st === "faraLungime" ? "cu-problema" : undefined} salt={{ nume: `${numeSalt}, poziția ${i + 1}`, um: "m" }} />
                       </td>
                       <td>
-                        <CasutaCantitate value={p.bucati} onChange={(v) => schimba(l.cheie, { pozitii: pozitii.map((x, j) => (j === i ? { ...x, bucati: v } : x)) })} tip="intreg" eticheta={`Bucăți poziția ${i + 1}`} disabled={!poate} grup={grup} rand={i} camp="bucati" className={st === "faraBucati" ? "cu-problema" : undefined} />
+                        <CasutaCantitate value={p.bucati} onChange={(v) => schimba(l.cheie, { pozitii: pozitii.map((x, j) => (j === i ? { ...x, bucati: v } : x)) })} tip="intreg" eticheta={`Bucăți poziția ${i + 1}`} disabled={!poate} grup={grup} rand={i} camp="bucati" className={st === "faraBucati" ? "cu-problema" : undefined} salt={{ nume: `${numeSalt}, poziția ${i + 1}`, um: "buc" }} />
                       </td>
                       <td>{poate && <BtnSterge onClick={() => scoateRandul(i)} eticheta={`Scoate rândul ${i + 1}`} />}</td>
                       <td className="mesaj-rand">{mesaj}</td>

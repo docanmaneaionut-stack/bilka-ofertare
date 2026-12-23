@@ -11,7 +11,7 @@ import { clientPublic, clientulOfertei, gasesteSauCreeazaClient, normalizeazaTel
 import { pretAjustat, selectAjustare } from "../com/pretAjustat.js";
 import { aceeasiLivrareBilka, descriereLivrareBilka, livrareBilkaPublic, schemaSchimbareLivrareBilka, valoriLivrareBilka } from "./livrareBilka.js";
 import { descriereLocatie, FARA_LOCATIE, interpreteazaLocatia, PRAG_PRECIZIE_M, verificaPozitia } from "./locatie.js";
-import { LISTE_OPTIUNI, optiunileListei } from "../adm/optiuniListe.js";
+import { LISTE_OPTIUNI, optiunileListei, pragSaltTotal } from "../adm/optiuniListe.js";
 import { finisajScurt, numarRal, numeModel } from "../mot/pachete.js";
 import { campuriCuIstoric, diferenteCampuri, diferenteProduse, istoricRouter, produsePentruIstoric, scrieIstoric } from "./istoric.js";
 import { EroareMontator, schemaMontatorOferta, seteazaMontatorOferta } from "./montatori.js";
@@ -610,6 +610,9 @@ async function detaliu(id: string, u: Utilizator) {
     structura: await calculeazaStructura(o.id),
     // S33 (M21 a): „preturi” = rezultatul si eroarea, ca pana acum; „compunere” = lista rubricilor de langa total
     ...(await preturiSiCompunere(o.id, u)),
+    // S33, oprirea 3 (M21 d): pragul saltului de total (procente), din lista de optiuni "prag_salt_total"; null =
+    // fara rand activ - mesajul de salt nu apare. Saltul il judeca ecranul, la iesirea dintr-o casuta de cantitate
+    pragSaltTotal: await pragSaltTotal(prisma),
     // "Comandat" ingheata produsele, cantitatile si preturile (cap. 14); sumele,
     // montatorul, notitele si atasamentele raman ale celui care poate modifica
     poateModifica: poateModificaOferta(u, o) && o.status !== "COMANDAT",

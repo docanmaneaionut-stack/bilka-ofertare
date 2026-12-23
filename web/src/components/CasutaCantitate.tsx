@@ -24,6 +24,9 @@ export type PropsCasutaCantitate = {
   className?: string;
   style?: InputHTMLAttributes<HTMLInputElement>["style"];
   autoFocus?: boolean;
+  // S33 (M21 d): casuta e o cantitate care muta totalul - numele randului si unitatea, pentru mesajul de salt
+  // („Coamă mică: 14 → 140 buc”); "loc" = locul ei pe ecran, cand nu are grup / rand / camp. Zona B nu il da.
+  salt?: { nume: string; um: string; loc?: string };
 };
 
 const ZECIMAL = /^\d*([.,]\d*)?$/;
@@ -46,7 +49,7 @@ export function numarDinText(text: string): number {
   return t === "" ? Number.NaN : Number(t);
 }
 
-export function CasutaCantitate({ value, onChange, tip = "zecimal", eticheta, disabled, placeholder, latime, grup, rand, camp, className, style, autoFocus }: PropsCasutaCantitate) {
+export function CasutaCantitate({ value, onChange, tip = "zecimal", eticheta, disabled, placeholder, latime, grup, rand, camp, className, style, autoFocus, salt }: PropsCasutaCantitate) {
   return (
     <input
       type="text"
@@ -64,6 +67,9 @@ export function CasutaCantitate({ value, onChange, tip = "zecimal", eticheta, di
       data-grup={grup}
       data-rand={rand}
       data-camp={camp}
+      data-salt-loc={salt ? (salt.loc ?? `${grup ?? ""}:${rand ?? ""}:${camp ?? ""}`) : undefined}
+      data-salt-nume={salt?.nume}
+      data-salt-um={salt?.um}
       autoFocus={autoFocus}
     />
   );

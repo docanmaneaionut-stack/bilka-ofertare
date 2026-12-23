@@ -240,10 +240,10 @@ function RubricaSipca({ idx, litera, s, produse, catalog, stare, set, poate, cal
               return (
               <tr key={i} className={MESAJ_RAND[st] ? "rand-cu-problema" : undefined}>
                 <td>
-                  <CasutaCantitate value={p.lungimeM} onChange={(v) => setLinie({ pozitii: (linie.pozitii ?? []).map((x, j) => (j === i ? { ...x, lungimeM: v } : x)) })} eticheta={`Lungime șipcă poziția ${i + 1}`} disabled={!poate} grup={`sipca-${s.linie}`} rand={i} camp="lungime" className={st === "lungimeGresita" || st === "faraLungime" ? "cu-problema" : undefined} />
+                  <CasutaCantitate value={p.lungimeM} onChange={(v) => setLinie({ pozitii: (linie.pozitii ?? []).map((x, j) => (j === i ? { ...x, lungimeM: v } : x)) })} eticheta={`Lungime șipcă poziția ${i + 1}`} disabled={!poate} grup={`sipca-${s.linie}`} rand={i} camp="lungime" className={st === "lungimeGresita" || st === "faraLungime" ? "cu-problema" : undefined} salt={{ nume: `${linie.produs.denumire}, poziția ${i + 1}`, um: "m" }} />
                 </td>
                 <td>
-                  <CasutaCantitate value={p.bucati} onChange={(v) => setLinie({ pozitii: (linie.pozitii ?? []).map((x, j) => (j === i ? { ...x, bucati: v } : x)) })} tip="intreg" eticheta={`Bucăți poziția ${i + 1}`} disabled={!poate} grup={`sipca-${s.linie}`} rand={i} camp="bucati" className={st === "faraBucati" ? "cu-problema" : undefined} />
+                  <CasutaCantitate value={p.bucati} onChange={(v) => setLinie({ pozitii: (linie.pozitii ?? []).map((x, j) => (j === i ? { ...x, bucati: v } : x)) })} tip="intreg" eticheta={`Bucăți poziția ${i + 1}`} disabled={!poate} grup={`sipca-${s.linie}`} rand={i} camp="bucati" className={st === "faraBucati" ? "cu-problema" : undefined} salt={{ nume: `${linie.produs.denumire}, poziția ${i + 1}`, um: "buc" }} />
                 </td>
                 <td>{poate && <BtnSterge onClick={() => scoatePozitia(i)} eticheta={`Scoate rândul ${i + 1}`} />}</td>
                 <td className="mesaj-rand">{MESAJ_RAND[st]}</td>
@@ -279,13 +279,13 @@ function RubricaSipca({ idx, litera, s, produse, catalog, stare, set, poate, cal
                 return (
                 <tr key={i} className={MESAJ_TRONSON[st] ? "rand-cu-problema" : undefined}>
                   <td>
-                    <CasutaCantitate value={t.lungimeSipcaM} onChange={(v) => setSipca((x) => ({ ...x, tronsoane: x.tronsoane.map((y, j) => (j === i ? { ...y, lungimeSipcaM: v } : y)) }))} eticheta={`Lungime șipcă tronsonul ${i + 1}`} disabled={!poate} grup={`tronsoane-${s.linie}`} rand={i} camp="lungime" className={st === "faraLungimeaSipcii" || st === "lungimeGresita" ? "cu-problema" : undefined} />
+                    <CasutaCantitate value={t.lungimeSipcaM} onChange={(v) => setSipca((x) => ({ ...x, tronsoane: x.tronsoane.map((y, j) => (j === i ? { ...y, lungimeSipcaM: v } : y)) }))} eticheta={`Lungime șipcă tronsonul ${i + 1}`} disabled={!poate} grup={`tronsoane-${s.linie}`} rand={i} camp="lungime" className={st === "faraLungimeaSipcii" || st === "lungimeGresita" ? "cu-problema" : undefined} salt={{ nume: `Șipcă gard, tronsonul ${i + 1} — lungimea șipcii`, um: "m" }} />
                   </td>
                   <td>
-                    <CasutaCantitate value={t.lungimeTronsonM} onChange={(v) => setSipca((x) => ({ ...x, tronsoane: x.tronsoane.map((y, j) => (j === i ? { ...y, lungimeTronsonM: v } : y)) }))} eticheta={`Lungime tronsonul ${i + 1}`} disabled={!poate} grup={`tronsoane-${s.linie}`} rand={i} camp="lungimeTronson" className={st === "tronsonGresit" ? "cu-problema" : undefined} />
+                    <CasutaCantitate value={t.lungimeTronsonM} onChange={(v) => setSipca((x) => ({ ...x, tronsoane: x.tronsoane.map((y, j) => (j === i ? { ...y, lungimeTronsonM: v } : y)) }))} eticheta={`Lungime tronsonul ${i + 1}`} disabled={!poate} grup={`tronsoane-${s.linie}`} rand={i} camp="lungimeTronson" className={st === "tronsonGresit" ? "cu-problema" : undefined} salt={{ nume: `Șipcă gard, tronsonul ${i + 1} — lungimea tronsonului`, um: "m" }} />
                   </td>
                   <td>
-                    <CasutaCantitate value={t.distantaMm} onChange={(v) => setSipca((x) => ({ ...x, tronsoane: x.tronsoane.map((y, j) => (j === i ? { ...y, distantaMm: v } : y)) }))} eticheta={`Distanța tronsonul ${i + 1}`} disabled={!poate} grup={`tronsoane-${s.linie}`} rand={i} camp="distanta" />
+                    <CasutaCantitate value={t.distantaMm} onChange={(v) => setSipca((x) => ({ ...x, tronsoane: x.tronsoane.map((y, j) => (j === i ? { ...y, distantaMm: v } : y)) }))} eticheta={`Distanța tronsonul ${i + 1}`} disabled={!poate} grup={`tronsoane-${s.linie}`} rand={i} camp="distanta" salt={{ nume: `Șipcă gard, tronsonul ${i + 1} — distanța`, um: "mm" }} />
                   </td>
                   <td>{calcul?.tronsoane[i]?.bucati ?? "—"}</td>
                   <td>{calcul?.tronsoane[i]?.ml ?? "—"}</td>

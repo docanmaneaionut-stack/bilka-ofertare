@@ -15,8 +15,15 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 // catalog, ordinea = locul lui); o lista de referinta, nu o lista derulanta a ofertei
 // S31, oprirea 4 (M16): "metoda_plata" - metodele de plata (numerar · card · transfer bancar (OP)), alese pe comanda
 // si pe fiecare suma incasata; valorile stau aici, nu in cod, si le schimba Admin general din Referinte
-export const LISTE_OPTIUNI = ["motiv_completare", "sursa_client", "ordine_finisaj", "metoda_plata"] as const;
+// S33, oprirea 3 (M21 d): "prag_salt_total" - pragul, in procente, peste care pagina ofertei anunta un salt de total
+// dupa o cantitate schimbata. Un singur rand activ; valoarea = numar intreg intre 1 si 99. Sta DOAR in baza: softul
+// nu citeste fisierul de configurare la rulare, iar fara rand activ mesajul nu apare (dezactivarea = intrerupatorul).
+export const LISTE_OPTIUNI = ["motiv_completare", "sursa_client", "ordine_finisaj", "metoda_plata", "prag_salt_total"] as const;
 export type ListaOptiuni = (typeof LISTE_OPTIUNI)[number];
+
+// listele cu un singur rand: randul de pornire din fisier se adauga doar cat lista e goala in baza (altfel, dupa ce
+// Admin general schimba valoarea, incarcarea ar pune langa ea si randul de pornire)
+export const LISTE_CU_UN_RAND: readonly string[] = ["prag_salt_total"];
 
 export const CALE_CSV_OPTIUNI = fileURLToPath(new URL("../../../../docs/import/configurare/optiuni-liste.csv", import.meta.url));
 
@@ -64,6 +71,7 @@ export async function incarcaOptiuniListe(prisma: Client, randuri: RandOptiune[]
   for (const r of randuri) {
     const existent = await prisma.optiuneLista.findUnique({ where: { lista_valoare: { lista: r.lista, valoare: r.valoare } } });
     if (existent) continue;
+    if (LISTE_CU_UN_RAND.includes(r.lista) && (await prisma.optiuneLista.count({ where: { lista: r.lista } })) > 0) continue;
     await prisma.optiuneLista.create({ data: r });
     adaugate += 1;
   }
@@ -94,6 +102,19 @@ export async function metodaPlataValida(prisma: Client, metoda: string | null | 
   const active = (await optiunileListei(prisma, "metoda_plata")).map((o) => o.valoare);
   if (!active.includes(m)) throw new EroareMetodaPlata(`Metoda de plată „${m}” nu e în listă (${active.join(" · ")})`);
   return m;
+}
+
+// S33, oprirea 3 (M21 d): pragul saltului de total. Valoarea randului: numar intreg intre 1 si 99 (procente).
+const PRAG_SALT = /^[1-9]\d?$/;
+export function pragSaltValid(valoare: string): boolean {
+  return PRAG_SALT.test(valoare);
+}
+// pragul de acum, citit din baza la fiecare oferta: randul activ al listei; fara rand activ - sau cu date pe care
+// softul nu le poate citi fara sa ghiceasca (mai multe randuri active, o valoare care nu e numar) - nu exista prag
+export async function pragSaltTotal(prisma: Client): Promise<number | null> {
+  const active = await prisma.optiuneLista.findMany({ where: { lista: "prag_salt_total", activ: true }, select: { valoare: true } });
+  const valoare = active.length === 1 ? active[0]!.valoare : null;
+  return valoare !== null && pragSaltValid(valoare) ? Number(valoare) : null;
 }
 
 // valorile active ale unei liste, in ordine (pentru ecrane)

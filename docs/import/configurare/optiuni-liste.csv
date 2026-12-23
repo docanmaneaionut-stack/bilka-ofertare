@@ -25,3 +25,4 @@ ordine_finisaj;Aluzinc;13;da
 metoda_plata;numerar;1;da;da
 metoda_plata;card;2;da;nu
 metoda_plata;transfer bancar (OP);3;da;nu
+prag_salt_total;20;1;da

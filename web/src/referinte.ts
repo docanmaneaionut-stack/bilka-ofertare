@@ -142,10 +142,10 @@ export const REFERINTE: ConfigReferinta[] = [
 REFERINTE.push({
   cheie: "optiuni-liste",
   cale: "optiuni-liste",
-  titlu: "Liste de opțiuni (motivele completării, sursa clientului, ordinea finisajelor, metodele de plată)",
+  titlu: "Liste de opțiuni (motivele completării, sursa clientului, ordinea finisajelor, metodele de plată, pragul saltului de total)",
   titluScurt: "Liste de opțiuni",
   descriere:
-    "Valorile din listele derulante ale ofertei: „motiv_completare” (cap. 2b) și „sursa_client” (cap. 2). Lista „ordine_finisaj” dă ordinea în care apar finisajele peste tot unde se alege unul (învelitori, secțiuni de sine stătătoare, accesorii la lungimi, șipcă, sistem pluvial, „Află preț”): valoarea e numele finisajului, exact ca în catalog, iar coloana Ordine îi dă locul; un finisaj care nu e în listă apare la sfârșit, alfabetic. Lista „metoda_plata” dă metodele de plată din care se alege pe comandă și pe fiecare sumă încasată (numerar · card · transfer bancar (OP)); coloana „Se încasează la livrare” (doar la metodele de plată) hotărăște ce scrie pe fișa șoferului: „da” — „De încasat … · metoda”, mare; „nu” — „Rest … — nu se încasează la livrare”; necompletat — „De încasat”, mare, ca la o comandă fără metodă. O metodă folosită deja pe o comandă sau pe o încasare nu se redenumește: se dezactivează și se adaugă alta. Valorile inițiale vin din docs/import/configurare/optiuni-liste.csv prin npm run seed; aici se adaugă, se reordonează sau se dezactivează — nimic nu se șterge.",
+    "Valorile din listele derulante ale ofertei: „motiv_completare” (cap. 2b) și „sursa_client” (cap. 2). Lista „ordine_finisaj” dă ordinea în care apar finisajele peste tot unde se alege unul (învelitori, secțiuni de sine stătătoare, accesorii la lungimi, șipcă, sistem pluvial, „Află preț”): valoarea e numele finisajului, exact ca în catalog, iar coloana Ordine îi dă locul; un finisaj care nu e în listă apare la sfârșit, alfabetic. Lista „metoda_plata” dă metodele de plată din care se alege pe comandă și pe fiecare sumă încasată (numerar · card · transfer bancar (OP)); coloana „Se încasează la livrare” (doar la metodele de plată) hotărăște ce scrie pe fișa șoferului: „da” — „De încasat … · metoda”, mare; „nu” — „Rest … — nu se încasează la livrare”; necompletat — „De încasat”, mare, ca la o comandă fără metodă. O metodă folosită deja pe o comandă sau pe o încasare nu se redenumește: se dezactivează și se adaugă alta. Lista „prag_salt_total” are un singur rând: pragul, în procente (număr întreg între 1 și 99), peste care pagina ofertei anunță un salt de total după o cantitate schimbată („Totalul a crescut cu 38 % …”); cât rândul e dezactivat, mesajul nu mai apare deloc. Valorile inițiale vin din docs/import/configurare/optiuni-liste.csv prin npm run seed; aici se adaugă, se reordonează sau se dezactivează — nimic nu se șterge.",
   coloane: [
     {
       cheie: "lista",
@@ -159,6 +159,7 @@ REFERINTE.push({
         { valoare: "sursa_client", eticheta: "sursa_client" },
         { valoare: "ordine_finisaj", eticheta: "ordine_finisaj" },
         { valoare: "metoda_plata", eticheta: "metoda_plata" },
+        { valoare: "prag_salt_total", eticheta: "prag_salt_total" },
       ],
     },
     { cheie: "valoare", eticheta: "Valoare", tip: "text", obligatoriu: true },

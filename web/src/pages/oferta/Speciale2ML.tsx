@@ -211,6 +211,7 @@ function SectiuneSpeciale({ catalog, stare, set, poate, tinta, titlu }: { catalo
                     grup={grup}
                     rand={idx}
                     camp="cantitate"
+                    salt={{ nume: r.linie?.produs.denumire ?? produsTreapta(r.treapta)?.denumire ?? `Accesoriu special, rândul ${idx + 1}`, um: "buc" }}
                   />
                 </td>
                 <td>{poate && <BtnSterge onClick={() => scoate(r.cheie)} eticheta={`Scoate rândul ${idx + 1}`} />}</td>
