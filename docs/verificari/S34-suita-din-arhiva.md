@@ -69,3 +69,24 @@ Altceva nu a picat nici atunci: 745 de teste trecute din 810 numărate (62 sări
 ## Ce nu poate dovedi această rulare
 
 E făcută pe Windows, cu pachetele, Chrome-ul și PostgreSQL-ul de la birou. Dovedește că **niciun test nu mai cere un fișier din afara imaginii** și că suita nu se sprijină pe `git` sau pe setările din `.env`. Nu dovedește nimic despre Linux: nume de fișiere cu litere mari și mici, ordonarea bazei, căile, Chrome-ul de acolo, motoarele Prisma, construirea imaginii însăși. Acestea rămân pentru rularea de pe server (S35, oprirea 2), unde se așteaptă **aceleași cifre**: 862 de teste, 85 sărite, 14 etaloane. Orice altă cădere de acolo ține de Linux și se explică una câte una.
+
+## Rulată din nou — a doua completare (25.12.2026, commitul `168196f`)
+
+Cerută de `docs/FISA-SERVER.md` v1.8, capitolul 10, punctul 44: aceeași rulare, pe commitul celei de-a doua completări. 547 de fișiere în așezarea imaginii de teste.
+
+| | Fișiere | Teste | Trecute | Căzute | Sărite |
+|---|---|---|---|---|---|
+| **Suita** (commitul `168196f`) | 66 | 893 | **783** | **0** | 110 |
+| **Etaloanele** | 1 | 14 | **14** | **0** | 0 |
+
+Față de rularea pe `9e160bc`: un fișier de test în plus (`tests/adm-s34f.test.ts`, 31 de teste). Ce se sare:
+
+| Fișierul | Câte | De ce |
+|---|---|---|
+| `tests/adm-s34e.test.ts` | 83 (tot fișierul) | ca mai sus |
+| `tests/adm-s34a.test.ts` | 2 | ca mai sus |
+| `tests/adm-s34f.test.ts` | 25 | Testele care rulează scripturile din `instalare/` (operațiile, versiunea care n-a pornit, copia dinaintea primei instalări, `memory.peak`, `stare`, uneltele de la birou): sunt ale depozitului, în imagine nu ajung. Se sar după aceeași regulă — lipsa folderului `.git`. |
+
+Cele **6 teste din `adm-s34f` care rulează și în imagine** sunt ale uneltelor care merg pe server din imaginea aplicației — listele ordonate (`scripts/proba/liste-ordonate.mjs`) și PDF-urile pe perechi (`scripts/proba/pdf-perechi.mjs`): au trecut, deci scripturile sunt în imagine și își găsesc tot ce le trebuie.
+
+La birou, din depozit, aceeași suită rulează toate cele 893 de teste: **66 de fișiere, 893 trecute, 0 căzute**; etaloanele 14 / 14.

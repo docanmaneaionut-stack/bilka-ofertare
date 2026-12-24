@@ -1658,3 +1658,42 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Commituri:** `74f3e0c` (documentele lui Claude chat, v1.6, neschimbate), `9e160bc` (punctele 34–36), `7b57fe5` (documentele lui Claude chat, v1.7, neschimbate), apoi raportul, planul și documentele de sfârșit. **Push-ul rămâne al lui Ionuț.**
 
 **Următorul pas:** Claude chat verifică completarea opririi 3 și planul S35; Ionuț hotărăște dacă scriu acum planul S36. **S35 nu începe** până la verificare și până nu pornește Ionuț serverul.
+
+## 2026-12-25 — S34, a doua completare; planul S35 adus la hotărâri; planul S36
+
+**Obiectivul:** ultimul pas dinaintea serverului (`docs/FISA-SERVER.md` v1.8, capitolul 10, punctele 42–46): a doua completare (punctul 44 — cele cinci unelte de verificare ale lui S35 și patru îndreptări găsite la verificare), planul S35 adus la cele opt hotărâri (punctul 43) și planul S36 (capitolul 8.7 și punctul 45). **Nicio legătură la server; nimic instalat pe calculatorul din birou; baza de lucru, `mot/` și zona documentelor, neatinse; nimic din datele reale nu a plecat de pe calculator; testele, doar pe baza de test. Fără migrare.**
+
+**Întâi documentele lui Claude chat, neschimbate** (commitul `04f2e7c`): FISA-SERVER v1.8, PLAN v0.80, PREGATIRE-FAZA-3 v2.11.
+
+**A doua completare — commitul `168196f`, testele întâi** (fișier nou, `server/tests/adm-s34f.test.ts`, 31 de teste, văzute roșii; `adm-s34e` adus la zi):
+
+- **(a) Operațiile de pe server nu depind de legătură.** Până acum un script pornit de la birou scria direct în legătura SSH: dacă ea cădea, scriptul murea la mijloc. Acum orice script care schimbă starea serverului pornește ca **operație** (`ca_operatie`, în `pe-server/comun.sh`): e repornit desprins de legătură, cu toată ieșirea într-un jurnal de pe server (`/srv/ofertare/jurnale/`, doar root, ultimele 40), încheiat cu `=== incheiat: <când> · cod <cod>`; cel care l-a pornit doar urmărește jurnalul. Comenzi noi: `intretinere ultima-operatie` (arată jurnalul; dacă operația încă merge, o urmărește) și `intretinere operatii`; `stare` arată ultima operație. Testul cerut: cu ieșirea închisă la mijloc, operația se încheie, iar jurnalul e întreg. Operații: `pregateste-sistemul`, `instaleaza-versiunea`, `copie`, `restaureaza` (toate felurile), `date-de-proba`, `teste`, `proba-b`, `proba-c restaurare`.
+- **Parolele nu ajung în jurnal.** `proba-b parola` răspunde înainte de a deveni operație. `date-de-proba` s-a despărțit în două: generarea datelor (operația) și arătarea parolei de început — după operație, direct celui care a pornit scriptul, o singură dată, cu fișierul de parole șters abia după. Dacă legătura cade înainte, `date-de-proba parola` o arată o dată.
+- **(b) Versiunea care n-a pornit nu rămâne pe disc.** Am ales amândouă locurile: când versiunea dinainte răspunde din nou sănătos, **revenirea însăși** șterge folderul, imaginea și arhiva versiunii căzute; când nu poate (prima instalare, la care aplicația rămâne pornită pentru jurnal; revenirea care n-a reușit), versiunea e ținută minte în `versiuni-nepornite.txt` și o șterge **următoarea instalare reușită**. O versiune care a mai mers cândva nu e ștearsă așa. Testele rulează instalarea de la un capăt la altul, cu Docker înlocuit de un martor (în bash-ul venit cu Git, legătura „curenta” se poate face cu `MSYS=winsymlinks:lnk`).
+- **(c)** Copia de noapte pe un server fără nicio versiune instalată spune „nu am ce copia” și iese curat, fără rând „esuata”.
+- **(d)** `proba-b` notează și `memory.peak`. De știut: e vârful de la pornirea containerului, nu doar din timpul măsurătorii — raportul o spune lângă cifră; pe un sistem fără acest fișier spune că lipsește.
+- **Uneltele lui S35:** `stare.sh` arată versiunile exacte ale imaginilor care merg (PostgreSQL, Caddy, Node); `de-la-birou/perechi.sh` (PDF-urile pe perechi și listele ordonate — `pdf-perechi.mjs`, `liste-ordonate.mjs`, `perechea-de-la-birou.mjs`, `instanta-de-proba.mjs`; pe server `pe-server/liste-ordonate.sh`, doar citire); `de-la-birou/capturi.sh` cu `verificari-browser/s35-adresa-publica.cjs`; `de-la-birou/programeaza-tragerea.sh pune | stare | scoate` — **scris și testat cu un martor, nerulat**.
+
+**Încercate de-adevăratelea la birou, fără server** (instanță de test făcută pe loc: schemă cu „test” în nume, portul 4010; ștearsă la sfârșit; baza de lucru neatinsă):
+- partea de la birou a perechilor: cele trei PDF-uri ale ofertei lungi (oferta 3 pagini, oferta detaliată 4, tabelul de facturare 3) și cele patru liste (3425 de produse, 6 clienți, 2 firme, 51 de nume „cu probleme”); două rulări la rând dau același text, pagină cu pagină;
+- capturile: 7 din 7 verificări, șase capturi (intrarea, lista ofertelor, oferta lungă; la lat și la 390 px).
+
+**Găsite pe drum, spuse în raport:**
+- **Baza de la birou ordonează după regulile Windows-ului pentru engleză** (`English_United States.1252`), nu după ICU: la listele ordonate ale lui S35 sunt de așteptat diferențe față de server. Trecut în planul S35.
+- **Locul fișierelor e scris în bază ca pe Windows** (`oferte\<id>\documente\…`), în trei tabele (documentele ofertei, atașamentele ofertei și ale comenzii). Pe Linux softul nu le-ar găsi: după mutare, documentele și atașamentele făcute la birou nu s-ar deschide, deși numărătorile ar ieși egale. **Nu am îndreptat nimic** (zonă înghețată): e în planul S36, punctul 9, cu trei feluri de îndreptare și propunerea mea; hotărârea e a lui Claude chat și a lui Ionuț.
+- După o instalare căzută, uneltele de pe server rămân cele ale versiunii trimise (se aduc la loc cu `trimite-versiunea <commitul-bun> --doar-uneltele`) — în README și în planul S35.
+- Mesajele de eroare ale unei operații vin acum pe aceeași ieșire cu restul (jurnalul le ține împreună); codul de ieșire rămâne al operației.
+- Sarcina zilnică de la birou: cât ține tragerea, pe ecran stă o fereastră neagră; merge doar cât e cineva intrat în contul Windows.
+
+**Planul S35** (`docs/verificari/S35-plan.md`), adus la punctul 43: oprirea 1 legată de oprirea 2 dacă iese fără nicio abatere (cu ce înseamnă „abatere”); măsurătoarea B la rând, cu ora notată, fără orele 10–17; pas nou la oprirea 3 — revenirea singură a instalării, cu o versiune stricată cu bună știință pe o ramură de probă (punctul 13 al planului); acordul pentru copii, dat; capturile „Server și copii”, ale lui Ionuț; „oprirea 0”, făcută. **Un singur lucru nou de hotărât:** dovada regulii 44 a pe serverul adevărat, prin închiderea legăturii în timpul instalării versiunii stricate.
+
+**Planul S36** (`docs/verificari/S36-plan.md`) — cele opt lucruri din capitolul 8.7 și punctul 45; doar plan, niciun script al mutării și nimic din BUG-39. Pe scurt: sumele de control se calculează în PostgreSQL, la fel la amândouă capetele; exportul repetiției vine de la birou (date de probă scrise pe Windows); repetiția face drumul dus, întoarcerea și restaurarea adevărată a unei copii, apoi lasă serverul cum l-a lăsat S35; înghețarea vine abia după „Merge”; `trimite-versiunea` află de datele reale dintr-un semn scris de mutare. Zece lucruri de hotărât, în frunte cu locul fișierelor.
+
+**Verificări:**
+- suita întreagă de server: **66 de fișiere, 893 de teste verzi** (31 noi, în `adm-s34f`); etaloanele **14 / 14**; `tsc --noEmit` curat;
+- suita rulată din arhivă, pe commitul nou: pe `168196f`, **66 de fișiere, 893 de teste — 783 trecute, 0 căzute, 110 sărite** (83 din `adm-s34e`, 2 din `adm-s34a`, 25 din `adm-s34f` — toate, teste ale depozitului); etaloanele **14 / 14** (`docs/verificari/S34-suita-din-arhiva.md`);
+- ecran (neatins): **28 de fișiere, 346 de teste verzi**; oxlint 38 de avertismente (pragul) — cifrele rulării dinainte, `web/` neavând nicio schimbare;
+- `git diff v0.4-comenzi -- server/src/modules/mot`: 0 linii; `docs/etalon`: neatins; `server/src` și `web/`: nicio schimbare; niciun secret, nicio adresă de server și nicio cale de pe calculatorul din birou în cod;
+- instanța de lucru (4000 / 5173) răspunde `ok` la `/api/sanatate` înainte și după fiecare instanță de test pornită.
+
+**Următorul pas propus:** Claude chat verifică a doua completare și cele două planuri; hotărârile la planul S36 (întâi locul fișierelor) și la singurul lucru nou din planul S35; apoi „Boot” și S35.
