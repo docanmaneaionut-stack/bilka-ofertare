@@ -320,9 +320,12 @@ describe("S34 P6 — /api/sanatate: versiunea și baza", () => {
     }
   });
 
-  it(".gitattributes are doar regula fișierului VERSIUNE — nicio regulă generală de sfârșit de rând", () => {
+  // S34, oprirea 3 (FISA-SERVER, cap. 10, pct. 6): pe langa regula fisierului VERSIUNE au aparut regulile folderului
+  // instalare/ (sfarsit de rand LF; fisierul de pornire .cmd, CRLF). O regula generala ramane interzisa.
+  it(".gitattributes are reguli doar pentru fișierul VERSIUNE și pentru instalare/ — nicio regulă generală de sfârșit de rând", () => {
     const reguli = readFileSync(path.join(RADACINA, ".gitattributes"), "utf8").split(/\r?\n/).map((r) => r.trim()).filter((r) => r && !r.startsWith("#"));
-    expect(reguli).toEqual(["VERSIUNE export-subst"]);
+    expect(reguli).toEqual(["VERSIUNE export-subst", "instalare/** text eol=lf", "instalare/**/*.cmd text eol=crlf"]);
+    for (const regula of reguli) expect(/^(VERSIUNE|instalare\/)/.test(regula), regula).toBe(true);
   });
 
   it("cu baza care răspunde: 200, cu status „ok” și versiunea — și nimic altceva", async () => {

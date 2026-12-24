@@ -1,0 +1,239 @@
+# instalare/ — fișierele serverului
+
+Tot ce trebuie ca softul să meargă pe un server Linux: imaginea, compunerea, proxy-ul HTTPS și scripturile — cele
+care rulează pe server și cele care rulează pe calculatorul din birou. Specificația e în `docs/FISA-SERVER.md`
+(capitolele 4, 6, 7 și 10). Regula de bază: **tot ce se face pe server se face prin scripturile de aici**; nimic nu
+se tastează de mână pe server.
+
+În aceste fișiere nu e scrisă nicio adresă de server, nicio cale de pe calculatorul din birou și niciun secret.
+Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din birou; secretele se nasc pe server.
+
+## Ce e în folder
+
+| Fișier | Ce e |
+|---|---|
+| `Dockerfile` | Imaginea softului: Node 24.19.0, Chrome-ul adus de puppeteer cu bibliotecile lui, fonturile din proiect; rulează fără drepturi de root. Două ținte: `aplicatie` (producția) și `teste` (aceeași, plus testele). |
+| `Dockerfile.dockerignore` | Ce nu intră niciodată în construirea imaginii. |
+| `compose.yml` | Compunerea: baza (PostgreSQL 17.11, fără port publicat), aplicația, proxy-ul; plus serviciile de teste și de date de probă, care rulează doar la cerere. |
+| `Caddyfile` | Proxy-ul: HTTPS cu certificat automat pentru adresa din setări, 80 spre 443, antete de siguranță, `noindex`, comprimare, jurnal fără partea de după „?”. |
+| `server.env.exemplu` | Numele setărilor serverului, fără valori. |
+| `pe-server/` | Scripturile care rulează pe server, ca root. |
+| `de-la-birou/` | Scripturile care rulează pe calculatorul din birou, cu bash-ul venit cu Git. |
+
+### `pe-server/`
+
+| Script | Ce face |
+|---|---|
+| `comun.sh` | Partea comună: locurile de pe server, citirea setărilor fără a le afișa, fișierele de stare, regulile de păstrare, criptarea. |
+| `pregateste-sistemul.sh [adresa-aplicației]` | Pregătește un server nou (vezi mai jos „Ce pune pregateste-sistemul”). |
+| `instaleaza-versiunea.sh <arhivă> [--doar-pregatire]` | Despachetează, construiește imaginea cât merge versiunea veche, face o copie, aplică migrările, comută, așteaptă sănătatea cel mult 90 de secunde; la eșec revine singură și spune de ce. Păstrează ultimele 3 versiuni. |
+| `copie.sh noapte \| actualizare \| programeaza` | O copie de siguranță (baza, folderul de date, versiunea, rândurile pe tabel, sumele de control) sau programarea ei de noapte. |
+| `da-copia.sh` | Singura comandă îngăduită cheii care trage copiile: `care`, `da <nume>`, `confirma <nume> <sumă>`. Nu se rulează de mână. |
+| `locul-2.sh cheie-criptare \| cheie-tragere` | Primește părțile publice ale celor două chei ale copiilor și le pune la locul lor. |
+| `restaureaza.sh [--de-proba] <copie>` · `--pune-deoparte` | Restaurarea, doar într-o bază goală și un folder de date gol; restaurarea de probă; pregătirea unei restaurări pe un server cu date. |
+| `stare.sh [adresa]` | Starea serverului: versiunea, containerele, sănătatea, discul, copiile. Nu schimbă nimic. |
+| `intretinere.sh jurnal \| reporneste \| spatiu \| curata-docker` | Jurnalul unui serviciu, repornirea lui, ce ocupă discul, curățarea resturilor de construire. Nu atinge datele. |
+| `date-de-proba.sh` | Datele de probă, din containerul de teste. |
+| `teste.sh [comandă]` | Suita de teste și etaloanele, într-un container, pe o bază cu „test” în nume. |
+| `proba-a.sh`, `proba-b.sh`, `proba-c.sh` | Măsurătorile probei (capitolul 7 din fișă). |
+
+### `de-la-birou/`
+
+| Script | Ce face |
+|---|---|
+| `comun.sh` | Partea comună: unde stau legătura și cheile, ce intră în arhiva unei versiuni, regula de păstrare a copiilor. |
+| `leaga-serverul.sh <adresa-serverului>` | Scrie fișierul de legătură (`config_roofdata_app`, în `.ssh`): singurul loc în care stă adresa serverului. |
+| `pune-cheia.cmd` (+ `pune-cheia.sh`) | Prima intrare pe un server nou, când furnizorul nu pune singur cheia. **Îl rulează Ionuț, cu dublu clic — niciodată Code.** |
+| `trimite-versiunea.sh <commit> [--doar-uneltele]` | Face arhiva unui commit, o trimite, pornește instalarea, arată rezultatul și sănătatea. Refuză cu modificări necomise. |
+| `pe-server.sh <script> [argumente]` | Rulează unul dintre scripturile de pe server. |
+| `cheia-copiilor.sh <folderul-de-copii>` | Face cheile copiilor și le trimite serverului părțile publice. |
+| `trage-copia.sh` | Trage copia cea nouă, îi verifică suma de control, o confirmă serverului, curăță copiile vechi. |
+| `urmareste-48h.sh`, `proba-a4.sh`, `masoara-b.sh` | Partea de la birou a probei. |
+
+## Ce e pe server
+
+Totul stă sub `/srv/ofertare`, în afara folderului versiunii — o actualizare nu atinge datele:
+
+- `versiuni/<commit>/` — câte un folder pe versiune (ultimele 3); `curenta` — legătură spre cea care merge;
+- `arhive/` — arhivele primite de la birou; `unelte/` — folderul `instalare/` al ultimei versiuni trimise;
+- `setari/` — `server.env` (adresa, baza, secretele), `versiune.env`, cheia publică a copiilor; citibil doar de root;
+- `copii/` — locul 1 al copiilor (`noapte/`, `actualizare/`, `de-trimis/`); citibil doar de root, în afara volumelor;
+- `stare/` — fișierele de stare ale copiilor, citite de pagina „Server și copii”; `proba/` — valorile brute ale probei.
+
+Datele: baza e în volumul `ofertare_baza`, folderul de date în volumul `ofertare_date`.
+
+## Ordinea de rulare (prima instalare)
+
+Toate comenzile se dau de pe calculatorul din birou, din depozit, în Git Bash.
+
+1. **Cheia.** Furnizorul pune cheia lui Code la instalarea serverului. Dacă nu o pune, Ionuț rulează `pune-cheia.cmd`.
+2. **Legătura** — o singură dată:
+   `bash instalare/de-la-birou/leaga-serverul.sh <adresa-serverului>`
+3. **Scripturile serverului**, fără instalare:
+   `bash instalare/de-la-birou/trimite-versiunea.sh <commit> --doar-uneltele`
+4. **Pregătirea sistemului**:
+   `bash instalare/de-la-birou/pe-server.sh pregateste-sistemul <adresa-aplicației>`
+5. **Instalarea**:
+   `bash instalare/de-la-birou/trimite-versiunea.sh <commit>`
+6. **Datele de probă** (o singură dată, pe baza goală):
+   `bash instalare/de-la-birou/pe-server.sh date-de-proba`
+   Parola de început a contului de probă al lui Ionuț se arată o singură dată; fișierul de parole se șterge imediat.
+7. **Suita de teste, pe server**:
+   `bash instalare/de-la-birou/pe-server.sh teste`
+8. **Locul 2 al copiilor** (după acordul lui Ionuț asupra folderului de copii, care e în afara depozitului):
+   `bash instalare/de-la-birou/cheia-copiilor.sh <folderul-de-copii>`, apoi
+   `bash instalare/de-la-birou/pe-server.sh copie noapte` și `bash instalare/de-la-birou/trage-copia.sh`
+9. **Proba** (capitolul 7 din fișă): `pe-server.sh proba-a`, `proba-a4.sh <fișier>`, `pe-server.sh proba-b`,
+   `masoara-b.sh <fișier.json>`, `pe-server.sh proba-c porneste`, `urmareste-48h.sh <fișier>`,
+   `urmareste-48h.sh repornire <fișier>`, `pe-server.sh proba-c restaurare`, `pe-server.sh proba-c rezumat`.
+   Valorile brute se adună în `docs/verificari/S35-proba/`.
+
+O actualizare obișnuită e doar pasul 5, cu commitul nou.
+
+## Cum rulează în imagine migrările, seed-ul, restore și datele de probă
+
+- **Programul** rulează compilat: `node dist/index.js` (imaginea îl compilează la construire).
+- **Migrările**: `npx prisma migrate deploy`, din imaginea aplicației — linia de comandă `prisma` e în imagine, cu
+  motoarele ei aduse la construire, deci migrările nu au nevoie de internet. Le rulează `instaleaza-versiunea.sh`,
+  cu imaginea versiunii noi, înainte de comutare.
+- **Seed-ul și restore** (`npm run seed`, `npm run restore -- <arhivă>`) rulează cu `tsx`, tot din imaginea
+  aplicației: pachetele de lucru (`tsx`, `prisma`, `typescript`) rămân în imagine tocmai pentru asta.
+- **Datele de probă** (`npm run date-de-proba`) rulează din **imaginea de teste**, fiindcă se sprijină pe ajutoarele
+  din `server/tests`. Imaginea de producție nu cuprinde `server/tests` și nu depinde de el. Comanda de pe server e
+  `date-de-proba.sh`; containerul de teste e șters la sfârșit, nu rămâne pornit.
+
+## Copiile
+
+- **O copie** e un folder cu: `baza.dump` (`pg_dump`), `date.tar` (folderul de date), `randuri.txt` (numărul de
+  rânduri pe fiecare tabel), `date-fisiere.sha256` (suma fiecărui fișier), `continut.txt` (versiunea softului, data)
+  și `sume.sha256`. Copia își primește numele abia după ce a fost verificată de la un capăt la altul.
+- **Locul 1 — pe server**, necriptat, citibil doar de root: ultimele 7 copii de noapte (la 03:00) și cele dinaintea
+  ultimelor 3 actualizări. O copie eșuată nu șterge nimic.
+- **Locul 2 — calculatorul din birou**: `trage-copia.sh`, o dată pe zi. De pe server pleacă doar geamăna criptată a
+  copiei celei mai noi (`gpg`, cu cheia publică a copiilor). Cheia de tragere poate rula pe server doar `da-copia.sh`.
+  Semnul „trasă la …” apare pe server doar după ce calculatorul din birou a verificat suma de control și a confirmat-o.
+  La birou se păstrează 30 de zile și prima copie din fiecare lună, 12 luni. Pe calculatorul din birou nu se pune
+  nicio sarcină programată fără acordul lui Ionuț: până atunci, tragerea se pornește de mână.
+- **Locul 3** nu e construit; pagina „Server și copii” îl arată ca nepornit.
+- **Fișierele de stare** (`loc1.stare`, `loc2.stare`): un rând pe copie, `când;reusita|esuata;octeți`. Rândul
+  „reusita” se scrie abia după verificare; fișierul se înlocuiește dintr-o mișcare; se țin ultimele 400 de rânduri.
+- Nimic din copii nu intră în git.
+
+## Ce pune `pregateste-sistemul.sh`
+
+Nu presupune nimic instalat în afară de `ssh`, `bash` și `apt`. Pune, în ordine:
+
+1. actualizările sistemului și uneltele de bază: `ca-certificates curl gnupg openssl tar gzip coreutils util-linux
+   tzdata ufw unattended-upgrades fio sysbench`;
+2. fusul sistemului: `Europe/Bucharest`;
+3. Docker, din depozitul lui oficial: `docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`;
+4. firewall-ul (`ufw`): intră doar 22, 80 și 443;
+5. actualizările de securitate automate;
+6. un fișier de schimb de 2 GB, dacă serverul nu are niciunul;
+7. folderele softului și fișierul de setări: parola bazei, secretul sesiunilor și parola contului de măsurătoare se
+   fac aici, aleatoare, o singură dată — nu se afișează și nu pleacă de pe server;
+8. intrarea pe server doar cu cheia (întâi verifică faptul că root are o cheie; altfel nu închide nimic);
+9. parola de root, înlocuită cu una aleatoare pe care nu o știe nimeni;
+10. programarea copiei de noapte.
+
+Se poate rula de mai multe ori: fiecare pas se uită întâi dacă mai are ceva de făcut. De știut: porturile publicate
+de Docker (80 și 443) nu trec prin `ufw`; de aceea baza nu are niciun port publicat.
+
+## Ce faci când…
+
+### …serverul a fost reinstalat sau e unul nou (amprenta)
+
+Un server reinstalat are altă amprentă, iar legătura e refuzată — așa și trebuie. **Amprenta nu se înlocuiește
+singură și refuzul nu se ocolește.** Serverul nu se reinstalează din panou fără o hotărâre a lui Ionuț. Cu hotărârea
+luată:
+
+1. se scoate amprenta veche, cu bună știință:
+   `ssh-keygen -R <adresa-serverului> -f ~/.ssh/known_hosts_roofdata_app`
+2. dacă furnizorul a pus cheia lui Code la reinstalare, se ia amprenta nouă la prima legătură:
+   `ssh -F ~/.ssh/config_roofdata_app -o StrictHostKeyChecking=accept-new roofdata-app whoami`
+   dacă nu a pus-o, Ionuț rulează `pune-cheia.cmd` (îi arată amprenta și îl întreabă înainte de a o ține minte);
+3. amprenta nouă se arată cu `ssh-keygen -l -f ~/.ssh/known_hosts_roofdata_app` și se notează în `docs/JURNAL.md`;
+4. se continuă cu „Ordinea de rulare”, de la pasul 3.
+
+### …serverul se mută la alt furnizor
+
+1. `leaga-serverul.sh <adresa-nouă>`, apoi amprenta, ca mai sus.
+2. `trimite-versiunea.sh <commit> --doar-uneltele`, apoi `pe-server.sh pregateste-sistemul <adresa-aplicației>`.
+3. Copia cea mai nouă de la birou se decriptează **acolo** (cheia privată nu pleacă de pe calculatorul din birou) și
+   se trimite prin legătura criptată:
+   `gpg --homedir <folderul-de-copii>/inel --decrypt --output <copie>.tar <copie>.tar.gpg`
+   `scp -F ~/.ssh/config_roofdata_app <copie>.tar roofdata-app:/srv/ofertare/arhive/`
+4. `pe-server.sh instaleaza-versiunea /srv/ofertare/arhive/ofertare-<commit>.tar.gz --doar-pregatire`
+   (despachetează, construiește și pornește doar baza, goală).
+5. `pe-server.sh restaureaza /srv/ofertare/arhive/<copie>.tar` — restaurează și verifică rândurile și sumele.
+6. `trimite-versiunea.sh <commit>` — aplică migrările mai noi decât copia și pornește aplicația.
+7. Ionuț mută adresa aplicației spre serverul nou (la cel care ține numele site-ului). Certificatul se ia singur.
+8. `cheia-copiilor.sh <folderul-de-copii>` — trimite din nou părțile publice ale cheilor copiilor.
+9. Fișierul decriptat `<copie>.tar` se șterge de la birou.
+
+### …trebuie restaurată o copie pe același server
+
+Doar cu hotărârea lui Ionuț. O restaurare nu se face niciodată singură.
+
+1. `pe-server.sh stare` — arată copiile cele mai noi (stau în `/srv/ofertare/copii/noapte` și `…/actualizare`).
+2. `pe-server.sh restaureaza --pune-deoparte` — face întâi o copie a datelor de acum, oprește aplicația, apoi pune
+   deoparte baza (o redenumește) și fișierele (le mută în alt volum). Nu șterge nimic.
+3. `pe-server.sh restaureaza /srv/ofertare/copii/noapte/<copie>` — refuză dacă baza sau folderul de date nu sunt
+   goale; la sfârșit verifică numărul de rânduri pe fiecare tabel și sumele de control ale fișierelor.
+4. `pe-server.sh instaleaza-versiunea /srv/ofertare/arhive/ofertare-<commit>.tar.gz` — pornește aplicația.
+5. Datele puse deoparte rămân pe server până hotărăște Ionuț ce se face cu ele.
+
+Dacă vrei doar dovada că o copie se poate restaura: `pe-server.sh restaureaza --de-proba <copie>` — lucrează într-o
+bază și într-un folder de probă, pe care le șterge la sfârșit, fără a atinge datele adevărate.
+
+### …versiunea nouă e greșită și trebuie cea dinainte
+
+Dacă versiunea nouă nu pornește, `instaleaza-versiunea.sh` revine singură. Dacă pornește, dar e greșită:
+`trimite-versiunea.sh <commitul-dinainte>` (sau, cu arhiva încă pe server,
+`pe-server.sh instaleaza-versiunea /srv/ofertare/arhive/ofertare-<commitul-dinainte>.tar.gz`).
+Migrările rămân aplicate: sunt doar aditive, deci versiunea veche merge pe baza migrată. Datele nu se dau înapoi;
+copia dinaintea actualizării e în `/srv/ofertare/copii/actualizare`.
+
+### …certificatul nu s-a înnoit
+
+Proxy-ul îl înnoiește singur, cu mult înainte să expire. Dacă browserul spune că a expirat:
+
+1. `pe-server.sh intretinere jurnal proxy 200` — jurnalul spune de ce (de regulă: adresa aplicației nu mai duce la
+   acest server sau porturile 80 / 443 nu mai ajung la el).
+2. Ionuț verifică, la cel care ține numele site-ului, că adresa aplicației duce direct la server („DNS only”).
+3. `pe-server.sh intretinere reporneste proxy` — proxy-ul încearcă din nou imediat.
+
+### …discul e plin
+
+Semnele: copia de noapte eșuează (pagina „Server și copii” arată rândul roșu), aplicația nu mai poate scrie fișiere.
+
+1. `pe-server.sh intretinere spatiu` — arată ce ocupă discul.
+2. `pe-server.sh intretinere curata-docker` — șterge resturile de la construirea imaginilor (nu atinge datele).
+3. Dacă nu ajunge: copiile și versiunile vechi se șterg singure, după regulile lor; ce rămâne mare e baza sau
+   folderul de date — atunci serverul are nevoie de un disc mai mare. Copiile nu se șterg de mână.
+
+### …aplicația nu răspunde
+
+`pe-server.sh stare`, apoi `pe-server.sh intretinere jurnal aplicatie`. Repornire: `pe-server.sh intretinere reporneste aplicatie`.
+
+## Ce nu a putut fi dovedit înainte de server (se dovedește la S35)
+
+Pe calculatorul din birou nu există Docker, deci aici s-au verificat doar: sintaxa scripturilor, regulile de păstrare,
+fișierele de stare, `da-copia`, refuzul restaurării, criptarea, arhiva lui `trimite-versiunea` și textul imaginii, al
+compunerii și al proxy-ului (`server/tests/adm-s34e.test.ts`). Rămân de dovedit pe server:
+
+1. construirea imaginii: instalarea pachetelor și construirea interfeței pe Linux din `package-lock.json` făcut pe
+   Windows (pachetele opționale de platformă); motoarele Prisma aduse la construire;
+2. compunerea: că fișierul e primit de Docker, sănătatea bazei și a aplicației, pornirea după bază, repornirea
+   singură, limitele de memorie sub cinci PDF-uri deodată, fusul din containere;
+3. migrările, seed-ul, restore și datele de probă, rulate în imagine;
+4. Chrome pe Linux: PDF-urile ies la fel ca la birou;
+5. suita de teste și etaloanele, pe Linux (nume de fișiere, ordonare, căi, sfârșit de rând al fișierelor de import);
+6. baza: ordonarea „ca la birou”, prin liste comparate;
+7. proxy-ul: certificatul, antetele, jurnalul fără partea de după „?”;
+8. `pregateste-sistemul.sh` de la un capăt la altul: firewall-ul, intrarea doar cu cheia, parola de root;
+9. instalarea unei versiuni, revenirea singură la eșec, revenirea la o versiune dinainte, păstrarea ultimelor 3;
+10. oprirea la semnal a programului întreg (20 de secunde), în container;
+11. copia de noapte programată, geamăna criptată, tragerea la birou cu confirmare, restaurarea adevărată și cea de
+    probă;
+12. cifrele probei A, B și C.

@@ -15,6 +15,8 @@ Soft de ofertare și gestiune pentru distribuția de țiglă metalică. Arhitect
 6. **Prima pornire**: `pornire.cmd` din rădăcina proiectului (sau `npm run dev` în `server` și în `web`).
 
 ## Serverul Linux (Faza 3, VPS) — ce îi trebuie pentru PDF
+Instalarea pe server (imaginea, compunerea, scripturile de pe server și de la birou, ordinea de rulare și „ce faci când”): `instalare/README.md`.
+
 Chrome-ul adus de puppeteer are nevoie de bibliotecile de sistem obișnuite ale unui browser (pe Debian / Ubuntu): `libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 fonts-liberation ca-certificates`; în Docker se folosește o imagine care le are deja (sau `npx puppeteer browsers install chrome` după instalarea pachetelor). Nu se construiește nimic acum — e doar lista pentru punerea în funcțiune.
 
 La **restaurarea unui export** (`npm run restore -- <zip>`): baza trebuie să fie goală, cu migrările aplicate; după restaurare se rulează din nou `npm run seed`, ca listele de opțiuni și categoriile să fie complete.

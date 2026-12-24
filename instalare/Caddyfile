@@ -1,0 +1,32 @@
+# Proxy-ul HTTPS al softului (docs/FISA-SERVER.md, cap. 4 și cap. 10, pct. 8). Adresa vine din setările serverului
+# (ADRESA_APLICATIEI): pentru ea Caddy ia singur certificatul, îl înnoiește singur și trimite 80 spre 443.
+{$ADRESA_APLICATIEI} {
+	# comprimarea răspunsurilor
+	encode zstd gzip
+
+	# antete de siguranță; softul nu are ce căuta în motoarele de căutare
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	reverse_proxy aplicatie:4000
+
+	# jurnalul cererilor: fără partea de după „?” a adresei (poate purta date) și fără cookie-uri
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "\?.*$" "?…"
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}

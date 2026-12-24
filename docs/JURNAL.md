@@ -1555,3 +1555,61 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Documentele lui Claude chat**, comise separat, neschimbate: `a87190e` (FISA-SERVER v1.3, PREGATIRE-FAZA-3 v2.7, PLAN v0.75) și `e75def4` (FISA-SERVER v1.4, PREGATIRE-FAZA-3 v2.8, PLAN v0.76 — apărute pe disc în timpul opririi).
 
 **Următorul pas:** Claude chat verifică oprirea 2. Oprirea 3 (fișierele serverului: imaginea, compunerea, scripturile de pe server și de pe calculatorul din birou) **nu e începută**. De ținut minte pentru ea: punctele 21, 22 și 23 din capitolul 10 și cele două urmări de mai sus (formatul fișierelor de stare; unde rulează `date-de-proba` pe server).
+
+## 2026-12-24 — S34, începutul opririi 3: sesiunile și schema (BUG-40), numele bazei din testul `adm-s34c`, ce lasă rularea de referință
+
+**Obiectivul:** cele trei îndreptări cerute de Claude chat la verificarea opririi 2 (`docs/FISA-SERVER.md` v1.5, capitolul 10, punctele 28, 29 și 32), înaintea fișierelor serverului. Commitul `450a6b1`.
+
+**Punctul 28 — BUG-40, sesiunile și schema.**
+- **Citirea de confirmare, fără nicio scriere pe baza de lucru:** tabelul `session` din schema `public` (a instanței de lucru) avea **2097 de rânduri**, dintre care **2096 ale unor utilizatori care nu există în `public`** — 483 ai schemei de test, 3 ai schemei testului datelor de probă, 1610 ai unor scheme golite sau șterse între timp — și **1** al instanței de lucru; tabelul `session` din schema de test avea **0 rânduri**. Se confirmă: orice instanță pornită pe altă schemă decât `public` își scria sesiunile în `public`.
+- **Testul întâi, văzut roșu** (`server/tests/adm-s34d.test.ts`, 6 teste; 5 roșii înaintea codului): schema sesiunilor se ia din adresa bazei; pentru `public` opțiunile depozitului sunt exact cele de până acum; după intrare, rândul sesiunii e în schema aplicației și nu în `public`; „cine sunt” merge; ieșirea șterge rândul. Rularea roșie a mai scris 3 rânduri în `public.session` (2100) — era chiar greșeala de dovedit.
+- **Codul** (`server/src/modules/accounts/session.ts`): `schemaSesiunilor` și `optiuniDepozitSesiuni`; pentru `public` depozitul sesiunilor rămâne exact ca înainte.
+- **Verificat:** după salvarea fișierului, instanța de lucru răspunde `ok` la `/api/sanatate`; pe instanța de test intrarea în cont merge (intrare 200, „cine sunt” 200, ieșire 204, apoi 401), iar rândul sesiunii apare și dispare în schema de test, cu `public.session` neschimbat (2100, dintre care 1 al lucrului). **Din tabelul de sesiuni al bazei de lucru nu s-a șters nimic.**
+
+**Punctul 29:** în `server/tests/adm-s34c.test.ts` numele bazei vine din adresa bazei de test, nu mai e scris.
+
+**Punctul 32:** rularea de referință (`server/scripts/proba/rulare-de-referinta.mjs`) șterge la sfârșit folderele pe care le-a construit ea (`server/dist`, `web/dist`) — și doar dacă nu existau dinainte. Folderul `server/dist` rămas de la rularea din oprirea 2 a fost șters; `web/dist` exista dinainte și a rămas.
+
+**Verificări:** `adm-s34d` + `adm-s34a` + `adm-s34a-azi` 65 / 65; `adm-s34c` 24 / 24; `adm-s34b` + `adm-s34d` 22 / 22; `tsc --noEmit` curat. Suita întreagă a fost rulată la sfârșitul opririi 3 (intrarea următoare).
+
+**Documentele lui Claude chat**, comise separat, neschimbate: `481c2b5` (FISA-SERVER v1.5, ANALIZA-FURNIZOR-SERVER v1.2, CERERI-BUG-S25 v2.29, PLAN v0.77, PREGATIRE-FAZA-3 v2.9).
+
+## 2026-12-24 — S34, oprirea 3 din trei: fișierele serverului
+
+**Obiectivul:** tot ce trebuie ca softul să fie pus pe server la S35 — imaginea, compunerea, proxy-ul și scripturile —, doar în depozit, cu verificarea „pe uscat” (`docs/FISA-SERVER.md` v1.5, capitolul 4 „Oprirea 3”, capitolele 6 și 7, capitolul 10 — punctele 1, 5, 6, 7, 8, 10, 11, 15, 16, 21, 22, 23, 25, 26, 27). **Nimic nu s-a instalat pe calculatorul din birou; serverul a rămas neatins** (nicio legătură la el); BUG-39 neatins.
+
+**Ce s-a făcut — folderul `instalare/`** (31 de fișiere; ordinea de rulare și „ce faci când” în `instalare/README.md`):
+- `Dockerfile` (Node 24.19.0; Chrome-ul fixat de puppeteer 25.16.0; bibliotecile din `README.md`; fonturile din proiect; fără root; aceeași așezare a folderelor ca în depozit; ținte `aplicatie` și `teste`), `Dockerfile.dockerignore`, `compose.yml` (PostgreSQL 17.11 fără port publicat, cu ordonarea generală ICU pusă o singură dată; aplicația; Caddy; serviciile de teste și de date de probă, doar la cerere), `Caddyfile`, `server.env.exemplu` (doar numele setărilor);
+- `pe-server/` (14 scripturi): `comun.sh`, `pregateste-sistemul.sh`, `instaleaza-versiunea.sh`, `copie.sh`, `da-copia.sh`, `locul-2.sh`, `restaureaza.sh`, `stare.sh`, `intretinere.sh`, `date-de-proba.sh`, `teste.sh`, `proba-a.sh`, `proba-b.sh`, `proba-c.sh`;
+- `de-la-birou/` (10 scripturi și fișierul de pornire): `comun.sh`, `leaga-serverul.sh`, `pune-cheia.sh` + `pune-cheia.cmd`, `trimite-versiunea.sh`, `pe-server.sh`, `cheia-copiilor.sh`, `trage-copia.sh`, `urmareste-48h.sh`, `proba-a4.sh`, `masoara-b.sh`;
+- în afara folderului: `.gitattributes` (regula LF pentru `instalare/`, CRLF pentru `.cmd`), `.gitignore` (fișierul de setări al serverului, copiile, fișierele criptate), `README.md` (trimiterea la `instalare/README.md`).
+
+**Față de planul din `docs/verificari/S34-plan.md`:**
+- testele sunt în `server/tests/adm-s34e.test.ts` (planul spunea `adm-s34d`; numele l-a luat între timp testul de la BUG-40);
+- în plus față de lista din plan: `locul-2.sh` (primește părțile publice ale cheilor copiilor), `intretinere.sh` (jurnal, repornire, spațiu — pentru „ce faci când”), `teste.sh`, `proba-b.sh`, `leaga-serverul.sh` (singurul loc în care se scrie adresa serverului: fișierul de legătură din `.ssh`), `pe-server.sh`, `cheia-copiilor.sh`, `proba-a4.sh`, `masoara-b.sh`, `Dockerfile.dockerignore`;
+- **regula LF și fișierul de pornire al lui `pune-cheia`** (punctul 22): fișierul `.cmd` e al Windows-ului și are nevoie de CRLF. Am împăcat-o cu o a doua regulă în `.gitattributes`, doar pentru `instalare/**/*.cmd` (CRLF); testul cere LF peste tot în `instalare/` și CRLF doar acolo. Fișierul de pornire e ținut la minimum (fără etichete), iar tot ce face e în `pune-cheia.sh`, cu LF;
+- **arhiva unei versiuni** se face cu fișierele așa cum stau în depozit (LF), oricum ar fi pus Git pe calculatorul din birou — altfel sumele migrărilor ar depinde de calculatorul de pe care se trimite;
+- **restaurarea pe un server cu date** are un pas aparte, `restaureaza.sh --pune-deoparte`: face o copie, oprește aplicația, redenumește baza și mută fișierele în alt volum — nu șterge nimic; restaurarea însăși refuză în continuare orice bază sau folder care nu sunt goale;
+- versiunile imaginilor (Node 24.19.0, PostgreSQL 17.11, Caddy 2) există în registrul public (întrebat de la birou); construirea lor nu a putut fi încercată fără Docker.
+
+**Verificarea „pe uscat”** — `server/tests/adm-s34e.test.ts`, 62 de teste, scrise întâi și văzute roșii (44 din 44 câte erau atunci, cu folderul lipsă), rulate cu `bash`-ul venit cu Git, găsit explicit (dacă lipsește, testele pică și spun de ce):
+- fiecare script trece `bash -n`, pornește cu oprirea la prima eroare și nu afișează comenzile rulate; niciun sfârșit de rând de Windows; nicio adresă IP, nicio cale de pe calculatorul din birou, nimic care arată a parolă sau cheie; fișierul de setări are doar nume;
+- imaginea, compunerea și proxy-ul, citite ca text și ca structură (cerințele din capitolul 4 și punctul 15);
+- fișierele de stare: formatul citit de pagina „Server și copii”, înlocuirea dintr-o mișcare, ultimele 400 de rânduri;
+- regulile de păstrare: pe server (7 de noapte, 3 dinaintea actualizărilor), la birou (30 de zile și prima din lună, 12 luni), versiunile (ultimele 3);
+- `da-copia`: cele trei cereri îngăduite, 11 cereri refuzate, semnul „trasă la …” doar după confirmarea cu suma bună;
+- tragerea copiei la birou, cu `ssh` înlocuit de un martor care rulează `da-copia`: legătură ruptă, copie stricată pe drum, copie bună, a doua tragere;
+- copia și restaurarea de la un capăt la altul, cu `docker` înlocuit de un martor: copie eșuată (rândul „esuata”, nimic șters), copie reușită, geamăna criptată și decriptată cu perechea ei, restaurarea de probă, o copie stricată, refuzul pe o bază cu tabele;
+- criptarea cu o cheie publică de probă, într-un inel separat; `trimite-versiunea` pe un depozit de probă, cu `ssh` și `scp` înlocuite de martori (refuzurile; ce intră în arhivă; versiunea din arhivă e commitul trimis);
+- `pune-cheia`: nicio parolă și nicio unealtă de dat parola; `leaga-serverul` și `pe-server`; pachetele de platformă pentru Linux din `package-lock.json`.
+
+**Verificări:**
+- suita întreagă de server: **65 de fișiere, 841 de teste verzi**; etaloanele **14 / 14**; `tsc --noEmit` curat. La prima rulare întreagă a picat un test din oprirea 1 (`adm-s34a`), care cerea ca `.gitattributes` să aibă doar regula fișierului `VERSIUNE`; l-am adus la punctul 6 din capitolul 10 (reguli doar pentru `VERSIUNE` și pentru `instalare/`, nicio regulă generală) și am rulat din nou toată suita;
+- ecran (neatins în această oprire): **28 de fișiere, 346 de teste verzi**; `tsc -b` curat; oxlint 38 de avertismente (pragul); `vite build` trece;
+- `git diff v0.4-comenzi -- server/src/modules/mot`: 0 linii; `docs/etalon`: neatins; niciun secret, nicio adresă de server și nicio cale de pe calculatorul din birou în ce s-a comis;
+- în git, fișierele din `instalare/` au sfârșit de rând LF (`pune-cheia.cmd`, CRLF), iar scripturile sunt marcate ca rulabile;
+- instanța de lucru (4000 / 5173) răspunde `ok` la `/api/sanatate` la sfârșit; nicio instanță de test nu a fost pornită în această oprire.
+
+**Ce nu a putut fi dovedit înainte de server** (lista întreagă e în `instalare/README.md`, ultimul capitol): construirea imaginii pe Linux din `package-lock.json` făcut pe Windows și motoarele Prisma; compunerea primită de Docker, sănătatea, limitele de memorie sub cinci PDF-uri deodată, fusul din containere; migrările, seed-ul, restore și datele de probă rulate în imagine; Chrome pe Linux și PDF-urile la fel; suita pe Linux; ordonarea bazei; certificatul, antetele și jurnalul proxy-ului; `pregateste-sistemul` de la un capăt la altul; instalarea, revenirea singură și revenirea la o versiune dinainte; oprirea la semnal a programului întreg; copia de noapte programată, tragerea cu confirmare, restaurarea adevărată; cifrele probei A, B și C.
+
+**Următorul pas:** Claude chat verifică oprirea 3 (fiecare fișier, citit; scripturile față de capitolele 6 și 7; că nicio cale și niciun secret nu sunt scrise în ele). **S35 nu începe** până la verificare și până nu pornește Ionuț serverul.

@@ -24,3 +24,9 @@ Thumbs.db
 
 # Loguri
 *.log
+
+# Serverul (instalare/): fisierul de setari adevarat, copiile bazei si tot ce e criptat nu intra niciodata in git
+instalare/server.env
+copii/
+*.dump
+*.gpg

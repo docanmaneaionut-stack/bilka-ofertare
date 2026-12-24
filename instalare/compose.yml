@@ -1,0 +1,156 @@
+# Compunerea serverului (docs/FISA-SERVER.md, cap. 4 și cap. 10, pct. 15): baza, aplicația și proxy-ul HTTPS.
+# Nu se pornește de mână: o pornesc scripturile din pe-server/ (comun.sh, funcția „compunere”), care îi dau cele două
+# fișiere de setări ale serverului — server.env (adresa, baza, secretele; vezi server.env.exemplu) și versiune.env
+# (ETICHETA versiunii). În acest fișier nu e scrisă nicio valoare secretă.
+name: ofertare
+
+# jurnale cu mărime limitată, la toate serviciile
+x-jurnale: &jurnale
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  # Baza de date. Versiunea e fixată până la cea minoră. Nu are niciun port publicat: o văd doar celelalte servicii.
+  # Ordonarea e pusă aici, o singură dată, la crearea bazei: cea generală ICU, fără regulile limbii române — „ca la
+  # birou” (ă, â, î, ș, ț sunt variante ale lui a, i, s, t). Orice bază făcută apoi în ea (cea de test) o moștenește.
+  baza:
+    image: postgres:17.11
+    restart: unless-stopped
+    command: ["postgres", "-c", "timezone=Europe/Bucharest", "-c", "log_timezone=Europe/Bucharest"]
+    environment:
+      POSTGRES_DB: ${BAZA_NUME}
+      POSTGRES_USER: ${BAZA_UTILIZATOR}
+      POSTGRES_PASSWORD: ${BAZA_PAROLA}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=und"
+      TZ: Europe/Bucharest
+    volumes:
+      - baza:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    shm_size: 256m
+    mem_limit: 2g
+    stop_grace_period: 60s
+    logging: *jurnale
+
+  # Aplicația: pornește după ce baza e sănătoasă, repornește singură, are limită de memorie și loc de lucru mărit
+  # pentru Chrome (PDF-urile). Scrie doar în volumul de date; fișierele de stare ale copiilor le poate doar citi.
+  aplicatie:
+    image: ofertare-aplicatie:${ETICHETA}
+    build:
+      context: ..
+      dockerfile: instalare/Dockerfile
+      target: aplicatie
+    init: true
+    restart: unless-stopped
+    depends_on:
+      baza:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      TZ: Europe/Bucharest
+      PORT: "4000"
+      DATABASE_URL: postgresql://${BAZA_UTILIZATOR}:${BAZA_PAROLA}@baza:5432/${BAZA_NUME}?schema=public
+      SESSION_SECRET: ${SESSION_SECRET}
+      DATE_DIR: /date
+      WEB_DIST: /aplicatie/web/dist
+      STARE_DIR: /stare
+      FRONTEND_ORIGIN: https://${ADRESA_APLICATIEI}
+      ADMIN_REZERVA_EMAIL: ${ADMIN_REZERVA_EMAIL:-}
+    volumes:
+      - date:/date
+      - ${RADACINA_SERVER:-/srv/ofertare}/stare:/stare:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/sanatate').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 40s
+    shm_size: 1g
+    mem_limit: 3g
+    # oprirea curată a programului are 20 de secunde; compunerea îi lasă 30 până să-l oprească cu forța
+    stop_grace_period: 30s
+    logging: *jurnale
+
+  # Proxy-ul: singurul serviciu văzut din afară. 80 duce la 443; certificatul e luat și înnoit automat.
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - aplicatie
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ADRESA_APLICATIEI: ${ADRESA_APLICATIEI}
+      TZ: Europe/Bucharest
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificate:/data
+      - proxy-setari:/config
+    mem_limit: 256m
+    logging: *jurnale
+
+  # Suita de teste, pe o bază cu „test” în nume (pe-server/teste.sh). Nu pornește cu restul și nu rămâne pornită.
+  teste:
+    image: ofertare-teste:${ETICHETA}
+    build:
+      context: ..
+      dockerfile: instalare/Dockerfile
+      target: teste
+    profiles:
+      - teste
+    init: true
+    restart: "no"
+    depends_on:
+      baza:
+        condition: service_healthy
+    environment:
+      TZ: Europe/Bucharest
+      DATABASE_URL_TEST: postgresql://${BAZA_UTILIZATOR}:${BAZA_PAROLA}@baza:5432/${BAZA_NUME}_test?schema=public
+      SESSION_SECRET: ${SECRET_DE_TEST:-}
+    shm_size: 1g
+    mem_limit: 3g
+    logging: *jurnale
+
+  # Datele de probă (pe-server/date-de-proba.sh): rulează din imaginea de teste, pe baza aplicației, o singură dată.
+  date-de-proba:
+    image: ofertare-teste:${ETICHETA}
+    profiles:
+      - teste
+    init: true
+    restart: "no"
+    depends_on:
+      baza:
+        condition: service_healthy
+    command: ["npm", "run", "date-de-proba"]
+    environment:
+      NODE_ENV: production
+      TZ: Europe/Bucharest
+      DATABASE_URL: postgresql://${BAZA_UTILIZATOR}:${BAZA_PAROLA}@baza:5432/${BAZA_NUME}?schema=public
+      SESSION_SECRET: ${SESSION_SECRET}
+      DATE_DIR: /date
+      WEB_DIST: /aplicatie/web/dist
+      ADMIN_REZERVA_EMAIL: ${ADMIN_REZERVA_EMAIL:-}
+      PROBA_PAROLA: ${PROBA_PAROLA:-}
+      PROBA_ADMIN_EMAIL: ${PROBA_ADMIN_EMAIL:-}
+      PROBA_FISIER_PAROLE: /parole/parole-de-inceput.txt
+    volumes:
+      - date:/date
+      - ${RADACINA_SERVER:-/srv/ofertare}/setari/parole-de-inceput:/parole
+    shm_size: 1g
+    mem_limit: 3g
+    logging: *jurnale
+
+# Datele stau în afara folderului versiunii: baza într-un volum, folderul de date într-altul. Copiile sunt în al
+# treilea loc, pe disc, în afara volumelor (pe-server/copie.sh).
+volumes:
+  baza:
+  date:
+  certificate:
+  proxy-setari:

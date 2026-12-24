@@ -1,0 +1,8 @@
+# Ce nu intră în construirea imaginii, orice ar fi în folderul versiunii (arhiva unui commit nu le are oricum).
+**/node_modules
+**/dist
+**/.env
+**/*.env
+**/*.log
+server/data
+server/data-test
