@@ -5,6 +5,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
 import { env } from "../../env.js";
+import { scrieFisierNou } from "../../lib/fisiereDate.js";
 import type { RezultatOferta } from "../mot/tipuri.js";
 import { la3, z as zec } from "../mot/zecimal.js";
 import { antet, benzi, numeInvelitoare, numeProdus } from "../ofe/documente/continut.js";
@@ -286,10 +287,10 @@ export async function genereazaAviz(comandaId: string, date: z.infer<typeof sche
   });
   const { html, subsolStanga, numarComplet } = await htmlAvizPentru(aviz.id);
   const pdf = await randeazaPdf(html, { subsolStanga });
-  const nume = `${numarComplet}-aviz-${aviz.numar}-${date.dataLivrarii}-${marcaFisier()}.pdf`;
   const folder = path.join(env.dateDir, "oferte", s.oferta.id, "documente");
   await fs.mkdir(folder, { recursive: true });
-  await fs.writeFile(path.join(folder, nume), pdf);
+  // BUG-39: un fisier scris nu mai e rescris
+  const nume = await scrieFisierNou(folder, `${numarComplet}-aviz-${aviz.numar}-${date.dataLivrarii}-${marcaFisier()}.pdf`, pdf);
   const d = await prisma.ofertaDocument.create({ data: { ofertaId: s.oferta.id, tip: "AVIZ", versiune: s.oferta.versiune, nume, fisier: path.join("oferte", s.oferta.id, "documente", nume), marime: pdf.length, pagini: paginiPdf(pdf), generatDeId: u.id } });
   return prisma.comandaAviz.update({ where: { id: aviz.id }, data: { documentId: d.id }, include: includeAviz });
 }

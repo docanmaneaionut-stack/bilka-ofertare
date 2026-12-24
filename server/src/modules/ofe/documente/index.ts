@@ -5,6 +5,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../../db/prisma.js";
 import { env } from "../../../env.js";
+import { scrieFisierNou } from "../../../lib/fisiereDate.js";
 import type { CampInvalid } from "../../../middleware/erori.js";
 import { numarComplet } from "../clienti.js";
 import { amprentaPentruLista, peNecesarulVechi } from "../formularBilka/amprenta.js";
@@ -110,11 +111,11 @@ export async function genereazaDocument(ofertaId: string, tip: TipDocument, u: U
   const acum = new Date();
   const marca = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(acum).replace(/[: ]/g, "-");
   const numeTip = { OFERTA: "oferta", REZUMAT: "rezumat", DETALIATA: "oferta-detaliata", TABEL_FACTURARE: "tabel-facturare" }[tip];
-  const nume = `${nrComplet}${versiune > 1 ? `-v${versiune}` : ""}-${numeTip}-${marca}.pdf`;
-  const relativ = path.join("oferte", ofertaId, "documente", nume);
   const folder = path.join(env.dateDir, "oferte", ofertaId, "documente");
   await fs.mkdir(folder, { recursive: true });
-  await fs.writeFile(path.join(folder, nume), pdf);
+  // BUG-39: un fisier scris nu mai e rescris - la acelasi nume (aceeasi secunda), documentul primeste un adaos
+  const nume = await scrieFisierNou(folder, `${nrComplet}${versiune > 1 ? `-v${versiune}` : ""}-${numeTip}-${marca}.pdf`, pdf);
+  const relativ = path.join("oferte", ofertaId, "documente", nume);
   // S31, oprirea 3: amprenta (BUG-32) si totalul scris pe document (M21 c) raman pe document
   return prisma.ofertaDocument.create({ data: { ofertaId, tip: tip as TipDocumentDb, versiune, nume, fisier: relativ, marime: pdf.length, pagini, generatDeId: u.id, amprentaNecesar: amprenta, totalLaGenerare: total }, include: { generatDe: { select: { nume: true } } } });
 }

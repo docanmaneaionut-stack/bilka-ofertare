@@ -4,6 +4,7 @@ import type { Utilizator } from "@prisma/client";
 import { Router } from "express";
 import { prisma } from "../../../db/prisma.js";
 import { env } from "../../../env.js";
+import { scrieFisierNou } from "../../../lib/fisiereDate.js";
 import { numarComplet } from "../clienti.js";
 import { EroareDocument } from "../documente/index.js";
 import { includeProduse } from "../intrareMot.js";
@@ -133,8 +134,8 @@ export async function genereazaFormulareBilka(ofertaId: string, u: Utilizator) {
   const documente: Awaited<ReturnType<typeof prisma.ofertaDocument.create<{ data: { ofertaId: string; tip: "FORMULAR_BILKA"; versiune: number; nume: string; fisier: string; marime: number; generatDeId: string; formularNr: number; avertizari: string | null; amprentaNecesar: string }; include: { generatDe: { select: { nume: true } } } }>>>[] = [];
   for (const f of fisiere) {
     const nume = `${nrComplet}${o.versiune > 1 ? `-v${o.versiune}` : ""}-F${f.nr}.xlsm`;
-    const peDisc = `${nrComplet}${o.versiune > 1 ? `-v${o.versiune}` : ""}-F${f.nr}-${marca}.xlsm`;
-    await fs.writeFile(path.join(folder, peDisc), f.continut);
+    // BUG-39: un fisier scris nu mai e rescris - numele aratat omului ramane acelasi, cel de pe disc primeste un adaos
+    const peDisc = await scrieFisierNou(folder, `${nrComplet}${o.versiune > 1 ? `-v${o.versiune}` : ""}-F${f.nr}-${marca}.xlsm`, f.continut);
     documente.push(
       await prisma.ofertaDocument.create({
         data: { ofertaId: o.id, tip: "FORMULAR_BILKA", versiune: o.versiune, nume, fisier: path.join("oferte", o.id, "documente", peDisc), marime: f.continut.length, generatDeId: u.id, formularNr: f.nr, avertizari: f.avertizari.length > 0 ? f.avertizari.join("\n") : null, amprentaNecesar: amprenta },

@@ -5,6 +5,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
 import { env } from "../../env.js";
+import { scrieFisierNou } from "../../lib/fisiereDate.js";
 import type { RezultatOferta } from "../mot/tipuri.js";
 import { desparteTva, la2, z as zec } from "../mot/zecimal.js";
 import { numarComplet } from "../ofe/clienti.js";
@@ -142,10 +143,10 @@ ${antet(ctx, "NOTĂ DE RETUR", "pentru oferta")}
   const pdf = await randeazaPdf(html, { subsolStanga: `${ctx.firma.denumire} · Notă de retur ${retur.numar} · comanda ${ctx.numarComplet} · ${ctx.client.nume}` });
   const pagini = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length || null;
   const marca = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date()).replace(/[: ]/g, "-");
-  const nume = `${ctx.numarComplet}-nota-retur-${retur.numar}-${marca}.pdf`;
   const folder = path.join(env.dateDir, "oferte", o.id, "documente");
   await fs.mkdir(folder, { recursive: true });
-  await fs.writeFile(path.join(folder, nume), pdf);
+  // BUG-39: un fisier scris nu mai e rescris
+  const nume = await scrieFisierNou(folder, `${ctx.numarComplet}-nota-retur-${retur.numar}-${marca}.pdf`, pdf);
   const d = await prisma.ofertaDocument.create({ data: { ofertaId: o.id, tip: "NOTA_RETUR", versiune: o.versiune, nume, fisier: path.join("oferte", o.id, "documente", nume), marime: pdf.length, pagini, generatDeId: u.id } });
   return d.id;
 }
