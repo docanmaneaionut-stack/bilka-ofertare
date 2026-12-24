@@ -1,15 +1,15 @@
 # Serverul și punerea în funcțiune (roofdata.ro) — pașii de lucru
 
-Versiunea 2.9 · 24 decembrie 2026 · Scris de Claude (chat). Înlocuiește lista din 10 noiembrie (v1.0), adaptată la trei lucruri hotărâte între timp: **(1)** la început softul îl folosești doar tu (PLAN, „Hotărârea lui Ionuț despre punerea în funcțiune”, 23.12.2026); **(2)** serverul se face întâi ca **loc de probă**, fără datele reale, și abia apoi se mută datele pe el; **(3)** la birou nu ajungi — tot ce ai de făcut tu se face de pe telefon sau de pe Surface. **Față de v2.0 (aceeași zi):** domeniul și contul de server rămân pe tine, ca persoană fizică, până hotărăști tu altfel; furnizorul serverului e hotărât de tine — **ROMARG**, cu rezerva Hostico; pasul 4 e scris pentru ROMARG; verificarea de la pasul 7 are o probă măsurată; copiile de siguranță se fac în trei locuri; specificația pentru Code e scrisă (`FISA-SERVER.md` v1.0). **Față de v2.3 (24.12.2026):** pașii 0, 1, 2 și 4 sunt scriși cu numele de pe ecran, citite la 24.12 pe paginile lor; pasul 2 are în plus un „pod” — un DNS provizoriu, de o zi —, pentru că Cloudflare nu primește un domeniu care nu are încă servere de nume, iar un .ro luat direct de la registru pornește fără ele; costul serverului în lei e cel de pe pagina ROMARG (curs fix 5,2). **Față de v2.4 (aceeași zi, seara):** pașii 1 și 2 sunt **făcuți** — `roofdata.ro` e înregistrat pe tine, pe 10 ani, și e activ pe Cloudflare; podul pregătit în v2.4 nu a fost necesar (Cloudflare a primit domeniul direct); pașii 1, 2 și 5 sunt rescriși după ce s-a văzut pe ecran; hotărârea 1 spune ce se întâmplă cu anii plătiți la un transfer pe firmă. **Față de v2.5 (aceeași zi):** pasul 4a are pagina a doua a formularului ROMARG, văzută în capturile tale; validarea datelor la registru e trimisă; copia datelor e făcută pe calculatorul din birou și mai trebuie urcată în Drive. **Față de v2.6 (aceeași zi, seara):** pasul 4 e **făcut** — serverul e în contul tău ROMARG mai vechi (persoană fizică), plătit și livrat cu Ubuntu Server 24.04 LTS, la adresa 89.33.44.76, și stă oprit până la instalare; pasul 4 are regulile de acum (serverul oprit, plata lunară, „Rebuild”, e-mailul cu parola); pasul 4b are cele două căi pentru cheie; pasul 5 se poate face. **Față de v2.7 (aceeași zi, seara):** pasul 5 e **făcut** (`app.roofdata.ro` → 89.33.44.76); pasul 4b e **făcut** din panoul furnizorului — cheia lui Code pusă la „SSH Keys”, serverul reinstalat cu ea, intrarea cu cheia dovedită de Code; din pașii tăi din etapa A a rămas urcarea copiei în Drive. **Față de v2.8 (aceeași zi):** mementoul lunar pentru plata serverului e în calendarul tău; autentificarea în doi pași a panoului e pornită; pragurile probei, recitite după cifrele de la birou (`ANALIZA-FURNIZOR-SERVER.md` v1.2, capitolul 5). Referințe: `ANALIZA-FURNIZOR-SERVER.md` v1.2 (furnizorii verificați, alegerea, proba, copiile, costurile), ARH §9 (găzduire, backup, PDF pe Linux), PLAN „Faza 3”, README (bibliotecile serverului).
+Versiunea 2.10 · 24 decembrie 2026 · Scris de Claude (chat). Înlocuiește lista din 10 noiembrie (v1.0), adaptată la trei lucruri hotărâte între timp: **(1)** la început softul îl folosești doar tu (PLAN, „Hotărârea lui Ionuț despre punerea în funcțiune”, 23.12.2026); **(2)** serverul se face întâi ca **loc de probă**, fără datele reale, și abia apoi se mută datele pe el; **(3)** la birou nu ajungi — tot ce ai de făcut tu se face de pe telefon sau de pe Surface. **Față de v2.0 (aceeași zi):** domeniul și contul de server rămân pe tine, ca persoană fizică, până hotărăști tu altfel; furnizorul serverului e hotărât de tine — **ROMARG**, cu rezerva Hostico; pasul 4 e scris pentru ROMARG; verificarea de la pasul 7 are o probă măsurată; copiile de siguranță se fac în trei locuri; specificația pentru Code e scrisă (`FISA-SERVER.md` v1.0). **Față de v2.3 (24.12.2026):** pașii 0, 1, 2 și 4 sunt scriși cu numele de pe ecran, citite la 24.12 pe paginile lor; pasul 2 are în plus un „pod” — un DNS provizoriu, de o zi —, pentru că Cloudflare nu primește un domeniu care nu are încă servere de nume, iar un .ro luat direct de la registru pornește fără ele; costul serverului în lei e cel de pe pagina ROMARG (curs fix 5,2). **Față de v2.4 (aceeași zi, seara):** pașii 1 și 2 sunt **făcuți** — `roofdata.ro` e înregistrat pe tine, pe 10 ani, și e activ pe Cloudflare; podul pregătit în v2.4 nu a fost necesar (Cloudflare a primit domeniul direct); pașii 1, 2 și 5 sunt rescriși după ce s-a văzut pe ecran; hotărârea 1 spune ce se întâmplă cu anii plătiți la un transfer pe firmă. **Față de v2.5 (aceeași zi):** pasul 4a are pagina a doua a formularului ROMARG, văzută în capturile tale; validarea datelor la registru e trimisă; copia datelor e făcută pe calculatorul din birou și mai trebuie urcată în Drive. **Față de v2.6 (aceeași zi, seara):** pasul 4 e **făcut** — serverul e în contul tău ROMARG mai vechi (persoană fizică), plătit și livrat cu Ubuntu Server 24.04 LTS, la adresa 89.33.44.76, și stă oprit până la instalare; pasul 4 are regulile de acum (serverul oprit, plata lunară, „Rebuild”, e-mailul cu parola); pasul 4b are cele două căi pentru cheie; pasul 5 se poate face. **Față de v2.7 (aceeași zi, seara):** pasul 5 e **făcut** (`app.roofdata.ro` → 89.33.44.76); pasul 4b e **făcut** din panoul furnizorului — cheia lui Code pusă la „SSH Keys”, serverul reinstalat cu ea, intrarea cu cheia dovedită de Code; din pașii tăi din etapa A a rămas urcarea copiei în Drive. **Față de v2.8 (aceeași zi):** mementoul lunar pentru plata serverului e în calendarul tău; autentificarea în doi pași a panoului e pornită; pragurile probei, recitite după cifrele de la birou (`ANALIZA-FURNIZOR-SERVER.md` v1.2, capitolul 5). **Față de v2.9 (aceeași zi, noaptea):** **ordinea e schimbată de tine** — softul se pune pe server, se încearcă acolo și, după teste, lucrezi pe el cu datele reale; nu mai așteptăm lucrul fără semnal, comanda la Bilka și asistentul, și nici cele două zile de urmărire ale probei. „Pe scurt”, pasul 7 și etapa B sunt rescrise. Referințe: `ANALIZA-FURNIZOR-SERVER.md` v1.3 (furnizorii verificați, alegerea, proba, copiile, costurile), `FISA-SERVER.md` v1.7 (capitolul 8 — mutarea), ARH §9 (găzduire, backup, PDF pe Linux), PLAN „Faza 3”, README (bibliotecile serverului).
 
 **Regula care nu se schimbă:** parolele, cheile și codul numeric personal nu se scriu niciodată în chat, în Code sau în depozit. Le scrii doar pe site-ul care le cere și le ții în locul tău sigur.
 
 ## Pe scurt
 
-- **Două etape.** **A** — serverul ca loc de probă, la `app.roofdata.ro`, cu date de probă (acum). **B** — punerea în funcțiune: datele reale de pe calculatorul din birou se mută pe server și lucrezi doar acolo (când softul e complet pentru lucrul tău: fără semnal, comanda la Bilka, asistentul).
+- **Două etape, una după alta** *(ordinea hotărâtă de tine la 24.12.2026)*. **A** — serverul, la `app.roofdata.ro`, cu date de probă, încercat de Code (câteva zile). **B** — punerea în funcțiune, imediat după teste: datele reale de pe calculatorul din birou se mută pe server și lucrezi doar acolo. Lista Bilka nouă, listele Fakro și lucrul fără semnal se fac apoi pe server, cu o copie înainte; comanda la Bilka și asistentul vin când e gata mini PC-ul.
 - **Cine ce face.** Tu: conturile (domeniu, DNS, server) și plățile — sunt ale tale și rămân sub controlul tău. Code, pe calculatorul din birou: cheia de acces și toată instalarea. Claude chat: specificația pentru Code și verificarea fiecărui pas.
 - **Cât costă.** Domeniul: 12 EUR + TVA pe an, în lei la cursul BNR din ziua facturii — plătit la 24.12.2026 pe 10 ani. Serverul (ROMARG, „Server VPS RMGP-4”; pe pagina lor în engleză, „VPS-2”): 20 EUR pe lună fără TVA; ROMARG încasează în lei, la cursul lor fix de 5,2 lei pentru un euro, deci 104 lei + TVA = **125,84 lei pe lună** — prima lună, plătită la 24.12.2026. DNS-ul (Cloudflare): gratuit. Sunt prețurile citite la 23–24.12.2026; pagina de comandă are ultimul cuvânt.
-- **Cât durează partea ta.** Domeniul, DNS-ul, serverul, cheia și adresa `app` s-au făcut într-o după-amiază (24.12.2026). Rămân: urcarea copiei datelor în Drive (10 minute) și, la instalare, pornirea serverului (un buton).
+- **Cât durează partea ta.** Domeniul, DNS-ul, serverul, cheia și adresa `app` s-au făcut într-o după-amiază (24.12.2026). Rămân: urcarea copiei datelor în Drive (10 minute); la instalare, pornirea serverului (un buton) și zece minute de încercat pe telefon; la mutare, cam o oră.
 
 ## Hotărâri — trei luate, două de confirmat
 
@@ -30,7 +30,7 @@ Versiunea 2.9 · 24 decembrie 2026 · Scris de Claude (chat). Înlocuiește list
 | 4 | Contul la ROMARG, serverul și cheia pe el — **făcut, 24.12.2026** | tu | telefon | — |
 | 5 | `app.roofdata.ro` → server — **făcut, 24.12.2026** | tu | telefon | — |
 | 6 | Instalarea | Code, după specificația mea | sesiuni Code, de la distanță | 2–3 sesiuni |
-| 7 | Verificarea și proba | eu, Code și tu | chat, telefon | 2–3 zile |
+| 7 | Verificarea și proba | eu, Code și tu | chat, telefon | 1–2 zile |
 
 Din pașii tăi a rămas pasul 0 (urcarea copiei în Drive). La instalare pornești serverul din panou („Boot”), când îți spun. Pregătirea din depozit (pasul 6, partea F0) poate începe de acum, fără server: mesajul către Code nu așteaptă nimic din pașii tăi.
 
@@ -168,35 +168,48 @@ Specificația pentru Code e `FISA-SERVER.md` v1.0: Code face planul, îl verific
 ### Pasul 7 — verificarea și proba (eu, Code și tu)
 
 - Eu: raportul lui Code, fișierele, testele; din afară — adresa răspunde pe HTTPS, cu certificat valabil.
-- **Proba măsurată** (`ANALIZA-FURNIZOR-SERVER.md`, capitolul 5), în primele 7 zile de la instalare: serverul gol (ce am primit, discul, drumul până la el); aplicația față de calculatorul din birou (deschidere, salvare, PDF, formular Bilka — cel mult de 1,5 ori mai lent); două zile de mers fără oprire; o repornire; o copie făcută și restaurată.
+- **Proba măsurată** (`ANALIZA-FURNIZOR-SERVER.md`, capitolul 5): serverul gol (ce am primit, discul, drumul până la el); aplicația față de calculatorul din birou (deschidere, salvare, PDF, formular Bilka — cel mult de 1,5 ori mai lent); o repornire; o copie făcută și restaurată. Cele două zile de mers fără oprire se urmăresc în fundal și nu țin nimic în loc (hotărârea ta, 24.12.2026).
 - Tu, de pe telefon: intri la `https://app.roofdata.ro`, faci o ofertă de probă, descarci un PDF și un formular Bilka. PDF-ul făcut pe server trebuie să arate la fel ca cel făcut la birou. Îmi spui dacă merge ca la birou.
-- **Hotărârea.** Trec toate → rămânem la ROMARG. Pică ceva → un tichet sau un apel la ei, cu cifrele. Nerezolvat în 3 zile lucrătoare → nu mai plătim luna următoare și refacem pașii 4–7 la Hostico, rezerva.
+- **Hotărârea.** Trec toate → rămânem la ROMARG. Pică ceva → un tichet sau un apel la ei, cu cifrele. Nerezolvat în 3 zile lucrătoare → nu mai plătim luna următoare și refacem pașii 4–7 la Hostico, rezerva. Hotărârea se ia cu softul deja în lucru, înaintea plății a doua (23.01.2027); o mutare la rezervă s-ar face atunci din copie.
 
-După pasul 7, serverul de probă e locul pe care se construiesc și se încearcă cele trei funcții: lucrul fără semnal, comanda la Bilka din soft, asistentul. Softul de la birou rămâne cel cu datele reale până la etapa B.
+După pasul 7 vine etapa B: mutarea datelor reale. Până atunci softul de la birou rămâne cel cu datele reale.
 
-## Etapa B — punerea în funcțiune (mai târziu)
+## Etapa B — punerea în funcțiune (imediat după teste)
 
-Când softul e complet pentru lucrul tău. Atunci detaliem; aici e doar lista, ca să nu se piardă nimic din cea veche.
+*Schimbat la 24.12.2026, după hotărârea ta: softul e același pe server și pe calculator, deci după teste lucrezi pe server. Nu mai așteptăm lucrul fără semnal, comanda la Bilka și asistentul, și nici cele două zile de urmărire ale probei. Amănuntele pentru Code: `FISA-SERVER.md` v1.7, capitolul 8.*
 
-**Înainte:**
+**Înainte — obligatoriu, dar sunt ore, nu zile.** Le fac Code și cu mine; de la tine, doar ce e marcat „tu”:
 
-- [ ] Lămurit cu contabilul și cu avocatul cum folosesc firmele softul, domeniul și serverul care sunt ale tale (hotărârea 3) — înainte ca datele clienților să ajungă pe server.
-- [ ] Copiile zilnice automate mergând în cele trei locuri — pe server, la birou, în al treilea loc (ARH §9: 30 de zile + o copie lunară, 12 luni) —, și un test de restaurare văzut de tine, pe un server nou, la furnizorul de rezervă (verifică și copia, și rezerva). La ROMARG copia nu e inclusă: fără acest rând bifat, datele reale nu se mută.
-- [ ] Cheia de acces a lui Code, regândită (la locul de probă stă fără parolă pe calculatorul din birou), și o a doua cale de acces la server, dacă se pierde calculatorul din birou.
-- [ ] Al treilea loc pentru copii, ales; cheia de decriptare a copiilor, copiată de tine în locul tău sigur.
-- [ ] Contul de rezervă Admin general: parola scrisă, în plic, în seif (FISA-CONTURI).
-- [ ] Datele firmelor și siglele (Roofshop, Proroof, Bilka) complete; cele 46 de corespondențe „de verificat” din Referințe → Formular Bilka, trecute prin mâna ta.
+- [ ] Softul de pe server a trecut testele: toată suita, PDF-urile la fel ca la birou, listele ordonate la fel. **Tu**: zece minute pe telefon, pe datele de probă.
+- [ ] Copiile merg în două locuri: pe server (în fiecare noapte și înaintea fiecărei actualizări) și trase zilnic pe calculatorul din birou. **Tu**: acordul pentru folderul de copii și pentru sarcina zilnică de acolo. O restaurare de probă, trecută.
+- [ ] Mutarea, repetată o dată pe datele de probă; drumul de întoarcere la birou, încercat.
+- [ ] BUG-39 (două PDF-uri cerute în aceeași secundă primesc același nume), reparat.
 
-**În ziua mutării:**
+**În ziua mutării** — cam o oră din timpul tău, de pe telefon:
 
-- [ ] Export de pe calculatorul din birou → restaurare pe server (mecanism construit și testat). Datele de probă dispar; vin cele reale, cu conturile și parolele voastre neschimbate.
-- [ ] Verificări: o ofertă veche se deschide identic; un PDF făcut pe server e identic cu cel de la birou; un formular Bilka, la fel.
-- [ ] Contul de test (`test@roofshop.ro`) se dezactivează (nu se șterge).
-- [ ] De atunci lucrezi doar pe `app.roofdata.ro`. Calculatorul din birou rămâne rezervă două săptămâni, fără să se mai scrie în el; apoi `pornire.cmd` nu se mai folosește.
+1. Nimeni nu mai lucrează în softul de la birou. Faci exportul („Zona tehnică” → „Export” → „Descarcă tot (ZIP)”, ca la pasul 0) și îi scrii lui Code numele fișierului.
+2. Code mută datele și le verifică: fiecare tabel și fiecare fișier, numărate și comparate cu cele de la birou. Eu verific raportul.
+3. Intri la `https://app.roofdata.ro` cu parola ta obișnuită. Deschizi două–trei oferte pe care le știi, descarci un PDF și un formular Bilka. Dezactivezi contul de test (`test@roofshop.ro`).
+4. Îmi scrii „merge”. De atunci lucrezi doar pe `app.roofdata.ro`; softul de la birou rămâne oprit, ca rezervă.
 
-**După, când hotărăști tu:** ceilalți utilizatori — lista conturilor (nume, e-mail, rol, firmă, serie, adaos), o oră de instruire pe ecranele lor, omul de contact din firmă; nota internă despre protecția datelor clienților, dacă o vrei.
+**Ce ajunge pe server:** tot ce e în softul de la birou în ziua mutării — ofertele făcute (cu variante și ciorne), comenzile, încasările, retururile, clienții, conturile cu aceleași parole, catalogul și listele de prețuri, PDF-urile și formularele generate, atașamentele, istoricul. Dacă verificarea nu iese, mutarea se oprește și lucrezi mai departe la birou: exportul doar citește, nu strică nimic.
 
-**Merg separat, ca până acum:** lista de prețuri Bilka la schimbarea din ianuarie (îmi trimiți formularul și listele noi → fac CSV-ul → import cu ecranul de diferențe); ferestrele Fakro, când ai discounturile.
+**De știut despre rezervă.** Calculatorul din birou nu rămâne „la zi”: din prima ofertă făcută pe server, datele de la birou sunt în urmă. Plasa de siguranță sunt copiile serverului — făcute singure, în fiecare noapte și înaintea fiecărei actualizări, și trase zilnic la birou. De aceea calculatorul din birou trebuie să rămână pornit. Dacă serverul n-ar mai fi de folosit, ne întoarcem la birou cu ultima copie, nu cu datele din ziua mutării.
+
+**După, în primele săptămâni** — nu te țin din lucru, dar nu le lăsăm uitate:
+
+- [ ] Al treilea loc pentru copii, ales împreună; cheia de decriptare a copiilor, copiată de tine în locul tău sigur. Până atunci, din când în când: „Descarcă tot (ZIP)” din ecran și fișierul urcat în Drive.
+- [ ] Un test de restaurare pe un server nou, la furnizorul de rezervă.
+- [ ] O a doua cale de acces la server, pentru cazul în care se pierde calculatorul din birou.
+- [ ] Hotărârea asupra furnizorului, din cifrele celor două zile de mers — înaintea plății a doua (23.01.2027).
+- [ ] Cum folosesc firmele softul, domeniul și serverul care sunt ale tale (hotărârea 3) — întrebarea pentru contabil și avocat. Rămâne a ta; nu o mai țin ca piedică înaintea mutării.
+- [ ] Contul de rezervă Admin general: parola scrisă, în plic, în seif (FISA-CONTURI). Datele firmelor și siglele (Roofshop, Proroof, Bilka), complete; cele 46 de corespondențe „de verificat” din Referințe → Formular Bilka, trecute prin mâna ta.
+
+**Apoi, pe server, pe rând, cu o copie înainte de fiecare:** lista și formularul Bilka de la majorarea de prețuri (ianuarie sau 1 februarie) — îmi trimiți formularul și listele noi, fac CSV-ul, iar importul se face cu ecranul de diferențe; listele Fakro, când ai discounturile; lucrul fără semnal; comanda la Bilka din soft și asistentul, când e gata mini PC-ul.
+
+**O regulă nouă, de la mutare:** pe server ajunge doar ce e deja pe GitHub. La fiecare actualizare e nevoie de push — îl faci tu sau i-l ceri lui Code, de fiecare dată.
+
+**Când hotărăști tu:** ceilalți utilizatori — lista conturilor (nume, e-mail, rol, firmă, serie, adaos), o oră de instruire pe ecranele lor, omul de contact din firmă; nota internă despre protecția datelor clienților, dacă o vrei.
 
 ## Ce nu se poate face fără cineva la birou
 

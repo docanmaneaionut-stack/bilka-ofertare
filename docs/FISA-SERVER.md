@@ -1,13 +1,13 @@
 # Fișa serverului — instalarea, actualizarea, copiile, proba
 
-Versiunea 1.6 · 24 decembrie 2026 · Scris de Claude (chat), pentru Claude Code. Acoperă două sesiuni: **S34 (F0)** — pregătirea în depozit, pe calculatorul din birou, fără server — și **S35 (F1)** — pe serverul ROMARG. Se citește împreună cu `PREGATIRE-FAZA-3.md` (pașii lui Ionuț), `ANALIZA-FURNIZOR-SERVER.md` v1.2 (capitolul 5 — proba, capitolul 6 — copiile), ARH §9, `README.md` (bibliotecile pentru PDF pe Linux) și FISA-CONTURI §8. Ca la orice sesiune: întâi planul lui Code, verificat de Claude chat, apoi construcția, pe opriri. **Față de v1.0:** planul S34 e verificat și aprobat — capitolul 10, „Decizii la planul S34”, cu 17 puncte; capitolele 4 și 6 sunt îndreptate acolo unde planul a arătat altceva decât scria fișa (P2, P5, M1, M2, `date-de-proba`, criptarea, semnul de la locul 2). **Față de v1.1 (aceeași zi):** ordonarea bazei de pe server rămâne **ca la birou**, nu românească — hotărârea lui Ionuț (hotărârea 9 din capitolul 2 și punctul 1 din capitolul 10). **Față de v1.2 (aceeași zi, seara):** oprirea 1 din S34 e verificată și primită — capitolul 10, punctele 18–22 (o îndreptare la `/api/sanatate`; ARH §9; ce se ține minte la oprirea 3; scriptul primei intrări pe server și calea prin panoul furnizorului); serverul există — datele lui sunt la capitolul 5. **Față de v1.3 (aceeași zi, seara):** cheia lui Code e pe server (pusă din panoul furnizorului), prima legătură e făcută, `app` e pus — capitolul 5; punctul 23 din capitolul 10 (imaginea „Minimal”, fusul, reinstalarea). **Față de v1.4 (aceeași zi, seara):** oprirea 2 din S34 e verificată și primită — capitolul 10, punctele 24–32 (fișierele de stare, datele de probă, parolele de probă, sesiunile și schema — BUG-40 —, numele bazei dintr-un test, BUG-39, pragurile recitite). **Față de v1.5 (aceeași zi, noaptea):** oprirea 3 din S34 e verificată și primită — capitolul 10, punctele 33–38 (`--pune-deoparte`, îndreptat; testele care cer fișiere din afara imaginii; completări la probă; ce trebuie să spună planul S35; BUG-39, hotărât de Ionuț). Capitolele 5, 6 și 7 trimit la ele.
+Versiunea 1.7 · 24 decembrie 2026 · Scris de Claude (chat), pentru Claude Code. Acoperă trei sesiuni: **S34 (F0)** — pregătirea în depozit, pe calculatorul din birou, fără server —, **S35 (F1)** — pe serverul ROMARG, cu date de probă — și **S36** — punerea în funcțiune: mutarea datelor reale (capitolul 8). Se citește împreună cu `PREGATIRE-FAZA-3.md` (pașii lui Ionuț), `ANALIZA-FURNIZOR-SERVER.md` v1.2 (capitolul 5 — proba, capitolul 6 — copiile), ARH §9, `README.md` (bibliotecile pentru PDF pe Linux) și FISA-CONTURI §8. Ca la orice sesiune: întâi planul lui Code, verificat de Claude chat, apoi construcția, pe opriri. **Față de v1.0:** planul S34 e verificat și aprobat — capitolul 10, „Decizii la planul S34”, cu 17 puncte; capitolele 4 și 6 sunt îndreptate acolo unde planul a arătat altceva decât scria fișa (P2, P5, M1, M2, `date-de-proba`, criptarea, semnul de la locul 2). **Față de v1.1 (aceeași zi):** ordonarea bazei de pe server rămâne **ca la birou**, nu românească — hotărârea lui Ionuț (hotărârea 9 din capitolul 2 și punctul 1 din capitolul 10). **Față de v1.2 (aceeași zi, seara):** oprirea 1 din S34 e verificată și primită — capitolul 10, punctele 18–22 (o îndreptare la `/api/sanatate`; ARH §9; ce se ține minte la oprirea 3; scriptul primei intrări pe server și calea prin panoul furnizorului); serverul există — datele lui sunt la capitolul 5. **Față de v1.3 (aceeași zi, seara):** cheia lui Code e pe server (pusă din panoul furnizorului), prima legătură e făcută, `app` e pus — capitolul 5; punctul 23 din capitolul 10 (imaginea „Minimal”, fusul, reinstalarea). **Față de v1.4 (aceeași zi, seara):** oprirea 2 din S34 e verificată și primită — capitolul 10, punctele 24–32 (fișierele de stare, datele de probă, parolele de probă, sesiunile și schema — BUG-40 —, numele bazei dintr-un test, BUG-39, pragurile recitite). **Față de v1.5 (aceeași zi, noaptea):** oprirea 3 din S34 e verificată și primită — capitolul 10, punctele 33–38 (`--pune-deoparte`, îndreptat; testele care cer fișiere din afara imaginii; completări la probă; ce trebuie să spună planul S35; BUG-39, hotărât de Ionuț). Capitolele 5, 6 și 7 trimit la ele. **Față de v1.6 (aceeași zi, noaptea):** **hotărârea lui Ionuț despre ordine** — softul se pune pe server, se încearcă acolo și, după teste, lucrează de pe server cu datele reale; nu se așteaptă cele 48 de ore ale probei și nici lucrul fără semnal, comanda la Bilka sau asistentul. Capitolul 8 e rescris (S36 — mutarea datelor reale); capitolele 1, 3, 5 și 9 sunt îndreptate; capitolul 10 are punctele 39–41 (între ele, îndreptările la ce trebuie să spună planul S35). Unde `PREGATIRE-FAZA-3.md` sau `ANALIZA-FURNIZOR-SERVER.md` spun altceva despre ordine, capitolul 8 de aici are ultimul cuvânt.
 
 ## 1. Pe scurt
 
-- **Ce se obține.** Softul pornit pe un server, la `https://app.roofdata.ro`, cu **date de probă**; actualizat dintr-o singură comandă dată de pe calculatorul din birou; copiat automat în fiecare noapte; măsurat față de calculatorul din birou.
-- **Două sesiuni.** S34 poate începe acum: nu are nevoie de server. S35 începe când Ionuț scrie „serverul e gata” (pasul 4 din `PREGATIRE-FAZA-3.md`).
-- **Ce nu se face aici.** Mutarea datelor reale (etapa B), lucrul fără semnal, trimiterea comenzii la Bilka, e-mailurile, al treilea loc de copii.
-- **Regula de fier.** Pe serverul de probă nu ajunge niciun rând și niciun fișier din datele reale. Instanța de lucru de la birou nu simte nimic din S34.
+- **Ce se obține.** Softul pornit pe un server, la `https://app.roofdata.ro` — întâi cu **date de probă** (S35), apoi cu **datele reale** (S36); actualizat dintr-o singură comandă dată de pe calculatorul din birou; copiat automat în fiecare noapte și înaintea fiecărei actualizări; măsurat față de calculatorul din birou.
+- **Trei sesiuni.** S34 nu are nevoie de server. S35 începe când Ionuț pornește serverul, la cuvântul lui Claude chat. S36 — mutarea datelor reale — vine imediat după ce S35 a trecut testele (hotărârea lui Ionuț din 24.12.2026, capitolul 8).
+- **Ce nu se face aici.** Lucrul fără semnal, trimiterea comenzii la Bilka, asistentul, e-mailurile: se construiesc după, cu softul lucrând deja de pe server. Al treilea loc de copii: în primele săptămâni după mutare.
+- **Regula de fier.** Până la S36, pe server nu ajunge niciun rând și niciun fișier din datele reale. La S36 ajunge un singur lucru: exportul complet din ziua mutării, pe drumul din capitolul 8. Instanța de lucru de la birou nu simte nimic din S34 și din S35.
 
 ### Starea de azi (citită din depozit la 23.12.2026)
 
@@ -43,7 +43,7 @@ Luate de Claude chat. Planul lui Code le poate contesta, cu motive; fără motiv
 ## 3. Reguli
 
 - **Modul de lucru de la birou nu se schimbă.** Fără `NODE_ENV=production`, softul se poartă exact ca azi: aceleași cookie-uri, același proxy Vite, aceeași pornire (`pornire.cmd`), aceleași porturi. Cât se lucrează la S34, instanța de lucru (4000 / 5173) trebuie să răspundă la `/api/sanatate` după fiecare oprire.
-- **Nimic din datele reale nu pleacă de pe calculatorul din birou.** Niciun export, nicio copie a bazei de lucru, niciun fișier din `server/data`. Scripturile de trimitere refuză orice altceva decât arhiva unui commit.
+- **Nimic din datele reale nu pleacă de pe calculatorul din birou** — până la S36. Niciun export, nicio copie a bazei de lucru, niciun fișier din `server/data`. `trimite-versiunea` refuză orice altceva decât arhiva unui commit. La S36, datele pleacă o singură dată, pe un singur drum: scriptul mutării (capitolul 8), care trimite exportul complet numit de Ionuț și nimic altceva.
 - **Fără instalări pe calculatorul din birou** fără acordul lui Ionuț: nici Docker, nici programe noi, nici sarcini programate. Nimeni nu e la birou — nimic care cere repornire.
 - **În afara folderului proiectului** Code lucrează doar în trei locuri, cu acordul dat de Ionuț în mesajul de pornire: folderul `.ssh` al contului Windows (cheia), serverul (prin SSH) și — la S35, după un acord separat — folderul de copii.
 - **`mot/` neatins.** Migrări: niciuna așteptată. Dacă planul cere una, e aditivă, iar pe baza de lucru se aplică doar cu acordul lui Ionuț.
@@ -150,8 +150,9 @@ Un folder nou în depozit (numele îl propune Code), cu:
 - Copia de noapte (locul 1), pornită și văzută reușind.
 - Locul 2, după acordul lui Ionuț: cheia restrânsă, `trage-copia`, sarcina programată zilnică.
 - Cheia de criptare a copiilor: făcută pe calculatorul din birou, în afara depozitului, neafișată. Code spune doar unde e fișierul.
-- Restaurarea de probă, repornirea intenționată, cele 48 de ore, măsurătoarea B pe server și de la birou.
-- Raportul final: `docs/verificari/S35-proba.md`, cu tabelul față de praguri. Hotărârea asupra furnizorului o iau Claude chat și Ionuț.
+- Restaurarea de probă, repornirea intenționată, măsurătoarea B pe server și de la birou.
+- **Cele 48 de ore nu țin nimic în loc** (hotărârea lui Ionuț, 24.12.2026): urmărirea și citirea procesorului luat de vecini pornesc la S35 și merg mai departe în fundal, peste mutarea datelor; S35 se închide fără ele.
+- Raportul S35: `docs/verificari/S35-proba.md`, cu tabelul față de praguri pentru A, B, repornire și restaurarea de probă. Cifrele celor 48 de ore se adaugă când se împlinesc; hotărârea asupra furnizorului o iau atunci Claude chat și Ionuț, înaintea plății a doua (23.01.2027).
 
 ## 6. Copiile — cerințe
 
@@ -176,25 +177,85 @@ Pragurile sunt în `ANALIZA-FURNIZOR-SERVER.md` v1.2, capitolul 5. Aici e doar c
 
 Raportul final are un singur tabel: ce s-a măsurat, valoarea, pragul, „trece” sau „nu trece”. Valorile brute stau lângă el, în `docs/verificari/S35-proba/`.
 
-## 8. Pentru etapa B — doar lista, ca să nu se piardă
+## 8. Punerea în funcțiune — mutarea datelor reale (S36)
 
-- Mutarea datelor reale: export de la birou → restaurare pe server (mecanismul există: `npm run restore`).
-- Dezactivarea contului de test.
-- O a doua cale de acces la server, dacă se pierde calculatorul din birou; cheia de acces a lui Code, regândită.
-- Locul 3 pentru copii; cheia de decriptare, copiată de Ionuț în locul lui sigur.
-- Testul de restaurare pe un server nou, la furnizorul de rezervă.
-- Regula „doar ce e pe GitHub ajunge pe server”.
-- O veghe din afară, care îl anunță pe Ionuț când aplicația nu răspunde.
-- Cloudflare în fața serverului, cu reguli de acces — de cântărit.
+**Hotărârea lui Ionuț (24.12.2026, noaptea).** Softul e același, pe server sau pe calculatorul din birou. Se termină ce mai e de terminat la el, se pune pe server, Code îl încearcă acolo, iar după teste softul lucrează de pe server, cu tot ce e azi în calculator — ofertele făcute, comenzile și restul. Nu se așteaptă 48–72 de ore pentru nimic: ce nu merge se vede din mers. Lucrul fără semnal se construiește cu softul lucrând deja de pe server; comanda la Bilka și asistentul vin când e pus la punct mini PC-ul și nu țin softul în loc; lista și formularul Bilka de la majorarea de prețuri (ianuarie sau 1 februarie) și listele Fakro se fac pe server, cu o copie înainte. Înlocuiește ordinea din 23.12.2026 (PLAN), în care datele reale se mutau abia după cele trei funcții.
+
+**Ordinea:** S35 (serverul, cu date de probă, încercat) → S36 (mutarea) → lucrul pe server.
+
+### 8.1 Ce trebuie să fie adevărat înaintea mutării
+
+Sunt ore de lucru, nu zile — dar fără ele datele reale nu se mută:
+
+1. **S35, opririle 1 și 2, primite**: suita și etaloanele verzi pe server (sau fiecare cădere explicată și primită de Claude chat); PDF-urile pe perechi, la fel; listele ordonate, comparate; măsurătorile A și B, făcute; cele zece minute ale lui Ionuț, de pe telefon.
+2. **Copiile merg**: copia de noapte, programată și văzută reușind o dată; copia dinaintea actualizării, văzută la o actualizare; locul 2 — tragerea la birou, văzută reușind, cu sarcina zilnică dacă Ionuț și-a dat acordul (altfel raportul spune limpede că tragerea rămâne de mână); restaurarea de probă, trecută; repornirea intenționată a serverului, trecută — aplicația revine singură.
+3. **Drumul mutării, încercat** pe datele de probă (8.3, repetiția).
+4. **Drumul de întoarcere la birou, încercat** (8.5).
+5. **BUG-39, rezolvat** — hotărârea lui Ionuț fusese „cel târziu înaintea punerii în funcțiune” (capitolul 10, punctul 41).
+
+Cele 48 de ore (C1, C2) nu sunt pe listă: merg în fundal (capitolul 5).
+
+### 8.2 Ce se mută
+
+Tot ce e în instanța de lucru de la birou **în ziua mutării**, nu la o dată dinainte: exportul complet („Descarcă tot”) — toate tabelele, conturile cu parolele lor (criptate, aceleași), fișierele (siglele, șabloanele Bilka, documentele și atașamentele ofertelor, atașamentele comenzilor). Datele de probă de pe server se pun deoparte (`restaureaza --pune-deoparte`), nu se șterg; ștergerea lor e o hotărâre a lui Ionuț, mai târziu.
+
+### 8.3 Scripturile mutării
+
+În `instalare/`, cu numele propuse de Code; întâi testele, „pe uscat”, ca la oprirea 3.
+
+- **De la birou**: trimite pe server un export complet — fișierul numit de Ionuț. Exportul îl face Ionuț, din ecran, cu contul lui; Code nu intră în conturi și nu face exportul datelor reale în locul lui. Scriptul refuză orice alt fel de fișier (se uită la forma exportului: „Tip export: complet”). În ziua mutării, softul de la birou și cel de pe server sunt la același commit, cu aceleași migrări aplicate: scriptul compară lista migrărilor bazei de lucru cu cea a bazei de pe server și refuză dacă diferă. Pe server, exportul stă într-un folder citibil doar de root și se șterge la sfârșit: poartă parolele criptate ale conturilor.
+- **Pe server**: refuză dacă aplicația merge ori dacă baza sau folderul de date nu sunt goale (întâi `--pune-deoparte`); aplică migrările pe baza goală; rulează restaurarea (`npm run restore`) din imaginea aplicației; verifică; abia apoi pornește aplicația.
+- **Verificarea — „tot ce e pe calculator e și pe server”**:
+  - pentru fiecare tabel, numărul de rânduri și o sumă de control a conținutului, calculate la fel la birou (doar citire, pe baza de lucru — cu acordul lui Ionuț, dat în mesajul de pornire) și pe server: egale. Tabelele care nu trec prin export (sesiunile, evidența migrărilor și ce se mai găsește) sunt numite în raport, cu motivul;
+  - fișierele: lista și sumele de control ale fișierelor din export față de cele din folderul de date al serverului — egale. Ce e în folderul de date de la birou și nu e în export se arată (nume, mărime), nu se trece sub tăcere;
+  - contoarele seriilor: următorul număr de ofertă și de comandă e cel de la birou.
+- **Repetiția**, pe server, înaintea zilei mutării: tot drumul, cu un export complet al datelor de probă (cum se obține — spune planul), și cu verificarea întreagă. Datele de probă de dinainte rămân puse deoparte până trece repetiția.
+
+### 8.4 Ziua mutării
+
+Cu Ionuț de față, la telefon; cam o oră din timpul lui.
+
+1. **Ionuț**: de acum nimeni nu mai lucrează în softul de la birou. Face exportul din ecran și îi spune lui Code numele fișierului.
+2. **Code**: pune deoparte datele de probă; trimite exportul; restaurarea; verificarea; raportul `docs/verificari/S36-mutarea.md` — numărătorile și sumele, față în față, și tot ce nu a trecut.
+3. **Claude chat** verifică raportul. **Ionuț** intră la `https://app.roofdata.ro` cu parola lui obișnuită, deschide două–trei oferte pe care le știe, descarcă un PDF și un formular Bilka, apoi dezactivează contul de test (`test@roofshop.ro`) din ecran.
+4. **„Merge”**, spus de Ionuț: de atunci se lucrează doar pe server. Softul de la birou e **înghețat** — nu se mai scrie în el (cum anume, propune Code: oprit, cu baza neatinsă și cu `pornire.cmd` care spune unde s-a mutat softul) — și rămâne rezervă.
+5. **Prima copie a datelor reale**, imediat: pe server și trasă la birou.
+
+Dacă verificarea nu iese, mutarea se oprește acolo: datele de la birou n-au fost atinse (exportul doar citește), exportul se șterge de pe server, serverul rămâne fără date reale, iar lucrul continuă la birou până la îndreptare. Mutarea nu costă nimic dacă nu reușește.
+
+### 8.5 Întoarcerea la birou
+
+Calculatorul din birou **nu e o rezervă „la zi”**: din clipa primei oferte făcute pe server, datele de la birou sunt în urmă. Rezerva adevărată sunt copiile serverului — de noapte, dinaintea fiecărei actualizări, trase zilnic la birou. Drumul de întoarcere, pentru cazul în care serverul nu mai e de folosit: un export complet făcut pe server (din ecran) → restaurare în softul de la birou, pe o bază goală (cea veche, pusă deoparte, nu ștearsă). Se încearcă o dată înaintea mutării: exportul datelor de probă, făcut pe server, restaurat la birou pe o schemă de test, cu aceleași numărători — dovada că drumul merge și de pe Linux pe Windows.
+
+### 8.6 După mutare
+
+- **Versiunile.** Pe serverul cu date reale ajunge doar ce e pe GitHub (hotărârea 11): de la mutare, `trimite-versiunea` refuză un commit care nu e pe `origin/main`. Copia dinaintea actualizării și revenirea la eșec se fac singure, ca până acum.
+- **Schimbările mari de date făcute din ecran** — lista și formularul Bilka nou, listele Fakro: înaintea lor, o copie cerută anume. Ionuț spune „fac importul”, Code face copia (`copie actualizare`) și confirmă că a reușit.
+- **Dezvoltarea** merge mai departe la birou, pe baza de test. Softul de lucru de la birou nu mai e folosit.
+- **În primele săptămâni** — nu țin lucrul în loc, dar nu se lasă uitate: locul 3 pentru copii și cheia de decriptare, copiată de Ionuț în locul lui sigur; testul de restaurare pe un server nou, la furnizorul de rezervă; a doua cale de acces la server și cheia lui Code, regândită; o veghe din afară, care îl anunță pe Ionuț când aplicația nu răspunde; hotărârea asupra furnizorului, din cifrele celor 48 de ore; Cloudflare în fața serverului — de cântărit. **Până există locul 3**, copiile stau în două locuri: pe server și pe calculatorul din birou, care trebuie să rămână pornit pentru tragerea zilnică (pagina „Server și copii” arată când a fost trasă ultima). Ionuț poate descărca oricând exportul din ecran, ca a treia copie făcută de mână.
+- **Apoi, pe server, pe rând**: lista și formularul Bilka de la majorarea de prețuri, listele Fakro, lucrul fără semnal; comanda la Bilka din soft și asistentul, când e gata mini PC-ul.
+- **De la Ionuț, la alegerea lui**: întrebarea pentru contabil și avocat (datele clienților firmelor, pe un server al lui ca persoană fizică — `PREGATIRE-FAZA-3.md`, hotărârea 3); parola contului de rezervă, în plic.
+
+### 8.7 Ce trebuie să spună planul S36
+
+`docs/verificari/S36-plan.md` — se poate scrie de acum, fără server:
+
+1. scripturile mutării și testele lor „pe uscat”; ce refuză fiecare;
+2. cum se calculează sumele de control ale tabelelor la fel pe Windows și pe Linux (ordinea rândurilor, scrierea numerelor și a datelor) și ce se face cu fiecare tabel care nu trece prin export;
+3. repetiția: de unde vine exportul datelor de probă; ce se pune deoparte și când se pune la loc;
+4. întoarcerea la birou: cum se încearcă, pe ce schemă, ce se șterge la sfârșit;
+5. cum se îngheață softul de la birou și cum se dezgheață, dacă mutarea e oprită;
+6. `trimite-versiunea` și `origin/main`: cum află scriptul că serverul are date reale;
+7. pașii zilei mutării, cu cine face ce și cât ține fiecare; ce se șterge și când (exportul de pe server — la sfârșit; datele de probă puse deoparte — doar la cuvântul lui Ionuț);
+8. **BUG-39** — planul scurt (nume unic de fișier sau refuzul limpede al celei de-a doua cereri), cu testul întâi; commit separat.
 
 ## 9. De la Ionuț
 
-Nimic din ce urmează nu ține S34 în loc.
-
 1. Adresa `app.roofdata.ro` — de confirmat (`PREGATIRE-FAZA-3.md`, hotărârea 4).
 2. Mini PC-ul rămâne pentru asistent și pentru Excel — de confirmat (hotărârea 5).
-3. La S35: acordul pentru un folder de copii în afara proiectului, pe calculatorul din birou, și pentru o sarcină programată zilnică acolo.
-4. Înaintea etapei B: al treilea loc pentru copii; cheia de decriptare, copiată în locul tău sigur.
+3. La S35: pornirea serverului („Boot”); acordul pentru un folder de copii în afara proiectului, pe calculatorul din birou, și pentru o sarcină programată zilnică acolo; cele zece minute de pe telefon.
+4. La S36: acordul pentru citirea numărătorilor de pe baza de lucru (doar citire); în ziua mutării — exportul, verificarea de pe telefon, dezactivarea contului de test și cuvântul „merge”.
+5. După mutare, în primele săptămâni: al treilea loc pentru copii; cheia de decriptare, copiată în locul tău sigur.
 
 ## 10. Decizii la planul S34 (24.12.2026)
 
@@ -313,6 +374,16 @@ Verificat pe disc de Claude chat: cele patru documente, neschimbate după comite
    **Termenul.** Proba cere cam trei zile, cu cele 48 de ore. „Primele 7 zile de la instalare” din `ANALIZA-FURNIZOR-SERVER.md` e un termen pus de Claude chat, ca hotărârea să nu se lungească; data fermă e a doua plată a serverului (scadentă la 23.01.2027).
 38. **BUG-39 — hotărât de Ionuț** (24.12.2026: „Da, e ok propunerea.”): intră ca BUG, fără grabă; se repară la prima sesiune care deschide zona documentelor, cel târziu înaintea etapei B. Până atunci zona documentelor rămâne neatinsă (`CERERI-BUG-S25.md` v2.30).
 
+**După hotărârea lui Ionuț despre ordine (24.12.2026, noaptea):**
+
+39. **Softul lucrează de pe server, cu datele reale, imediat după teste** — hotărârea lui Ionuț, scrisă în capitolul 8. Pentru Code se schimbă trei lucruri: S35 nu mai așteaptă cele 48 de ore; după S35 vine S36, mutarea datelor reale, cu planul ei; de la mutare, pe server ajunge doar ce e pe GitHub. Completarea opririi 3 (punctele 34–36) rămâne cum e scrisă.
+40. **Planul S35 — punctul 37, îndreptat.** Rămân cele 12 lucruri, cu aceste schimbări:
+   - la 4 și 5: cele 48 de ore pornesc la S35 și merg în fundal; nu sunt o oprire și nu se așteaptă. Planul spune cum merge urmărirea mai departe peste mutarea datelor și cine o oprește. Înaintea mutării rămân: A, B, repornirea intenționată și restaurarea de probă;
+   - la 11: la sfârșitul S35 serverul rămâne pornit, cu datele de probă, până la S36;
+   - la 12: din timpul lui Ionuț, S35 cere doar „Boot”, citirea parolei, acordul pentru copii și cele zece minute de pe telefon;
+   - „Termenul” de la sfârșitul punctului 37 cade: nu se mai așteaptă nimic. Rămâne data fermă pentru hotărârea asupra furnizorului: plata a doua (23.01.2027).
+41. **Planul S36** — `docs/verificari/S36-plan.md`, cu cele 8 lucruri din capitolul 8.7; se scrie tot fără server și se verifică de Claude chat odată cu planul S35. **BUG-39 devine scadent** și intră în S36, înaintea mutării: zona documentelor se deschide doar pentru el, cu plan scurt și commit separat.
+
 ## 11. Istoric
 
 - v1.0 — 23.12.2026: prima versiune, după hotărârea lui Ionuț pentru ROMARG.
@@ -322,3 +393,4 @@ Verificat pe disc de Claude chat: cele patru documente, neschimbate după comite
 - v1.4 — 24.12.2026: cheia lui Code pusă din panoul furnizorului, serverul reinstalat cu ea, prima legătură făcută, `app` pus — capitolul 5; capitolul 10, punctul 23 (imaginea „Minimal”, fusul, reinstalarea).
 - v1.5 — 24.12.2026: oprirea 2 din S34 verificată și primită (capitolul 10, punctele 24–32): fișierele de stare, datele și parolele de probă, sesiunile și schema (BUG-40), numele bazei dintr-un test, BUG-39, pragurile recitite, ce lasă rularea în urmă.
 - v1.6 — 24.12.2026: oprirea 3 din S34 verificată și primită (capitolul 10, punctele 33–38): `--pune-deoparte` (ordinea, totul sau nimic, teste), testele care cer fișiere din afara imaginii și suita rulată din arhivă, completări la probă (memoria la B, internetul biroului la C, repornirea cerută de sistem), ce trebuie să spună planul S35, BUG-39 hotărât. Capitolele 5, 6 și 7 trimit la ele.
+- v1.7 — 24.12.2026: hotărârea lui Ionuț despre ordine — softul lucrează de pe server, cu datele reale, imediat după teste. Capitolul 8 rescris (S36: ce trebuie înaintea mutării, ce se mută, scripturile și verificarea, ziua mutării, întoarcerea la birou, ce urmează, planul S36); capitolele 1, 3, 5 și 9 îndreptate; capitolul 10, punctele 39–41 (planul S35 fără așteptarea celor 48 de ore; planul S36; BUG-39 scadent).

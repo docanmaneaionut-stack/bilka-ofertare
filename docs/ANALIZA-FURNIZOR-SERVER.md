@@ -1,6 +1,6 @@
 # Furnizorul serverului — analiza și alegerea
 
-Versiunea 1.2 · 24 decembrie 2026 · Scris de Claude (chat), la cererea lui Ionuț din 23.12.2026: furnizor din România dacă se poate, analiză atentă, verificat cât de bine rulează o aplicație ca a noastră pe serverul lor, prețul pe locul doi. **Față de v1.0 (aceeași zi):** Ionuț a hotărât **ROMARG**; Hostico, recomandarea mea, trece rezervă. Adăugate: contractul ROMARG (garanția de 99,9 %, răspunderea copiilor), backupul lor contra cost, capitolul 6 — copiile în trei locuri. Se citește împreună cu `PREGATIRE-FAZA-3.md` v2.2 (pașii de lucru) și cu ARH §9. Cifrele sunt de pe paginile furnizorilor și din sursele de la sfârșit, citite la 23.12.2026; pagina de comandă are ultimul cuvânt. **Față de v1.1 (24.12.2026):** capitolul 5 are cifrele de referință măsurate la birou și pragurile recitite după ele.
+Versiunea 1.3 · 24 decembrie 2026 · Scris de Claude (chat), la cererea lui Ionuț din 23.12.2026: furnizor din România dacă se poate, analiză atentă, verificat cât de bine rulează o aplicație ca a noastră pe serverul lor, prețul pe locul doi. **Față de v1.0 (aceeași zi):** Ionuț a hotărât **ROMARG**; Hostico, recomandarea mea, trece rezervă. Adăugate: contractul ROMARG (garanția de 99,9 %, răspunderea copiilor), backupul lor contra cost, capitolul 6 — copiile în trei locuri. Se citește împreună cu `PREGATIRE-FAZA-3.md` v2.2 (pașii de lucru) și cu ARH §9. Cifrele sunt de pe paginile furnizorilor și din sursele de la sfârșit, citite la 23.12.2026; pagina de comandă are ultimul cuvânt. **Față de v1.1 (24.12.2026):** capitolul 5 are cifrele de referință măsurate la birou și pragurile recitite după ele. **Față de v1.2 (aceeași zi, noaptea):** proba nu mai ține punerea în funcțiune în loc — hotărârea lui Ionuț (capitolul 5, „Când”).
 
 ## Pe scurt
 
@@ -109,7 +109,7 @@ Amănuntele se văd în formularul de comandă și în contul de client; nu țin
 
 ## 5. Proba — aplicația noastră pe serverul lor
 
-**Când:** în primele 7 zile de la instalare. **Cine:** Code rulează, eu verific cifrele, tu faci ultimul punct. Scripturile de măsurare se scriu o singură dată (intră în specificația de instalare) și se rulează la fel pe calculatorul din birou și pe orice server.
+**Când** *(schimbat la 24.12.2026, hotărârea lui Ionuț)*: proba nu mai ține punerea în funcțiune în loc. A, B, repornirea (C3) și restaurarea de probă (C4) se fac înaintea mutării datelor reale — sunt ore, nu zile. Cele două zile de mers (C1, C2) se urmăresc în fundal, cu softul deja în lucru pe server. Hotărârea asupra furnizorului se ia din cifre, înaintea plății a doua (23.01.2027); dacă nu trece, mutarea la rezervă se face din copie. **Cine:** Code rulează, eu verific cifrele, tu faci ultimul punct. Scripturile de măsurare se scriu o singură dată (intră în specificația de instalare) și se rulează la fel pe calculatorul din birou și pe orice server.
 
 **A. Serverul gol — prima oră**
 
@@ -162,7 +162,7 @@ B5 s-a măsurat la birou pe cinci oferte la fel (1,8 s pentru cinci PDF-uri ceru
 
 **Hotărârea.** Trec toate → rămânem la ROMARG. Pică ceva → un tichet sau un apel la ei, cu cifrele (pot muta serverul pe alt calculator al lor sau pe o treaptă mai sus). Nerezolvat în 3 zile lucrătoare → nu mai plătim luna următoare și refacem proba la Hostico, cu aceleași scripturi.
 
-Înaintea punerii în funcțiune (etapa B) vine oricum testul de restaurare pe un server nou. Îl facem la rezervă: verifică și copia, și al doilea furnizor.
+Testul de restaurare pe un server nou vine în primele săptămâni după punerea în funcțiune (hotărârea lui Ionuț din 24.12.2026 l-a mutat de dinaintea ei). Îl facem la rezervă: verifică și copia, și al doilea furnizor.
 
 ## 6. Copiile de siguranță — trei locuri
 
