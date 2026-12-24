@@ -28,15 +28,19 @@ admRouter.use("/con/utilizatori", utilizatoriRouter);
 
 // export "descarca tot" (fisa CONTURI §8.4): Admin general - tot; Administratorul
 // (S17a) - exportul de firma: doar datele firmei lui, fara parole
+// S34 (FISA-SERVER P8): numele fisierului de export poarta ziua din Romania, oricare ar fi fusul masinii
+export function numeFisierExport(acum: Date, deFirma: boolean): string {
+  const zi = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit" }).format(acum);
+  return deFirma ? `export-firma-${zi}.zip` : `export-${zi}.zip`;
+}
+
 admRouter.get("/export", cereRol("ADMIN_GENERAL", "ADMINISTRATOR"), async (req, res) => {
-  const acum = new Date();
-  const zi = `${acum.getFullYear()}-${String(acum.getMonth() + 1).padStart(2, "0")}-${String(acum.getDate()).padStart(2, "0")}`;
   const deFirma = req.utilizator!.rol === "ADMINISTRATOR";
   if (deFirma && !req.utilizator!.firmaId) {
     res.status(400).json({ eroare: "Contul nu are firmă; exportul de firmă nu are ce să cuprindă" });
     return;
   }
-  const numeZip = deFirma ? `export-firma-${zi}.zip` : `export-${zi}.zip`;
+  const numeZip = numeFisierExport(new Date(), deFirma);
   // ZIP-ul se scrie in folderul temporar al sistemului, NU in folderul de date:
   // exportul arhiveaza tot folderul de date si s-ar citi pe sine la nesfarsit
   const folderTemp = await mkdtemp(path.join(os.tmpdir(), "ofertare-export-"));

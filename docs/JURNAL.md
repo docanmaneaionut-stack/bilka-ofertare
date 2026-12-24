@@ -1460,3 +1460,42 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 - Push-ul îl face Ionuț: `git push origin main`.
 
 **Următorul pas propus:** verificarea planului S34 de către Claude chat; apoi construcția, pe opriri.
+
+## 2026-12-24 — S34, oprirea 1 din trei: modul de producție al aplicației
+
+**Obiectiv:** oprirea 1 din planul S34 (`docs/verificari/S34-plan.md`), după `docs/FISA-SERVER.md` v1.1 — capitolul 4 (P1–P9) și „Decizii la planul S34” (pentru oprirea 1: punctele 2, 3, 6, 13, 14). Întâi testele care fixează ziua de azi, apoi codul. Fără migrare; `mot/` neatins.
+
+**Înainte de cod:**
+- Documentele lui Claude chat, citite și comise separat, neschimbate: `FISA-SERVER.md` v1.1 și `PLAN.md` v0.72 (commit „docs: planul S34 verificat și aprobat …”); apoi, sosite în timpul lucrului, `FISA-SERVER.md` v1.2, `PREGATIRE-FAZA-3.md` v2.6 și `PLAN.md` v0.74 (commit „docs: ordonarea bazei de pe server rămâne ca la birou …”). Schimbarea din v1.2 (ordonarea bazei) nu ține de oprirea 1.
+- Suita dinaintea modificărilor: server 59 de fișiere / 674 de teste verzi, etalon 14/14, verificarea de tipuri curată.
+- Testele zilei de azi (`server/tests/adm-s34a-azi.test.ts`, 8) — văzute **verzi pe codul neschimbat**. Testele modului de producție (`server/tests/adm-s34a.test.ts`, 46) — văzute **roșii** înaintea codului (23 picau; celelalte 23 treceau deja: cele ale celor patru module noi, scrise dar încă nefolosite de program, și câteva care cer un răspuns pe care îl dă și codul de azi, de felul „404 la un fișier care lipsește”).
+
+**Ce s-a făcut** (comutatorul e `NODE_ENV=production`; fără el softul se poartă ca până acum):
+- **P2 — interfața.** În producție serverul dă și interfața construită, din folderul setării `WEB_DIST`, înaintea sesiunii (un fișier al interfeței nu atinge baza). Fișierele din `assets/` se țin minte un an; pagina de intrare, deloc; celelalte fișiere se verifică la fiecare cerere. O adresă a aplicației încărcată direct primește pagina de intrare; un fișier care lipsește primește 404, nu pagina. O adresă `/api/…` necunoscută: în producție 404 JSON; în modul de lucru, ca azi (punctul 2).
+- **P3 — sesiunea.** Cookie `Secure`, `HttpOnly`, `SameSite=Lax`, 12 ore; încredere în exact un proxy. O cerere venită pe HTTP simplu nu primește cookie. Jurnalul de autentificări notează adresa dată de proxy; o adresă falsă pusă de client înaintea ei nu e crezută.
+- **P4 — fără CORS** în producție.
+- **P5 — pornirea refuzată** (doar în producție), cu toate greșelile spuse deodată, fiecare cu setarea și valoarea așteptată, fără secret și fără adresa bazei în mesaj: `DATABASE_URL` lipsă; `SESSION_SECRET` lipsă, sub 32 de caractere sau cel din `.env.example`; `DATE_DIR` lipsă sau cale relativă; `WEB_DIST` lipsă sau fără `index.html`; fusul mașinii altul decât `Europe/Bucharest` (punctul 3). Un test pornește chiar programul cu setări greșite și vede că se oprește cu cod de eroare, fără să asculte pe port.
+- **P6 — `/api/sanatate`**: `status: "ok"` rămâne; în plus `versiune` (commitul scurt și data lui) și o întrebare pusă bazei, cu termen de 3 secunde. Baza care nu răspunde: 503 cu `status: "eroare"` și nimic altceva. Versiunea vine din fișierul `VERSIUNE` de la rădăcină, pe care `git archive` îl completează (punctul 6); în depozit e „dezvoltare”. `.gitattributes` are o singură regulă (`VERSIUNE export-subst`); regula de sfârșit de rând pentru `instalare/` vine la oprirea 3, odată cu folderul.
+- **P7 — oprirea curată**: la semnalul de oprire, cererile în curs se termină (cel mult 20 de secunde), apoi se închid, în ordine: planificatorul cursului BNR (punctul 13), Chrome-ul de PDF, sesiunile, baza. Fără cereri în curs, oprirea e imediată.
+- **P8 — ora**: numele fișierului de export poartă ziua din România, oricare ar fi fusul mașinii. Numele importului (`imp/`) și numerotarea ofertelor (zone înghețate) rămân neatinse și se bazează pe fusul mașinii — de aceea pornirea e refuzată pe alt fus.
+- **P9 — jurnalul de erori**, în producție: ora, metoda, adresa fără partea de după „?”, felul erorii, codul erorii bazei când există (de felul `P2002`, punctul 14) și locul din cod. Niciodată mesajul erorii, corpul cererii sau cookie-urile. În modul de lucru, eroarea întreagă, ca până acum.
+
+**Fișiere.** Noi: `server/src/setariProductie.ts`, `versiune.ts`, `interfata.ts`, `oprire.ts`; `VERSIUNE` și `.gitattributes` la rădăcină; cele două fișiere de test. Atinse: `server/src/app.ts`, `env.ts`, `index.ts`, `modules/accounts/session.ts`, `middleware/erori.ts`, `modules/adm/routes.ts` (doar numele exportului), `server/.env.example` (explicația setărilor de producție, comentată). `web/` neatins.
+
+**Ce s-a schimbat în modul de lucru de la birou** (cele două lucruri spuse în plan, cerute de fișă și pentru el): `/api/sanatate` întoarce și `versiune` („dezvoltare”) și întreabă baza; la `Ctrl+C` programul se oprește curat. Restul e fixat de testele zilei de azi.
+
+**Verificări la sfârșit:**
+- Server: **61 de fișiere / 728 de teste verzi** (674 + 54 noi); etalon **14/14**; verificarea de tipuri curată; compilarea de producție trece (făcută în afara proiectului). Ecran: 27 de fișiere / 333 de teste verzi (neatins).
+- `mot/` față de `v0.4-comenzi`: 0 linii; `docs/etalon` neatins; nicio parolă sau cheie în modificări (șirurile din teste sunt născocite).
+- **Instanța de lucru** (4000): întrebată la `/api/sanatate` după fiecare salvare a fișierelor citite la pornire — a răspuns de fiecare dată; la sfârșit: `{"status":"ok","versiune":{"commit":"dezvoltare","data":null}}`. Nu a fost nevoie de nicio revenire.
+- **O pornire scurtă în modul de producție**, pe portul 4010, pe baza de test, cu folderul de date de test și cu un secret făcut pe loc (neafișat): programul a pornit, a dat pagina de intrare (`no-store`) la `/` și la `/oferte/abc`, fișierul din `assets/` cu „un an”, 404 la un fișier lipsă, 404 JSON la `/api/nu-exista`, 401 la `/api/auth/me`, niciun antet CORS. Apoi l-am oprit. Nu e rularea de referință (aceea e la oprirea 2, pe o bază făcută pentru ea).
+- Am verificat, doar citind, că fiecare import din cod numește fișierul cu literele exacte de pe disc (1316 importuri, 0 probleme) — contează pe Linux.
+
+**De știut:**
+- **Ce nu am putut dovedi la birou:** oprirea la semnal a programului întreg. Pe Windows un program nu poate primi `SIGTERM` de la altul; testele dovedesc mecanismul (cererea în curs, termenul, ordinea pașilor, planificatorul), nu și semnalul trimis de sistemul serverului. Rămâne pentru S35.
+- Antetul „un an” se pune pe tot ce e în `assets/`; Vite pune acolo doar fișiere cu amprentă în nume.
+- În modul de producție, o adresă a aplicației cu punct în ultima parte (de felul `/ceva/nume.ext`) e tratată ca fișier și primește 404. Adresele de azi ale aplicației nu au așa ceva.
+- `STARE_DIR` și legătura „Server și copii” țin de oprirea 2 — neatinse.
+- Push-ul îl face Ionuț: `git push origin main`.
+
+**Următorul pas propus:** verificarea opririi 1 de către Claude chat. Oprirea 2 (măsurătoarea probei, datele de probă, pagina „Server și copii”) nu se începe până atunci.

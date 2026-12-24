@@ -1,5 +1,20 @@
 import "dotenv/config";
 import path from "node:path";
+import { mesajPornireRefuzata, problemeSetariProductie } from "./setariProductie.js";
+
+// S34 (FISA-SERVER P1): comutatorul modului de productie e NODE_ENV=production. Fara el (la birou, in teste)
+// softul se poarta exact ca pana acum.
+const productie = process.env.NODE_ENV === "production";
+
+// S34 (FISA-SERVER P5): in productie, cu setari gresite, programul nu porneste - spune ce setare e gresita si ce
+// se asteapta, apoi se opreste (fara secretul sau adresa bazei in mesaj)
+if (productie) {
+  const probleme = problemeSetariProductie(process.env);
+  if (probleme.length > 0) {
+    console.error(mesajPornireRefuzata(probleme));
+    process.exit(1);
+  }
+}
 
 function required(name: string): string {
   const value = process.env[name];
@@ -10,6 +25,9 @@ function required(name: string): string {
 }
 
 export const env = {
+  productie,
+  // S34 (FISA-SERVER P2): folderul interfetei construite (web/dist), servit de server doar in productie
+  webDist: process.env.WEB_DIST?.trim() ? path.resolve(process.env.WEB_DIST.trim()) : null,
   databaseUrl: required("DATABASE_URL"),
   sessionSecret: required("SESSION_SECRET"),
   port: Number(process.env.PORT ?? 4000),

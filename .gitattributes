@@ -1,0 +1,3 @@
+# Versiunea softului: „git archive” completeaza fisierul VERSIUNE cu commitul scurt si data lui
+# (docs/FISA-SERVER.md, cap. 4, P6). Nicio regula generala de sfarsit de rand aici - ar rescrie tot depozitul.
+VERSIUNE export-subst

@@ -1,4 +1,4 @@
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler, Request } from "express";
 import { ZodError, type z } from "zod";
 import { Prisma } from "@prisma/client";
 import { EroareImport } from "../modules/imp/analiza.js";
@@ -143,7 +143,19 @@ export function campuriDinZod(err: ZodError): CampInvalid[] {
   return campuri;
 }
 
-export const gestioneazaErori: ErrorRequestHandler = (err, _req, res, _next) => {
+// S34 (FISA-SERVER P9; „Decizii la planul S34” pct. 14): randul scris in jurnal la o eroare neasteptata, IN
+// PRODUCTIE. O eroare poate purta datele cererii (e-mail, parola criptata, numele unui client), asa ca din ea
+// raman doar: ora, metoda, adresa fara partea de dupa „?”, felul erorii, codul erorii bazei cand exista (de felul
+// P2002) si locul din cod. Niciodata mesajul erorii, corpul cererii, antetele sau cookie-urile.
+export function randDeJurnal(req: Pick<Request, "method" | "originalUrl">, err: unknown, acum: Date = new Date()): string {
+  const fel = err instanceof Error ? err.constructor.name || "Error" : `(${typeof err})`;
+  const cod = err instanceof Prisma.PrismaClientKnownRequestError ? ` ${err.code}` : "";
+  const loc = err instanceof Error && typeof err.stack === "string" ? err.stack.split("\n").filter((rand) => /^\s+at /.test(rand)).slice(0, 8) : [];
+  return [`[${acum.toISOString()}] EROARE ${req.method} ${req.originalUrl.split("?")[0]} — ${fel}${cod}`, ...loc].join("\n");
+}
+
+// in modul de lucru eroarea neasteptata ajunge intreaga in jurnal, ca pana acum; in productie, doar randul de mai sus
+export const creeazaGestionareaErorilor = (productie: boolean): ErrorRequestHandler => (err, req, res, _next) => {
   if (err instanceof ZodError) {
     const campuri = campuriDinZod(err);
     res.status(400).json({ eroare: campuri.map((c) => `${c.eticheta}: ${c.mesaj}`).join("; ") || "Date invalide", campuri });
@@ -178,6 +190,9 @@ export const gestioneazaErori: ErrorRequestHandler = (err, _req, res, _next) => 
     return;
   }
 
-  console.error(err);
+  if (productie) console.error(randDeJurnal(req, err));
+  else console.error(err);
   res.status(500).json({ eroare: "Eroare neasteptata" });
 };
+
+export const gestioneazaErori: ErrorRequestHandler = creeazaGestionareaErorilor(false);
