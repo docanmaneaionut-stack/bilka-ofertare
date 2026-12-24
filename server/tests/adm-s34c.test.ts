@@ -31,6 +31,8 @@ const PAROLA_MASURATOARE = "parola-de-masuratoare-s34c-7Kq2";
 const EMAIL_ADMIN = "ionut-proba-s34c@exemplu.local";
 
 let url: string;
+// numele bazei de test, din adresa ei (la birou `ofertare_dev`; pe server, altul)
+let numeBaza: string;
 let baza: PrismaClient;
 
 interface Rulare {
@@ -58,6 +60,7 @@ beforeAll(async () => {
   if (!/test/i.test(u.pathname) && !/test/i.test(u.searchParams.get("schema") ?? "")) throw new Error("Refuz: testul merge doar pe baza de test");
   u.searchParams.set("schema", SCHEMA);
   url = u.toString();
+  numeBaza = decodeURIComponent(u.pathname.replace(/^\//, ""));
   // schema testului: migrarile la zi, apoi goala (ca la testul restaurarii)
   execSync("npx prisma migrate deploy", { stdio: "pipe", cwd: SERVER, env: { ...process.env, DATABASE_URL: url } });
   const pool = new pg.Pool({ connectionString: url });
@@ -120,7 +123,8 @@ describe("S34 — date-de-proba: când refuză", () => {
 describe("S34 — date-de-proba: ce creează, pe o bază goală de test", () => {
   it("rularea reușește și spune pe ce bază lucrează — fără utilizator și parolă", () => {
     expect(prima.cod, prima.iesire).toBe(0);
-    expect(prima.iesire).toContain(`Baza: ofertare_dev · schema ${SCHEMA}`);
+    expect(prima.iesire).toContain(`Baza: ${numeBaza} · schema ${SCHEMA}`);
+    expect(numeleBazei(url)).toEqual({ baza: numeBaza, schema: SCHEMA, text: `${numeBaza} · schema ${SCHEMA}` });
     const u = new URL(url);
     if (u.password) expect(prima.iesire).not.toContain(u.password);
     expect(prima.iesire).not.toContain("postgresql://");

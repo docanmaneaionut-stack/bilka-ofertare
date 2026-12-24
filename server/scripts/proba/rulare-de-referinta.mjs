@@ -14,6 +14,9 @@
 //     pornite de aici);
 //   - folderul de date e al rulării, cu „test” în nume, și se șterge la sfârșit;
 //   - portul 4010; /api/sanatate al instanței de lucru e întrebat înainte și după.
+// Ce rămâne în urmă (decizia 32): nimic făcut de rulare. Felul „productie” construiește programul (server/dist) și
+// interfața (web/dist); la sfârșit rularea șterge folderul pe care l-a făcut ea. Un folder care exista dinainte nu e
+// al ei: rămâne (cu conținutul refăcut), iar rularea o spune.
 // Parola contului de măsurătoare se face aici, pe loc, trăiește doar în memoria rulării și dispare odată cu schema.
 //
 // Folosire, din server/:
@@ -116,6 +119,8 @@ async function unFel(fel, bazaUrl, folderIesire) {
   let server = null;
   let schemaFacuta = false;
   let jurnal = "";
+  // folderele construite pentru felul „productie”: se șterg la sfârșit doar cele care nu existau dinainte
+  const construite = fel === "productie" ? [path.join(SERVER, "dist"), path.join(WEB, "dist")].map((cale) => ({ cale, existaDinainte: existsSync(cale) })) : [];
   try {
     mkdirSync(dateDir, { recursive: true });
     spune("Schema rulării: migrările…");
@@ -167,6 +172,14 @@ async function unFel(fel, bazaUrl, folderIesire) {
     }
     rmSync(dateDir, { recursive: true, force: true });
     spune("Folderul de date al rulării: șters.");
+    for (const c of construite) {
+      const nume = path.relative(path.resolve(SERVER, ".."), c.cale).replace(/\\/g, "/");
+      if (c.existaDinainte) spune(`${nume}: exista dinainte — rămâne, cu conținutul refăcut de rulare.`);
+      else {
+        rmSync(c.cale, { recursive: true, force: true });
+        spune(`${nume}: făcut de rulare — șters.`);
+      }
+    }
   }
 }
 
