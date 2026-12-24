@@ -1,6 +1,6 @@
 # Fișa serverului — instalarea, actualizarea, copiile, proba
 
-Versiunea 1.2 · 24 decembrie 2026 · Scris de Claude (chat), pentru Claude Code. Acoperă două sesiuni: **S34 (F0)** — pregătirea în depozit, pe calculatorul din birou, fără server — și **S35 (F1)** — pe serverul ROMARG. Se citește împreună cu `PREGATIRE-FAZA-3.md` (pașii lui Ionuț), `ANALIZA-FURNIZOR-SERVER.md` v1.1 (capitolul 5 — proba, capitolul 6 — copiile), ARH §9, `README.md` (bibliotecile pentru PDF pe Linux) și FISA-CONTURI §8. Ca la orice sesiune: întâi planul lui Code, verificat de Claude chat, apoi construcția, pe opriri. **Față de v1.0:** planul S34 e verificat și aprobat — capitolul 10, „Decizii la planul S34”, cu 17 puncte; capitolele 4 și 6 sunt îndreptate acolo unde planul a arătat altceva decât scria fișa (P2, P5, M1, M2, `date-de-proba`, criptarea, semnul de la locul 2). **Față de v1.1 (aceeași zi):** ordonarea bazei de pe server rămâne **ca la birou**, nu românească — hotărârea lui Ionuț (hotărârea 9 din capitolul 2 și punctul 1 din capitolul 10).
+Versiunea 1.3 · 24 decembrie 2026 · Scris de Claude (chat), pentru Claude Code. Acoperă două sesiuni: **S34 (F0)** — pregătirea în depozit, pe calculatorul din birou, fără server — și **S35 (F1)** — pe serverul ROMARG. Se citește împreună cu `PREGATIRE-FAZA-3.md` (pașii lui Ionuț), `ANALIZA-FURNIZOR-SERVER.md` v1.1 (capitolul 5 — proba, capitolul 6 — copiile), ARH §9, `README.md` (bibliotecile pentru PDF pe Linux) și FISA-CONTURI §8. Ca la orice sesiune: întâi planul lui Code, verificat de Claude chat, apoi construcția, pe opriri. **Față de v1.0:** planul S34 e verificat și aprobat — capitolul 10, „Decizii la planul S34”, cu 17 puncte; capitolele 4 și 6 sunt îndreptate acolo unde planul a arătat altceva decât scria fișa (P2, P5, M1, M2, `date-de-proba`, criptarea, semnul de la locul 2). **Față de v1.1 (aceeași zi):** ordonarea bazei de pe server rămâne **ca la birou**, nu românească — hotărârea lui Ionuț (hotărârea 9 din capitolul 2 și punctul 1 din capitolul 10). **Față de v1.2 (aceeași zi, seara):** oprirea 1 din S34 e verificată și primită — capitolul 10, punctele 18–22 (o îndreptare la `/api/sanatate`; ARH §9; ce se ține minte la oprirea 3; scriptul primei intrări pe server și calea prin panoul furnizorului); serverul există — datele lui sunt la capitolul 5.
 
 ## 1. Pe scurt
 
@@ -63,7 +63,7 @@ Cod în `server/src` (`app.ts`, `env.ts`, `index.ts`, `accounts/session.ts`); te
 - **P3. Sesiunea în producție**: cookie `Secure`, `HttpOnly`, `SameSite=Lax`, aceeași durată. Serverul se încrede în exact un proxy din față. O cerere venită pe HTTP simplu nu primește cookie de sesiune. Jurnalul de autentificări arată adresa reală a dispozitivului.
 - **P4. Fără CORS în producție.**
 - **P5. Pornirea refuzată, cu mesaj limpede**, în producție, dacă: `SESSION_SECRET` are sub 32 de caractere sau e exemplul din `.env.example`; `DATE_DIR` lipsește sau e cale relativă; `DATABASE_URL` lipsește; calea interfeței lipsește sau nu are pagina de intrare; fusul mașinii e altul decât `Europe/Bucharest` (decizia 3).
-- **P6. `/api/sanatate`** păstrează `status: "ok"` și adaugă: `versiune` (commitul scurt și data lui, dintr-un fișier scris la împachetare; „dezvoltare” când fișierul lipsește) și o întrebare pusă bazei. Bază care nu răspunde → 503 cu `status: "eroare"`. Nimic altceva nu iese pe această adresă.
+- **P6. `/api/sanatate`** păstrează `status: "ok"` și adaugă: `versiune` (commitul scurt și data lui, dintr-un fișier scris la împachetare; „dezvoltare” când fișierul lipsește) și o întrebare pusă bazei. Bază care nu răspunde → 503 cu `status: "eroare"`. Nimic altceva nu iese pe această adresă. Adresa nu trece prin sesiune: răspunde la fel cu sau fără cookie (decizia 19).
 - **P7. Oprirea curată**: la semnalul de oprire, serverul termină cererile în curs (cel mult 20 de secunde), închide Chrome-ul de PDF și legăturile la bază. Valabil și în modul de lucru, fără să întârzie repornirile de acolo.
 - **P8. Ora.** Code caută în cod tot ce depinde de ora mașinii fără să spună fusul (numele exportului, datele de pe documente, „azi”) și aduce lista în plan. Unde contează, se fixează ora României; restul se bazează pe `TZ=Europe/Bucharest`, pus în compunere.
 - **P9. Jurnalele serverului**: citite de Code; fără parole, fără cookie-uri, fără corpul cererilor de autentificare.
@@ -97,7 +97,7 @@ Un folder nou în depozit (numele îl propune Code), cu:
   - `copie`, `restaureaza <copie>`, `stare` — capitolul 6;
   - `date-de-proba` — mai jos;
   - `proba-a`, `proba-c` — capitolul 7.
-- **Scripturile de pe calculatorul din birou**: `trimite-versiunea <commit>` (refuză cu modificări necomise; face arhiva doar din folderele necesare; o trimite; pornește instalarea; arată rezultatul și sănătatea), `trage-copia`, `urmareste-48h`.
+- **Scripturile de pe calculatorul din birou**: `trimite-versiunea <commit>` (refuză cu modificări necomise; face arhiva doar din folderele necesare; o trimite; pornește instalarea; arată rezultatul și sănătatea), `trage-copia`, `urmareste-48h`; în plus, `pune-cheia` — prima intrare pe server, rulată de Ionuț (decizia 22).
 - **Un README al folderului**: ordinea de rulare și „ce faci când”: server nou la alt furnizor; restaurare; revenire la versiunea dinainte; certificat neînnoit; disc plin.
 - **`date-de-proba`**: refuză dacă baza are deja clienți, oferte sau comenzi. Creează: două firme de probă, cu serii; conturi de probă pe roluri; contul de probă al lui Ionuț (Admin general, parolă de început aleatoare, „trebuie schimbată”); contul de rezervă cerut de seed (parolă aleatoare, neafișată); catalogul Bilka din `docs/import/Bilka/`, importat și activat; listele și corespondențele din seed; listele implicite; 3–5 oferte-model, din etaloane; oferta lungă a probei. Șablonul formularului Bilka: cel de referință din depozit (`docs/Liste/Bilka/2026-09/`), nu cel din `server/data`. Se construiește la oprirea 2 (decizia 4) și se încearcă la S34 pe o bază goală, cu „test” în nume, la birou.
 - **Verificarea „pe uscat”**: sintaxa scripturilor; compunerea, doar dacă Docker există deja pe calculator; lista a ce rămâne de dovedit pe server.
@@ -118,11 +118,18 @@ Un folder nou în depozit (numele îl propune Code), cu:
 
 ## 5. S35 (F1) — pe serverul ROMARG
 
-**Înainte**, de la Ionuț: „serverul e gata”, cu adresa IP și versiunea de Ubuntu; cheia pusă pe server (pasul 4b); pentru oprirea 2 și „app e pus” (pasul 5).
+**Serverul există din 24.12.2026** (ROMARG, „Server VPS RMGP-4”, fără administrare; în contul de client al lui Ionuț, persoană fizică):
+
+- adresa **89.33.44.76**; numele dat de furnizor: `vps147143.whmpanels.com`;
+- **Ubuntu Server 24.04 LTS** (panoul furnizorului arată 24.04.5, nucleul 6.8.0-155), 4 nuclee, 7,71 GB de memorie; creat la 24.12.2026, ora 17:21;
+- accesul dat de furnizor: `root` cu parolă, pe portul 22. Parola a venit pe e-mailul lui Ionuț și rămâne la el — nu ajunge în chat și nici la Code (`PREGATIRE-FAZA-3.md`, pasul 4b);
+- **stă oprit** din panoul furnizorului până la S35: un server proaspăt, cu intrare pe parolă, nu se ține pe internet fără rost. Îl pornește Ionuț.
+
+**Înainte de S35**, de la Ionuț: serverul pornit și cheia pusă (pasul 4b; decizia 22); pentru oprirea 2, și „app e pus” (pasul 5).
 
 ### Oprirea 1 — serverul gol
 
-- Prima legătură: amprenta serverului se notează în JURNAL; de atunci se verifică strict.
+- Prima legătură: amprenta serverului se scrie într-un fișier al proiectului din `.ssh` (nu în `known_hosts` al contului), se notează în JURNAL și de atunci se verifică strict. O face Code, dacă cheia a ajuns pe server din panoul furnizorului; altfel o face `pune-cheia`, în fereastra lui Ionuț (decizia 22). Dacă intrarea cu cheia nu merge, Code nu cere parola nimănui: spune, iar Ionuț rulează `pune-cheia`.
 - `pregateste-sistemul`. Cât se schimbă setările SSH, o a doua sesiune rămâne deschisă. La sfârșit, dovedit: cu parolă nu se mai intră; cu cheia, da.
 - Proba A (capitolul 7) și pornirea citirii din minut în minut a procesorului luat de vecini.
 - Raportul: `docs/verificari/S35-server-gol.md`.
@@ -228,8 +235,23 @@ Verificat pe disc de Claude chat: cele patru documente, neschimbate după comite
 
 **Ordinea de lucru:** oprirea 1, apoi oprire și raport — ca în plan („La oprire arăt”). Cât se schimbă fișierele citite la pornire, softul de la birou e nefolosit; la o eroare, revenirea e pe loc, cum spune planul.
 
+**După oprirea 1 (24.12.2026, seara):**
+
+18. **Oprirea 1 e verificată și primită** (commitul `5c7688a`). Verificat pe disc de Claude chat: cele 8 teste ale zilei de azi și cele 46 ale modului de producție, pe titluri și pe conținut; fișierele atinse — în `server/src`, doar cele zece din JURNAL au data de azi, iar `modules/mot` e neatins; fără `NODE_ENV=production` se schimbă doar cele două lucruri din plan (`versiune` și baza întrebată la `/api/sanatate`; oprirea curată); testul care pornește programul cu setări greșite moștenește baza de test, nu pe cea de lucru; `/api/sanatate` al instanței de lucru, citit din browser la 17:45: `{"status":"ok","versiune":{"commit":"dezvoltare","data":null}}`. Testele nu le pot rula eu: cifrele (61 de fișiere, 728 de teste, etalon 14/14) sunt ale lui Code.
+19. **`/api/sanatate` nu trece prin sesiune** — îndreptare mică, la începutul opririi 2. Azi adresa e legată după sesiune: o cerere care vine cu un cookie de sesiune, când baza nu răspunde, primește 500 din gestionarea erorilor (sau rămâne agățată, dacă baza tace), nu 503 cu `status: "eroare"`, cum cere P6. Cine întreabă fără cookie (verificarea din compunere, scripturile) nu e atins, dar adresa trebuie să răspundă la fel oricui. Se leagă înaintea sesiunii și a încărcării utilizatorului, în ambele moduri; în modul de lucru rămâne după CORS, ca testul zilei de azi să rămână verde. Întâi testul: cu un cookie de sesiune valabil, adresa nu citește sesiunea (depozitul sesiunilor nu e întrebat) și răspunde 503 cu `status: "eroare"` când baza pică.
+20. **ARH §9** — rândul adăugat de Code despre modul de producție rămâne cum e scris (l-am citit lângă cod). La S34 și S35 Code poate completa ARH §9 cu ce construiește, pe lângă §13; celelalte documente rămân ale lui Claude chat.
+21. **De ținut minte la oprirea 3.** Arhiva făcută de `trimite-versiunea` trebuie să cuprindă fișierul `VERSIUNE`, altfel serverul arată „dezvoltare”: un test face arhiva cu aceleași foldere ca scriptul și citește versiunea din ea. Oprirea la semnal a programului întreg — ce nu s-a putut dovedi pe Windows — se dovedește la S35 și intră în lista „ce rămâne de dovedit pe server”.
+22. **Prima intrare pe server: `pune-cheia`** (numele îl poate schimba Code), lângă celelalte scripturi de pe calculatorul din birou; se construiește la oprirea 3. Furnizorul a dat acces cu parolă de root, iar parola o știe doar Ionuț. Panoul furnizorului (`cpv.romarg.com`) are și un loc pentru chei SSH (văzut la 24.12.2026): Ionuț încearcă întâi calea aceea — cheia pusă în panou și serverul, gol, reinstalat cu ea. Dacă merge, la S35 Code intră direct cu cheia, iar `pune-cheia` rămâne pentru cazul în care nu merge și pentru un server nou, la alt furnizor (README, „ce faci când”). Scriptul îl rulează **Ionuț**, în fereastra lui (prin Remote Desktop) — niciodată Code, în sesiunea lui: altfel întrebarea de parolă ar ajunge la Code. Cerințe:
+   - se pornește cu dublu clic, iar fereastra rămâne deschisă la sfârșit; adresa serverului vine din același loc ca la celelalte scripturi; dacă regula de sfârșit de rând din decizia 6 încurcă fișierul de pornire, Code spune în raport cum a împăcat-o;
+   - parola o cere doar `ssh`, la tastatură (Ionuț o lipește din e-mailul lui); nu trece prin variabile, prin linia de comandă sau prin fișiere; fără `sshpass` și fără altă unealtă de dat parola;
+   - adaugă partea publică a cheii lui Code în `authorized_keys` al lui root, o singură dată (rulat din nou, nu o dublează), cu drepturile cerute de `ssh`; nu schimbă nimic altceva pe server — închiderea intrării cu parolă rămâne treaba lui `pregateste-sistemul`;
+   - la prima legătură, amprenta serverului se scrie într-un fișier al proiectului din `.ssh` (nu în `known_hosts` al contului) și se arată pe ecran; legăturile următoare o verifică strict;
+   - la sfârșit dovedește că intrarea cu cheia merge fără parolă și scrie limpede „Cheia e pusă” — sau ce n-a mers;
+   - verificarea „pe uscat”: sintaxa și un test că în script nu apare nicio parolă și nicio unealtă de dat parola.
+
 ## 11. Istoric
 
 - v1.0 — 23.12.2026: prima versiune, după hotărârea lui Ionuț pentru ROMARG.
 - v1.1 — 24.12.2026: planul S34 verificat și aprobat (capitolul 10, 17 puncte); îndreptări la P2, P5, M1, M2, `date-de-proba`, criptare, semnul de la locul 2.
 - v1.2 — 24.12.2026: ordonarea bazei de pe server, ca la birou (hotărârea lui Ionuț) — hotărârea 9 și punctul 1 din capitolul 10; dovada prin liste comparate, la S35.
+- v1.3 — 24.12.2026: oprirea 1 din S34 verificată și primită (capitolul 10, punctele 18–22): `/api/sanatate` scos de sub sesiune; ARH §9; ce se ține minte la oprirea 3; `pune-cheia`. Capitolul 5: datele serverului (există din 24.12.2026, oprit până la S35).
