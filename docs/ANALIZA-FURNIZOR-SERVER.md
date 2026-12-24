@@ -1,6 +1,6 @@
 # Furnizorul serverului — analiza și alegerea
 
-Versiunea 1.1 · 23 decembrie 2026 · Scris de Claude (chat), la cererea lui Ionuț din 23.12.2026: furnizor din România dacă se poate, analiză atentă, verificat cât de bine rulează o aplicație ca a noastră pe serverul lor, prețul pe locul doi. **Față de v1.0 (aceeași zi):** Ionuț a hotărât **ROMARG**; Hostico, recomandarea mea, trece rezervă. Adăugate: contractul ROMARG (garanția de 99,9 %, răspunderea copiilor), backupul lor contra cost, capitolul 6 — copiile în trei locuri. Se citește împreună cu `PREGATIRE-FAZA-3.md` v2.2 (pașii de lucru) și cu ARH §9. Cifrele sunt de pe paginile furnizorilor și din sursele de la sfârșit, citite la 23.12.2026; pagina de comandă are ultimul cuvânt.
+Versiunea 1.2 · 24 decembrie 2026 · Scris de Claude (chat), la cererea lui Ionuț din 23.12.2026: furnizor din România dacă se poate, analiză atentă, verificat cât de bine rulează o aplicație ca a noastră pe serverul lor, prețul pe locul doi. **Față de v1.0 (aceeași zi):** Ionuț a hotărât **ROMARG**; Hostico, recomandarea mea, trece rezervă. Adăugate: contractul ROMARG (garanția de 99,9 %, răspunderea copiilor), backupul lor contra cost, capitolul 6 — copiile în trei locuri. Se citește împreună cu `PREGATIRE-FAZA-3.md` v2.2 (pașii de lucru) și cu ARH §9. Cifrele sunt de pe paginile furnizorilor și din sursele de la sfârșit, citite la 23.12.2026; pagina de comandă are ultimul cuvânt. **Față de v1.1 (24.12.2026):** capitolul 5 are cifrele de referință măsurate la birou și pragurile recitite după ele.
 
 ## Pe scurt
 
@@ -130,7 +130,24 @@ Amănuntele se văd în formularul de comandă și în contul de client; nu țin
 | B4 | formularul Bilka |
 | B5 | cinci PDF-uri cerute deodată |
 
-Regula pentru B1–B4: pe server, nicio operație cu mai mult de jumătate mai lentă decât la birou (cel mult de 1,5 ori). Între 1,5 și 2 ori: îți arăt cifrele și hotărâm — de regulă, treapta următoare de server. Peste 2 ori: nu trece. Pentru B5: toate cinci gata, fără eroare, cu memoria ocupată sub 75 %.
+Regula pentru B1–B4: pe server, nicio operație cu mai mult de jumătate mai lentă decât la birou (cel mult de 1,5 ori). Între 1,5 și 2 ori: îți arăt cifrele și hotărâm (precizarea 2, mai jos). Peste 2 ori: nu trece. Pentru B5: toate cinci gata, fără eroare, cu memoria ocupată sub 75 %.
+
+**Cifrele de la birou (24.12.2026)** — rularea de referință, `docs/verificari/S34-proba-birou.md`: medianele din 20 de rulări, cu programul pornit ca pe server, pe calculatorul din birou (Intel Core i7-1260P — un procesor rapid pe un singur fir).
+
+| | La birou | Trece până la (de 1,5 ori) | Hotărâm între | Nu trece peste (de 2 ori) |
+|---|---:|---:|---:|---:|
+| B1 — deschiderea ofertei | 0,66 s | 0,99 s | 0,99 – 1,32 s | 1,32 s |
+| B2 — salvarea produselor | 0,72 s | 1,08 s | 1,08 – 1,45 s | 1,45 s |
+| B3 — PDF-ul ofertei | 0,85 s | 1,27 s | 1,27 – 1,70 s | 1,70 s |
+| B4 — formularul Bilka (6 formulare) | 0,53 s | 0,79 s | 0,79 – 1,05 s | 1,05 s |
+
+**Pragurile, recitite după aceste cifre.** Regula rămâne, cu trei precizări:
+
+1. **Pragul de 1,5 ori e și unul de simțit.** La deschidere și la salvare — ce faci de zeci de ori pe zi — înseamnă cam o secundă pe server: sub o secundă lucrul curge, peste, începi să aștepți. Nu e o cerință nedreaptă cu serverul, ci una dreaptă cu tine.
+2. **Între 1,5 și 2 ori hotărăște încercarea ta de pe telefon** (punctul D), nu cifra. Dacă nu merge „ca la birou”, treapta următoare din aceeași serie de servere nu ajută: aduce nuclee, nu viteză pe nucleu. De cântărit atunci: seria cu nuclee rapide a aceluiași furnizor (de verificat pe pagina lor la acel moment) sau ușurarea operației în soft — deschiderea unei oferte lungi ia 0,66 s chiar și pe un procesor rapid, deci e loc de câștigat acolo, cu folos și la birou.
+3. **La PDF și la formular (B3, B4) contează mai puțin**: le faci rar, iar un document făcut în două secunde nu te ține din lucru. Între 1,5 și 2 ori, aici trece.
+
+B5 s-a măsurat la birou pe cinci oferte la fel (1,8 s pentru cinci PDF-uri cerute deodată); regula lui nu se schimbă. Măsurătoarea e a unui singur om care lucrează singur.
 
 **C. Două zile de mers**
 
