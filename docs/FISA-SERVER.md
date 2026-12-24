@@ -1,6 +1,6 @@
 # Fișa serverului — instalarea, actualizarea, copiile, proba
 
-Versiunea 1.1 · 24 decembrie 2026 · Scris de Claude (chat), pentru Claude Code. Acoperă două sesiuni: **S34 (F0)** — pregătirea în depozit, pe calculatorul din birou, fără server — și **S35 (F1)** — pe serverul ROMARG. Se citește împreună cu `PREGATIRE-FAZA-3.md` (pașii lui Ionuț), `ANALIZA-FURNIZOR-SERVER.md` v1.1 (capitolul 5 — proba, capitolul 6 — copiile), ARH §9, `README.md` (bibliotecile pentru PDF pe Linux) și FISA-CONTURI §8. Ca la orice sesiune: întâi planul lui Code, verificat de Claude chat, apoi construcția, pe opriri. **Față de v1.0:** planul S34 e verificat și aprobat — capitolul 10, „Decizii la planul S34”, cu 17 puncte; capitolele 4 și 6 sunt îndreptate acolo unde planul a arătat altceva decât scria fișa (P2, P5, M1, M2, `date-de-proba`, criptarea, semnul de la locul 2).
+Versiunea 1.2 · 24 decembrie 2026 · Scris de Claude (chat), pentru Claude Code. Acoperă două sesiuni: **S34 (F0)** — pregătirea în depozit, pe calculatorul din birou, fără server — și **S35 (F1)** — pe serverul ROMARG. Se citește împreună cu `PREGATIRE-FAZA-3.md` (pașii lui Ionuț), `ANALIZA-FURNIZOR-SERVER.md` v1.1 (capitolul 5 — proba, capitolul 6 — copiile), ARH §9, `README.md` (bibliotecile pentru PDF pe Linux) și FISA-CONTURI §8. Ca la orice sesiune: întâi planul lui Code, verificat de Claude chat, apoi construcția, pe opriri. **Față de v1.0:** planul S34 e verificat și aprobat — capitolul 10, „Decizii la planul S34”, cu 17 puncte; capitolele 4 și 6 sunt îndreptate acolo unde planul a arătat altceva decât scria fișa (P2, P5, M1, M2, `date-de-proba`, criptarea, semnul de la locul 2). **Față de v1.1 (aceeași zi):** ordonarea bazei de pe server rămâne **ca la birou**, nu românească — hotărârea lui Ionuț (hotărârea 9 din capitolul 2 și punctul 1 din capitolul 10).
 
 ## 1. Pe scurt
 
@@ -35,7 +35,7 @@ Luate de Claude chat. Planul lui Code le poate contesta, cu motive; fără motiv
 6. **Secretele se nasc pe server** (parola bazei, secretul de sesiune), într-un fișier citibil doar de root. Nu apar în ieșirea comenzilor, în JURNAL, în chat sau în git.
 7. **Accesul la server**: doar cu cheia SSH de pe calculatorul din birou. Intrarea cu parolă se închide; parola de root se înlocuiește cu una aleatoare, neafișată și nepăstrată. Calea de avarie e „server nou + restaurare din copie”, nu consola furnizorului.
 8. **Copiile**: `pg_dump` + arhiva folderului de date, în fiecare noapte, în trei locuri (capitolul 6). Exportul din ecran rămâne ce e azi: unealta de mutare a datelor (etapa B) și copia făcută de om.
-9. **Baza de pe server**: UTF-8, cu ordonare românească. Se dovedește cu suita de teste rulată pe server.
+9. **Baza de pe server**: UTF-8, cu ordonarea **ca la birou** — diacriticele sunt variante ale literei de bază („Țiglă” stă printre „Ti…”), nu litere aparte *(hotărât de Ionuț la 24.12.2026: „alfabetul ca la birou, să nu se schimbe nimic”; până atunci fișa spunea „românească”)*. Se dovedește cu suita de teste rulată pe server și cu listele comparate cu cele de la birou (capitolul 10, punctul 1).
 10. **Ora serverului**: a României.
 11. **Ce ajunge pe server**: pe serverul de probă, orice commit comis; pe serverul cu date reale (etapa B), doar ce e deja pe GitHub.
 12. **Tot ce se face pe server se face prin scripturile din depozit.** Ce s-a făcut de mână se notează în JURNAL și intră în script în aceeași sesiune.
@@ -194,7 +194,11 @@ Verificat pe disc de Claude chat: cele patru documente, neschimbate după comite
 
 **Cele cinci lucruri de hotărât:**
 
-1. **Ordonarea bazei de pe server: românească** (`ro-RO`, prin ICU) — hotărârea 9 rămâne. Urmarea e acceptată: listele cu ă, â, î, ș, ț se așază altfel decât la birou. Ordonarea se pune într-un singur loc (crearea bazei, la S35) și se mai poate schimba până atunci; baza de test de pe server primește aceeași ordonare. Calculatorul din birou rămâne cum e.
+1. **Ordonarea bazei de pe server: ca la birou** — schimbat la 24.12.2026, la cererea lui Ionuț (în v1.1 scria „românească”). Hotărârea 9 e rescrisă.
+   - Se folosește ordonarea generală ICU, fără regulile limbii române (varianta numită chiar în plan, la punctul 5): ă, â, î, ș, ț se așază ca variante ale lui a, i, s, t — ca azi la birou.
+   - Nu poate fi garantat „identic până la ultimul semn”: la birou ordonează Windows-ul, pe server, ICU. La litere și la diacritice e la fel; la nume cu cratimă, apostrof sau alte semne pot apărea diferențe mici.
+   - **Dovada, la S35 (oprirea 2):** aceleași date de probă, ordonate după nume la birou și pe server — produsele, clienții, firmele —, cu listele comparate automat. Orice diferență se arată, cu exemple; ce se face cu ea hotărăsc Claude chat și Ionuț.
+   - Ordonarea se pune într-un singur loc (crearea bazei, la S35); baza de test de pe server primește aceeași ordonare. Imaginea bazei rămâne fixată la versiunea minoră, cum spune planul. Calculatorul din birou rămâne cum e.
 2. **`/api/…` necunoscut**: în producție, 404 JSON; în modul de lucru rămâne ca azi. Testul de la P1 fixează doar codul 404.
 3. **Pornirea refuzată (P5)** — cele două condiții în plus, doar în producție: calea interfeței (`WEB_DIST`) lipsă sau fără pagina de intrare; fusul mașinii altul decât `Europe/Bucharest`. Mesajul spune ce setare lipsește și ce valoare se așteaptă.
 4. **`date-de-proba` la oprirea 2 și rularea de referință în două feluri** — da. Condiții:
@@ -228,3 +232,4 @@ Verificat pe disc de Claude chat: cele patru documente, neschimbate după comite
 
 - v1.0 — 23.12.2026: prima versiune, după hotărârea lui Ionuț pentru ROMARG.
 - v1.1 — 24.12.2026: planul S34 verificat și aprobat (capitolul 10, 17 puncte); îndreptări la P2, P5, M1, M2, `date-de-proba`, criptare, semnul de la locul 2.
+- v1.2 — 24.12.2026: ordonarea bazei de pe server, ca la birou (hotărârea lui Ionuț) — hotărârea 9 și punctul 1 din capitolul 10; dovada prin liste comparate, la S35.
