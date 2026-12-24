@@ -1,0 +1,191 @@
+# Fișa serverului — instalarea, actualizarea, copiile, proba
+
+Versiunea 1.0 · 23 decembrie 2026 · Scris de Claude (chat), pentru Claude Code. Acoperă două sesiuni: **S34 (F0)** — pregătirea în depozit, pe calculatorul din birou, fără server — și **S35 (F1)** — pe serverul ROMARG. Se citește împreună cu `PREGATIRE-FAZA-3.md` v2.3 (pașii lui Ionuț), `ANALIZA-FURNIZOR-SERVER.md` v1.1 (capitolul 5 — proba, capitolul 6 — copiile), ARH §9, `README.md` (bibliotecile pentru PDF pe Linux) și FISA-CONTURI §8. Ca la orice sesiune: întâi planul lui Code, verificat de Claude chat, apoi construcția, pe opriri.
+
+## 1. Pe scurt
+
+- **Ce se obține.** Softul pornit pe un server, la `https://app.roofdata.ro`, cu **date de probă**; actualizat dintr-o singură comandă dată de pe calculatorul din birou; copiat automat în fiecare noapte; măsurat față de calculatorul din birou.
+- **Două sesiuni.** S34 poate începe acum: nu are nevoie de server. S35 începe când Ionuț scrie „serverul e gata” (pasul 4 din `PREGATIRE-FAZA-3.md`).
+- **Ce nu se face aici.** Mutarea datelor reale (etapa B), lucrul fără semnal, trimiterea comenzii la Bilka, e-mailurile, al treilea loc de copii.
+- **Regula de fier.** Pe serverul de probă nu ajunge niciun rând și niciun fișier din datele reale. Instanța de lucru de la birou nu simte nimic din S34.
+
+### Starea de azi (citită din depozit la 23.12.2026)
+
+- `server/package.json` are `build` (→ `dist`) și `start` (`node dist/index.js`); `web/package.json` are `build` (→ `web/dist`). Nu există un mod de producție: `app.ts` nu servește interfața, CORS e mereu pornit pe `FRONTEND_ORIGIN`, `trust proxy` e `"loopback"`.
+- `accounts/session.ts`: cookie `httpOnly`, `sameSite: "lax"`, 12 ore, **fără** `secure`.
+- `/api/sanatate` întoarce doar `{"status":"ok"}`, fără să întrebe baza.
+- `env.ts` cere doar `DATABASE_URL` și `SESSION_SECRET`; `DATE_DIR` e implicit `./data`.
+- `ofe/documente/pdf.ts`: un singur Chrome pe proces, pornit la prima cerere, cu `--no-sandbox`; nu e închis la oprirea serverului.
+- `prisma/seed.ts` creează conturile Admin general din `ADMIN_*`, fără „parola trebuie schimbată”. Interfața are deja ecranul de schimbare obligatorie (`parolaTrebuieSchimbata`, `SchimbaParolaObligatoriu`).
+- Catalogul se poate importa din cod, din cele 14 fișiere `docs/import/Bilka/` (`tests/catalogTest.ts`).
+- Regula orei 13 a cursului folosește explicit ora României (`curs/regula.ts`).
+- Exportul și restaurarea (`adm/exportDate.ts`, `adm/restaurare.ts`, `npm run restore`) există și au test.
+- Folderul de date are: `comenzi`, `import`, `oferte`, `sabloane-bilka`, `sigle`.
+- `pornire.cmd` pornește `npm run dev` chiar din folderul în care lucrează Code: orice schimbare de cod ajunge pe loc în instanța de lucru de la birou.
+
+## 2. Hotărâri de arhitectură
+
+Luate de Claude chat. Planul lui Code le poate contesta, cu motive; fără motive, rămân.
+
+1. **Docker Compose pe un singur server**: baza (PostgreSQL 17), aplicația (Node 24 și Chrome-ul de PDF), proxy-ul HTTPS. E hotărârea din ARH §9. Motivul: aceeași instalare la orice furnizor — mutarea pe rezervă înseamnă aceleași scripturi.
+2. **O singură adresă.** Serverul aplicației dă și interfața, și `/api`. Fără CORS în producție.
+3. **HTTPS cu certificat automat**, ținut de proxy. Cloudflare rămâne doar DNS, deocamdată.
+4. **Codul ajunge pe server ca arhivă a unui commit**, trimisă prin SSH de pe calculatorul din birou. Serverul nu primește nicio cheie de GitHub. Imaginea se construiește pe server.
+5. **Datele stau în afara folderului versiunii**: baza într-un volum, folderul de date într-altul, copiile într-al treilea loc. O actualizare nu le atinge.
+6. **Secretele se nasc pe server** (parola bazei, secretul de sesiune), într-un fișier citibil doar de root. Nu apar în ieșirea comenzilor, în JURNAL, în chat sau în git.
+7. **Accesul la server**: doar cu cheia SSH de pe calculatorul din birou. Intrarea cu parolă se închide; parola de root se înlocuiește cu una aleatoare, neafișată și nepăstrată. Calea de avarie e „server nou + restaurare din copie”, nu consola furnizorului.
+8. **Copiile**: `pg_dump` + arhiva folderului de date, în fiecare noapte, în trei locuri (capitolul 6). Exportul din ecran rămâne ce e azi: unealta de mutare a datelor (etapa B) și copia făcută de om.
+9. **Baza de pe server**: UTF-8, cu ordonare românească. Se dovedește cu suita de teste rulată pe server.
+10. **Ora serverului**: a României.
+11. **Ce ajunge pe server**: pe serverul de probă, orice commit comis; pe serverul cu date reale (etapa B), doar ce e deja pe GitHub.
+12. **Tot ce se face pe server se face prin scripturile din depozit.** Ce s-a făcut de mână se notează în JURNAL și intră în script în aceeași sesiune.
+
+## 3. Reguli
+
+- **Modul de lucru de la birou nu se schimbă.** Fără `NODE_ENV=production`, softul se poartă exact ca azi: aceleași cookie-uri, același proxy Vite, aceeași pornire (`pornire.cmd`), aceleași porturi. Cât se lucrează la S34, instanța de lucru (4000 / 5173) trebuie să răspundă la `/api/sanatate` după fiecare oprire.
+- **Nimic din datele reale nu pleacă de pe calculatorul din birou.** Niciun export, nicio copie a bazei de lucru, niciun fișier din `server/data`. Scripturile de trimitere refuză orice altceva decât arhiva unui commit.
+- **Fără instalări pe calculatorul din birou** fără acordul lui Ionuț: nici Docker, nici programe noi, nici sarcini programate. Nimeni nu e la birou — nimic care cere repornire.
+- **În afara folderului proiectului** Code lucrează doar în trei locuri, cu acordul dat de Ionuț în mesajul de pornire: folderul `.ssh` al contului Windows (cheia), serverul (prin SSH) și — la S35, după un acord separat — folderul de copii.
+- **`mot/` neatins.** Migrări: niciuna așteptată. Dacă planul cere una, e aditivă, iar pe baza de lucru se aplică doar cu acordul lui Ionuț.
+- **Testele**: întâi testul, apoi codul; suita verde înainte și după; etaloanele la zero.
+- **Push-ul îl face Ionuț**; Code lasă comanda.
+- **Parolele.** Code nu vede și nu cere parolele lui Ionuț. Singura parolă care trece prin sesiunea lui Code e parola de început a contului de probă al lui Ionuț pe server, afișată o singură dată; contul e marcat „parola trebuie schimbată”.
+- **Testele automate rulează doar pe o bază cu „test” în nume** — și pe server.
+
+## 4. S34 (F0) — pregătirea în depozit
+
+### Oprirea 1 — modul de producție al aplicației
+
+Cod în `server/src` (`app.ts`, `env.ts`, `index.ts`, `accounts/session.ts`); teste noi; nimic în `mot/`.
+
+- **P1. Comutatorul** e `NODE_ENV=production`. Fără el, totul rămâne ca azi. Întâi testele care fixează ziua de azi: cookie fără `Secure`; `trust proxy` pe loopback; CORS pe `FRONTEND_ORIGIN`; `/api/sanatate` cu `status: "ok"`.
+- **P2. Interfața servită de server** (doar în producție): fișierele din `web/dist`, dintr-o cale dată prin setare. O adresă a aplicației încărcată direct (`/oferte/…`, `/zona-tehnica/…`) primește pagina. `/api/…` necunoscut primește tot 404 JSON, ca azi. Fișierele cu amprentă în nume se țin minte mult în browser; pagina de intrare nu se ține minte deloc — o versiune nouă ajunge la om la prima reîncărcare.
+- **P3. Sesiunea în producție**: cookie `Secure`, `HttpOnly`, `SameSite=Lax`, aceeași durată. Serverul se încrede în exact un proxy din față. O cerere venită pe HTTP simplu nu primește cookie de sesiune. Jurnalul de autentificări arată adresa reală a dispozitivului.
+- **P4. Fără CORS în producție.**
+- **P5. Pornirea refuzată, cu mesaj limpede**, în producție, dacă: `SESSION_SECRET` are sub 32 de caractere sau e exemplul din `.env.example`; `DATE_DIR` lipsește sau e cale relativă; `DATABASE_URL` lipsește.
+- **P6. `/api/sanatate`** păstrează `status: "ok"` și adaugă: `versiune` (commitul scurt și data lui, dintr-un fișier scris la împachetare; „dezvoltare” când fișierul lipsește) și o întrebare pusă bazei. Bază care nu răspunde → 503 cu `status: "eroare"`. Nimic altceva nu iese pe această adresă.
+- **P7. Oprirea curată**: la semnalul de oprire, serverul termină cererile în curs (cel mult 20 de secunde), închide Chrome-ul de PDF și legăturile la bază. Valabil și în modul de lucru, fără să întârzie repornirile de acolo.
+- **P8. Ora.** Code caută în cod tot ce depinde de ora mașinii fără să spună fusul (numele exportului, datele de pe documente, „azi”) și aduce lista în plan. Unde contează, se fixează ora României; restul se bazează pe `TZ=Europe/Bucharest`, pus în compunere.
+- **P9. Jurnalele serverului**: citite de Code; fără parole, fără cookie-uri, fără corpul cererilor de autentificare.
+
+**Ce verific eu:** testele noi, pe titluri și pe conținut; fișierele atinse; că fără `NODE_ENV` nimic nu s-a schimbat; `/api/sanatate` al instanței de lucru, din browser.
+
+### Oprirea 2 — măsurătoarea și pagina „Server și copii”
+
+- **M1. Scriptul de măsurare** (partea B a probei). Primește adresa, contul și parola ca argumente — niciodată în fișier. Creează „oferta lungă de probă” dintr-un fișier din depozit (aceeași pe orice mașină; de mărimea celei de 68 de linii cu anexă, folosită la verificarea PDF-urilor), apoi măsoară:
+  - B1 — deschiderea ofertei;
+  - B2 — salvarea produselor, cu tot calculul (același conținut, de fiecare dată);
+  - B3 — PDF-ul ofertei;
+  - B4 — formularul Bilka, pe șablonul de referință din depozit (`docs/Liste/Bilka/2026-09/`), același pe orice mașină;
+  - B5 — cinci PDF-uri cerute deodată.
+
+  Trei rulări de încălzire, 20 măsurate; la B3 se notează separat prima rulare (Chrome rece). Ieșirea: un tabel (median, al 95-lea procent, maxim) și un fișier cu toate valorile.
+- **M2. Rularea de referință**: pe instanța de test de la birou (4010 / 5175, baza de test) — niciodată pe baza de lucru. Raportul: `docs/verificari/S34-proba-birou.md`, cu modelul procesorului calculatorului din birou, ca reper.
+- **M3. Pagina „Server și copii”** — în Zona tehnică, doar pentru Admin general. Rânduri: versiunea softului (commitul și data); ora serverului; de când merge; spațiul liber pe disc; ultima copie reușită în fiecare dintre cele trei locuri (când, cât de mare), cu semn roșu dacă e mai veche de 36 de ore; ultima copie eșuată, dacă e mai nouă decât ultima reușită. Unde nu există copii automate (calculatorul din birou), pagina spune: „Pe această instalare copiile automate nu sunt pornite.” Softul doar citește fișiere de stare lăsate de scripturi; nu ține chei și nu pornește copii. Fără migrare. Teste și capturi, pe ecran lat și la 390 px.
+
+**Ce verific eu:** raportul de referință (valorile, nu doar mediile), scriptul, capturile paginii, testele.
+
+### Oprirea 3 — fișierele serverului
+
+Un folder nou în depozit (numele îl propune Code), cu:
+
+- **Imaginea**: Node 24; Chrome-ul adus de `puppeteer`, aceeași versiune ca la birou, cu bibliotecile din `README.md`; fonturile din proiect; rulează fără drepturi de root; conține ce cer seed-ul, importul și datele de probă (`docs/import/…`, șablonul de referință al formularului), cu aceeași așezare a folderelor ca în depozit; o țintă separată pentru rularea testelor.
+- **Compunerea**: baza (volum propriu, niciun port publicat, verificare de sănătate); aplicația (pornește după bază, verificare de sănătate pe `/api/sanatate`, repornește singură, limită de memorie); proxy-ul (80 → 443, certificat automat pentru adresa din setări, antete de siguranță, `noindex`, comprimare). Jurnale cu mărime limitată.
+- **Scripturile de pe server** — de rulat de mai multe ori fără stricăciuni:
+  - `pregateste-sistemul`: actualizări, Docker, firewall (22, 80, 443), actualizări de securitate automate, SSH doar cu cheie, parola de root aleatoare, fișier de schimb dacă lipsește;
+  - `instaleaza-versiunea <arhivă>`: despachetează într-un folder nou; construiește imaginea cât merge cea veche; face o copie; aplică migrările (`prisma migrate deploy`); comută; așteaptă sănătatea cel mult 90 de secunde; la eșec revine singur la versiunea dinainte și spune de ce; păstrează ultimele 3 versiuni;
+  - `copie`, `restaureaza <copie>`, `stare` — capitolul 6;
+  - `date-de-proba` — mai jos;
+  - `proba-a`, `proba-c` — capitolul 7.
+- **Scripturile de pe calculatorul din birou**: `trimite-versiunea <commit>` (refuză cu modificări necomise; face arhiva doar din folderele necesare; o trimite; pornește instalarea; arată rezultatul și sănătatea), `trage-copia`, `urmareste-48h`.
+- **Un README al folderului**: ordinea de rulare și „ce faci când”: server nou la alt furnizor; restaurare; revenire la versiunea dinainte; certificat neînnoit; disc plin.
+- **`date-de-proba`**: refuză dacă baza are deja clienți, oferte sau comenzi. Creează: două firme de probă, cu serii; conturi de probă pe roluri; contul de probă al lui Ionuț (Admin general, parolă de început aleatoare, „trebuie schimbată”); contul de rezervă cerut de seed (parolă aleatoare, neafișată); catalogul Bilka din `docs/import/Bilka/`, importat și activat; listele și corespondențele din seed; listele implicite; 3–5 oferte-model, din etaloane; oferta lungă a probei. Șablonul formularului Bilka: cel de referință din depozit (`docs/Liste/Bilka/2026-09/`), nu cel din `server/data`. Se încearcă la S34 pe baza de test de la birou.
+- **Verificarea „pe uscat”**: sintaxa scripturilor; compunerea, doar dacă Docker există deja pe calculator; lista a ce rămâne de dovedit pe server.
+
+**Ce verific eu:** fiecare fișier, citit; scripturile, față de cerințele din capitolele 6 și 7; că nicio cale și niciun secret nu sunt scrise în ele.
+
+### Ce trebuie să spună planul S34
+
+1. Pe calculatorul din birou există deja Docker? Dar `ssh`, `scp`, `git archive`, `bash`? Doar constatare — nu se instalează nimic.
+2. Versiunile exacte de la birou: Node, PostgreSQL, Chrome-ul lui `puppeteer` — ca să fie fixate în imagine.
+3. Ce foldere intră în arhiva unei versiuni și cât cântărește.
+4. Lista locurilor din cod care depind de ora mașinii (P8).
+5. Ce ordonare are baza de la birou (citită de pe baza de test) și ce propune pentru server.
+6. Numele folderului și ale fișierelor; testele scrise întâi, pe fiecare oprire.
+7. Ce nu poate fi dovedit înainte de server.
+8. Dacă pagina „Server și copii” cere vreo migrare (n-ar trebui).
+9. Orice hotărâre din capitolul 2 pe care ar schimba-o, cu motivul.
+
+## 5. S35 (F1) — pe serverul ROMARG
+
+**Înainte**, de la Ionuț: „serverul e gata”, cu adresa IP și versiunea de Ubuntu; cheia pusă pe server (pasul 4b); pentru oprirea 2 și „app e pus” (pasul 5).
+
+### Oprirea 1 — serverul gol
+
+- Prima legătură: amprenta serverului se notează în JURNAL; de atunci se verifică strict.
+- `pregateste-sistemul`. Cât se schimbă setările SSH, o a doua sesiune rămâne deschisă. La sfârșit, dovedit: cu parolă nu se mai intră; cu cheia, da.
+- Proba A (capitolul 7) și pornirea citirii din minut în minut a procesorului luat de vecini.
+- Raportul: `docs/verificari/S35-server-gol.md`.
+
+### Oprirea 2 — aplicația cu date de probă
+
+- `trimite-versiunea`; baza creată cu ordonarea hotărâtă; migrările; `date-de-proba`; HTTPS la `https://app.roofdata.ro`.
+- **Suita de teste a serverului și etaloanele, rulate pe server**, într-un container, pe o bază cu „test” în nume. Verzi — sau fiecare cădere explicată înainte de orice ocolire. E dovada că softul se poartă la fel pe Linux (nume de fișiere, ordonare, căi). Fără `verifica:formular`, care cere Excel.
+- **PDF-urile**: aceleași trei documente, făcute la birou (pe instanța de test) și pe server, salvate pe perechi în `docs/verificari/S35-pdf/`; numărul de pagini și textul, comparate automat. Restul îl compar eu, din ochi.
+- Parola de început a contului de probă al lui Ionuț: afișată o singură dată.
+- Capturi făcute pe adresa publică, pe ecran lat și la 390 px: pagina de intrare, o ofertă, „Server și copii”.
+
+### Oprirea 3 — copiile și proba
+
+- Copia de noapte (locul 1), pornită și văzută reușind.
+- Locul 2, după acordul lui Ionuț: cheia restrânsă, `trage-copia`, sarcina programată zilnică.
+- Cheia de criptare a copiilor: făcută pe calculatorul din birou, în afara depozitului, neafișată. Code spune doar unde e fișierul.
+- Restaurarea de probă, repornirea intenționată, cele 48 de ore, măsurătoarea B pe server și de la birou.
+- Raportul final: `docs/verificari/S35-proba.md`, cu tabelul față de praguri. Hotărârea asupra furnizorului o iau Claude chat și Ionuț.
+
+## 6. Copiile — cerințe
+
+- **Ce e o copie**: `pg_dump` al bazei, arhiva folderului de date și un fișier cu versiunea softului, data, numărul de rânduri pe fiecare tabel și sumele de control.
+- **Când**: în fiecare noapte și înaintea fiecărei actualizări.
+- **Locul 1 — pe server**, în afara volumelor aplicației, citibil doar de root: ultimele 7 copii de noapte și cele de dinaintea ultimelor 3 actualizări.
+- **Locul 2 — calculatorul din birou** (mai târziu, mini PC-ul): trage copia nouă o dată pe zi, când e pornit, cu o cheie SSH care poate doar citi folderul de copii. Păstrează 30 de zile și prima copie din fiecare lună, 12 luni. Folderul e în afara depozitului. După fiecare tragere lasă pe server un semn (când, cât), ca pagina „Server și copii” să-l arate.
+- **Criptarea**: tot ce pleacă de pe server pleacă criptat cu o cheie publică. Cheia privată stă pe calculatorul din birou, în afara depozitului, și — înaintea etapei B — într-un loc sigur al lui Ionuț. Unealta o propune Code; să fie una simplă și verificată.
+- **Locul 3**: neconstruit acum. Scripturile îl prevăd ca pas oprit.
+- **Restaurarea**: doar într-o bază goală și într-un folder de date gol; altfel refuză. După restaurare se verifică: numărul de rânduri pe fiecare tabel și sumele fișierelor sunt cele din copie.
+- **Starea**: fiecare copie, reușită sau eșuată, lasă un rând de stare. O copie eșuată nu șterge copiile bune mai vechi.
+- **Nimic din copii nu intră în git.**
+
+## 7. Proba — ce se măsoară și cum se raportează
+
+Pragurile sunt în `ANALIZA-FURNIZOR-SERVER.md` v1.1, capitolul 5. Aici e doar cum se obțin cifrele.
+
+- **A — serverul gol** (`proba-a`): modelul și generația procesorului, nucleele, memoria, discul, felul virtualizării, sistemul; scrieri mici sincronizate pe disc, pe secundă; un test de procesor pe un singur fir; drumul de la calculatorul din birou până la server (100 de încercări: median, maxim, pierdute).
+- **B — aplicația**: scriptul de la M1, rulat pe server (local, fără internet între) și de la birou (prin internet). Se compară cu rularea de referință de la M2.
+- **C — două zile de mers** (`proba-c`, `urmareste-48h`): aplicația întrebată din minut în minut, din afara serverului; procesorul luat de vecini, citit din minut în minut; o repornire intenționată, cu timpul până revine aplicația; o copie făcută și restaurată de probă.
+- **D** — Ionuț, zece minute, de pe telefon.
+
+Raportul final are un singur tabel: ce s-a măsurat, valoarea, pragul, „trece” sau „nu trece”. Valorile brute stau lângă el, în `docs/verificari/S35-proba/`.
+
+## 8. Pentru etapa B — doar lista, ca să nu se piardă
+
+- Mutarea datelor reale: export de la birou → restaurare pe server (mecanismul există: `npm run restore`).
+- Dezactivarea contului de test.
+- O a doua cale de acces la server, dacă se pierde calculatorul din birou; cheia de acces a lui Code, regândită.
+- Locul 3 pentru copii; cheia de decriptare, copiată de Ionuț în locul lui sigur.
+- Testul de restaurare pe un server nou, la furnizorul de rezervă.
+- Regula „doar ce e pe GitHub ajunge pe server”.
+- O veghe din afară, care îl anunță pe Ionuț când aplicația nu răspunde.
+- Cloudflare în fața serverului, cu reguli de acces — de cântărit.
+
+## 9. De la Ionuț
+
+Nimic din ce urmează nu ține S34 în loc.
+
+1. Adresa `app.roofdata.ro` — de confirmat (`PREGATIRE-FAZA-3.md`, hotărârea 4).
+2. Mini PC-ul rămâne pentru asistent și pentru Excel — de confirmat (hotărârea 5).
+3. La S35: acordul pentru un folder de copii în afara proiectului, pe calculatorul din birou, și pentru o sarcină programată zilnică acolo.
+4. Înaintea etapei B: al treilea loc pentru copii; cheia de decriptare, copiată în locul tău sigur.
+
+## 10. Istoric
+
+- v1.0 — 23.12.2026: prima versiune, după hotărârea lui Ionuț pentru ROMARG.

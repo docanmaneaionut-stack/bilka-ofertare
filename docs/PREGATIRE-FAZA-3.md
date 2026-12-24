@@ -1,69 +1,190 @@
-# Pregătirea punerii în funcțiune (Faza 3, roofdata.ro) — lista lui Ionuț
+# Serverul și punerea în funcțiune (roofdata.ro) — pașii de lucru
 
-Versiunea 1.0 · 10 noiembrie 2026 · Scris de Claude (chat). Ce ai de făcut tu (și ce nu) ca, în ziua în care spunem „aplicația e gata", punerea în funcțiune să dureze câteva sesiuni, nu săptămâni. Bifezi pe măsură ce faci; ce e neclar, întrebi în chat. Referințe: ARH §9 (găzduire, backup, PDF pe Linux), PLAN „Faza 3", FISA-CONTURI (conturile), README (bibliotecile serverului).
+Versiunea 2.5 · 24 decembrie 2026 · Scris de Claude (chat). Înlocuiește lista din 10 noiembrie (v1.0), adaptată la trei lucruri hotărâte între timp: **(1)** la început softul îl folosești doar tu (PLAN, „Hotărârea lui Ionuț despre punerea în funcțiune”, 23.12.2026); **(2)** serverul se face întâi ca **loc de probă**, fără datele reale, și abia apoi se mută datele pe el; **(3)** la birou nu ajungi — tot ce ai de făcut tu se face de pe telefon sau de pe Surface. **Față de v2.0 (aceeași zi):** domeniul și contul de server rămân pe tine, ca persoană fizică, până hotărăști tu altfel; furnizorul serverului e hotărât de tine — **ROMARG**, cu rezerva Hostico; pasul 4 e scris pentru ROMARG; verificarea de la pasul 7 are o probă măsurată; copiile de siguranță se fac în trei locuri; specificația pentru Code e scrisă (`FISA-SERVER.md` v1.0). **Față de v2.3 (24.12.2026):** pașii 0, 1, 2 și 4 sunt scriși cu numele de pe ecran, citite la 24.12 pe paginile lor; pasul 2 are în plus un „pod” — un DNS provizoriu, de o zi —, pentru că Cloudflare nu primește un domeniu care nu are încă servere de nume, iar un .ro luat direct de la registru pornește fără ele; costul serverului în lei e cel de pe pagina ROMARG (curs fix 5,2). **Față de v2.4 (aceeași zi, seara):** pașii 1 și 2 sunt **făcuți** — `roofdata.ro` e înregistrat pe tine, pe 10 ani, și e activ pe Cloudflare; podul pregătit în v2.4 nu a fost necesar (Cloudflare a primit domeniul direct); pașii 1, 2 și 5 sunt rescriși după ce s-a văzut pe ecran; hotărârea 1 spune ce se întâmplă cu anii plătiți la un transfer pe firmă. Referințe: `ANALIZA-FURNIZOR-SERVER.md` v1.1 (furnizorii verificați, alegerea, proba, copiile, costurile), ARH §9 (găzduire, backup, PDF pe Linux), PLAN „Faza 3”, README (bibliotecile serverului).
 
-Legendă: **acum** = se poate face de pe acum, oricând ai timp · **înainte** = cu 1–2 săptămâni înainte de punerea în funcțiune · **în ziua** = împreună cu Code, la punerea în funcțiune. Parolele și cheile nu se scriu niciodată în chat, în Code sau în depozit — doar în locul tău sigur.
+**Regula care nu se schimbă:** parolele, cheile și codul numeric personal nu se scriu niciodată în chat, în Code sau în depozit. Le scrii doar pe site-ul care le cere și le ții în locul tău sigur.
 
-## 0. Când spunem „aplicația e gata" (ca să știm când pornim Faza 3)
+## Pe scurt
 
-- [ ] Testarea în paralel încheiată: cel puțin 10 oferte reale făcute din soft, 3 comenzi cap-coadă (ofertă → comandă → aviz → încasare), un retur, formularul Bilka trimis efectiv de câteva ori fără corecții de mână.
-- [ ] Lista de corecții (`CERERI-BUG-S25.md`) fără puncte deschise care te blochează; lista vizuală (`OBSERVATII-ECRAN.md`) — ce rămâne se poate face și după punerea în funcțiune.
-- [ ] Rândurile „Ionuț" din `ACCEPTARE-ETAPA-3.md` și `ACCEPTARE-ETAPA-5.md` bifate (H5 ofertele reale, F5 comanda cap-coadă, D1 returul de 102,32 lei, E3 fișa șoferului pe telefon).
+- **Două etape.** **A** — serverul ca loc de probă, la `app.roofdata.ro`, cu date de probă (acum). **B** — punerea în funcțiune: datele reale de pe calculatorul din birou se mută pe server și lucrezi doar acolo (când softul e complet pentru lucrul tău: fără semnal, comanda la Bilka, asistentul).
+- **Cine ce face.** Tu: conturile (domeniu, DNS, server) și plățile — sunt ale tale și rămân sub controlul tău. Code, pe calculatorul din birou: cheia de acces și toată instalarea. Claude chat: specificația pentru Code și verificarea fiecărui pas.
+- **Cât costă.** Domeniul: 12 EUR + TVA pe an, în lei la cursul BNR din ziua facturii — plătit la 24.12.2026 pe 10 ani. Serverul (ROMARG, „Server VPS RMGP-4”; pe pagina lor în engleză, „VPS-2”): 20 EUR pe lună fără TVA; ROMARG încasează în lei, la cursul lor fix de 5,2 lei pentru un euro, deci 104 lei + TVA = **125,84 lei pe lună**. DNS-ul (Cloudflare): gratuit. Sunt prețurile citite la 23–24.12.2026; pagina de comandă are ultimul cuvânt.
+- **Cât durează partea ta.** Domeniul și DNS-ul au ținut o după-amiază (24.12.2026). Rămân: copia datelor (10 minute), comanda serverului (20 de minute) și o înregistrare în Cloudflare (5 minute).
 
-## 1. Domeniul roofdata.ro — **acum**
+## Hotărâri — trei luate, două de confirmat
 
-- [ ] Confirmă că domeniul e înregistrat pe Roofshop DMI SRL (decizia din 17.10; înregistrarea era planificată pe 19.10). Notează-ți: registrarul, contul (utilizatorul; parola în locul sigur), data expirării, **reînnoirea automată pornită** (un domeniu expirat = aplicația inaccesibilă pentru toți).
-- [ ] Cont **Cloudflare** (gratuit) pe adresa firmei; adaugi roofdata.ro; la registrar schimbi serverele de nume pe cele două pe care ți le arată Cloudflare. Efect: DNS-ul, certificatul HTTPS și protecția de bază vin de la Cloudflare, independent de registrar. Până la VPS nu mai e nimic de setat.
-- [ ] Decizie (propunerea mea): aplicația la **app.roofdata.ro**; roofdata.ro trimite spre app (sau o pagină simplă de prezentare, mai târziu); e-mailurile de notificare, când vor exista, de pe acest domeniu.
-- [ ] Autentificare în doi pași (2FA) pe contul de registrar și pe cel Cloudflare — domeniul e „cheia" aplicației. (Nu are legătură cu 2FA din soft, care rămâne refuzat, cum ai decis.)
+1. **Domeniul rămâne pe tine, ca persoană fizică** *(hotărât de tine, 23.12.2026)* — nu doar pentru locul de probă, ci până hotărăști tu altfel. Dacă îl treci cândva pe o firmă: la registru se cheamă „transfer al dreptului de folosință” („Trade”), noul deținător plătește din nou (12 EUR + TVA pe an), iar pagina registrului spune că data de expirare „va fi resetată” — perioada curge din ziua transferului. Domeniul e plătit pe 10 ani, până la 21.12.2036: la un transfer, anii rămași pe numele tău nu se duc mai departe (de întrebat registrul înainte de un asemenea pas). Încă un motiv ca domeniul să rămână al tău, iar firmele să-l folosească în baza unui act — întrebarea pentru contabil și avocat de la hotărârea 3.
+2. **Furnizorul serverului: ROMARG, planul „VPS-2”** — la ei, în română, „Server VPS RMGP-4” — (4 nuclee, 8 GB memorie, 100 GB NVMe), fără administrare *(hotărât de tine, 23.12.2026, după `ANALIZA-FURNIZOR-SERVER.md` v1.1)*. Recomandarea mea fusese Hostico; rămâne rezerva. Motivele tale: telefonul de noapte nu-ți trebuie, costul e jumătate, copiile se fac oricum automat, firma are istorie lungă. Ce decurge din alegere: telefonul lor merge în program de zi (în afara lui, tichete); copia la furnizor nu e inclusă, deci copiile noastre, în trei locuri, sunt plasa (pasul 6 și etapa B); alegerea se confirmă prin proba măsurată de la pasul 7.
+3. **Contul de server rămâne tot pe tine** *(hotărât de tine, 23.12.2026)*. Două lucruri practice. **(a)** Toate facturile — domeniu, server — să fie pe numele tău și păstrate într-un singur loc; sunt dovada cheltuielilor tale. **(b)** În etapa B, pe serverul tău vor sta datele clienților firmelor. Cum folosesc firmele un soft, un domeniu și un server care sunt ale tale ca persoană fizică — ce act se face între tine și ele, cine răspunde de datele clienților — e o întrebare pentru contabil și pentru avocat, nu pentru mine. Îți pregătesc lista de întrebări când vrei; până la etapa B nu grăbește nimic.
+4. **Adresa aplicației: `app.roofdata.ro`** *(de confirmat; propusă din noiembrie)*.
+5. **Softul nu se mai mută între timp pe mini PC** *(de confirmat)*. Mini PC-ul rămâne pentru asistent și pentru Excel (formularul Bilka); softul merge direct pe server.
 
-## 2. Serverul (VPS) — **înainte**
+## Etapa A — serverul ca loc de probă
 
-- [ ] Alege furnizorul și fă contul **pe firma care plătește** (Roofshop): date de facturare cu CUI, card, 2FA pe cont. Recomandarea mea: **Hetzner Cloud** (centre de date în Germania / Finlanda, deci în UE — important pentru datele clienților), raport preț / calitate foarte bun, backup-uri automate la câțiva euro în plus. Alternative: OVH, DigitalOcean. **Nu** găzduire „shared" / cPanel — nu merge pentru aplicația noastră (Node + PostgreSQL + Chrome pentru PDF).
-- [ ] Mărimea: 2 vCPU, **4 GB RAM** (Chrome-ul care face PDF-urile are nevoie), 40–80 GB SSD, **Ubuntu 24.04 LTS**, o adresă IPv4, backup-urile automate ale furnizorului pornite; locația în UE. Cost orientativ: 8–12 € / lună cu backup.
-- [ ] **Nu instala nimic pe el.** Instalarea o face Code în Faza 3 (sesiunile F1–F2), cu lista de biblioteci din ARH §9 / README. Tu îi dai doar accesul (punctul 3).
-- [ ] Docker sau instalare directă — decidem eu cu Code la F1 (ARH spune Docker; alegem după ce vedem imaginea cu Chrome).
+| Pas | Ce | Cine | De unde | Cât |
+|---|---|---|---|---|
+| 0 | O copie a datelor de la birou, în afara calculatorului | tu | Surface sau telefon, prin Chrome Remote Desktop | 10 min |
+| 1 | Domeniul roofdata.ro — **făcut, 24.12.2026** | tu | telefon | — |
+| 2 | DNS-ul, la Cloudflare — **făcut, 24.12.2026** | tu | telefon | — |
+| 3 | Cheia de acces la server | Code | sesiune Code, de la distanță | 5 min |
+| 4 | Contul la ROMARG și serverul | tu | telefon | 20 min |
+| 5 | `app.roofdata.ro` → server | tu | telefon | 5 min |
+| 6 | Instalarea | Code, după specificația mea | sesiuni Code, de la distanță | 2–3 sesiuni |
+| 7 | Verificarea și proba | eu, Code și tu | chat, telefon | 2–3 zile |
 
-## 3. Accesul la server — **înainte / în ziua**
+Pașii 0 și 3 nu depind de nimic. Pasul 4 are nevoie de 3 doar la 4b (cheia pe server); pasul 5, de 4. Pregătirea din depozit (pasul 6, partea F0) poate începe de acum, fără server: mesajul către Code nu așteaptă nimic din pașii tăi.
 
-- [ ] **Cheia SSH** se face pe calculatorul tău, într-o sesiune Code (o comandă de zece secunde); partea publică o pui în contul de la furnizor când creezi serverul; partea privată rămâne pe calculatorul tău — nu în chat, nu în depozit. Code lucrează pe server de pe calculatorul tău, prin cheia ta.
-- [ ] Parola de administrator a serverului (dacă furnizorul dă una) — în locul sigur.
-- [ ] Regula rămâne cea de acum: secretele (parola bazei de date, cheile) stau în `.env` pe server, scris de Code la instalare; nimic în git.
+**La orice ecran care nu seamănă cu ce scrie aici:** îmi trimiți o captură **înainte** să apeși — făcută înainte să completezi datele personale sau fără ele în imagine.
 
-## 4. Backup — **înainte / în ziua**
+### Pasul 0 — copia datelor de la birou (tu)
 
-- [ ] Alege „al doilea loc", separat de VPS, pentru backup-ul zilnic (ARH §9: zilnic, automat, 30 de zile + o copie lunară 12 luni). Cel mai simplu: un spațiu de stocare separat la același furnizor (la Hetzner „Storage Box", ~4 € / lună) sau un cont de stocare în altă parte (Backblaze B2, Google Drive al firmei). Decizia e a ta; Code configurează.
-- [ ] Până atunci, **exportul ZIP din Zona tehnică rămâne backup-ul tău**: săptămânal și după zilele cu multe oferte, în `D:\SOFT-BACKUP` și pe un stick / alt calculator (ZIP-ul conține parolele criptate ale conturilor — nu-l trimite nimănui).
-- [ ] În ziua punerii în funcțiune: test de restaurare (backup → bază goală → aplicația pornește cu datele) — e sesiunea F3, îl vezi cu ochii tăi.
+De ce acum: ofertele și comenzile reale sunt doar pe calculatorul din birou. Codul e pe GitHub; datele, nu. Cât lipsești, un disc stricat ar însemna date pierdute.
 
-## 5. Datele și conturile — **acum → înainte**
+1. Prin Chrome Remote Desktop, pe calculatorul din birou, deschizi softul și intri cu contul Admin general.
+2. În bara de sus („Zona tehnică”) → **„Export”** → butonul **„Descarcă tot (ZIP)”**. Browserul de la birou salvează fișierul `export-<data>.zip` în Descărcări.
+3. Tot din browserul de la birou urci ZIP-ul în spațiul tău de stocare (de pildă Google Drive-ul tău: „Nou” → încărcare de fișier). Conține parolele criptate ale conturilor: nu-l trimiți nimănui.
+4. Îl repeți din când în când, cât datele reale stau la birou.
 
-- [ ] **Lista utilizatorilor reali** (mi-o dai, o pun într-un tabel): nume, e-mail real, rol (Administrator / Agent / Colaborator / Contabilitate / Gestiune), firma, **seria** (2–3 litere, unică), adaosul % pentru agenți și colaboratori, accesul pe firme pentru Contabilitate / Gestiune. Conturile le creezi tu, din Admin general, cu o zi înainte; fiecare își schimbă parola la prima conectare (deja construit).
-- [ ] Contul de rezervă Admin general: există? parola scrisă, în plic, în seif (regula din CONTURI).
-- [ ] Contul de test (test@roofshop.ro) și oferta TST-0001 se **dezactivează** la punerea în funcțiune (nu se șterg — nimic nu se șterge).
-- [ ] Datele firmelor complete în Zona tehnică → Firme: nume, CUI, Reg. Com., adresă, telefon, e-mail (și contul bancar, dacă îl vrei pe documente).
-- [ ] **Siglele**: Roofshop și Proroof (PNG la rezoluție bună sau SVG) și sigla Bilka — în `docs/design/sigle/` (promise din S16; fără ele documentele ies fără siglă).
-- [ ] **Formularul Bilka**: ultima versiune „de zi" încărcată la ambele firme; cele **46 de corespondențe „de verificat"** din Referințe → Formular Bilka trecute prin mâna ta (lista e în JURNAL la S16b); numele listei de preț corectat (caracterul stricat).
-- [ ] Lista de prețuri Bilka: la următoarea schimbare de prețuri îmi trimiți formularul / listele noi → fac CSV-ul → import cu ecranul de diferențe (nimic de mână).
-- [ ] **Baza de date de la punerea în funcțiune = cea de pe calculatorul tău** (are deja comenzile reale IDM-0005…7): în ziua respectivă, export de pe calculator → restaurare pe server (mecanism construit și testat la S17a / S24), apoi calculatorul nu mai e sursa — toată lumea lucrează pe app.roofdata.ro. Până atunci, nu ține date în două locuri.
-- [ ] Cursul BNR: pe server se încearcă din nou bnr.ro direct (blocarea era, probabil, a rețelei de la birou); rezerva cursbnr.ro și introducerea manuală rămân.
+Îmi scrii: „copia e făcută”.
 
-## 6. Ferestre (Fakro, Velux) — separat de Faza 3
+### Pasul 1 — domeniul (tu) — făcut la 24.12.2026
 
-- [ ] Când primești listele Fakro (prețul de catalog + discounturile tale pe categorii: ferestre, rame de etanșare, kituri / automatizări, accesorii, scări), mi le trimiți (PDF / Excel) → fac analiza ca la Bilka (fișă + CSV) → compartimentul „Ferestre" (Etapa 4). Nu condiționează punerea în funcțiune: intră prin migrare aditivă, pe sistemul în funcțiune.
-- [ ] Velux: de aflat dacă și ce oferă (prețuri în lei, discount).
+`roofdata.ro` e înregistrat direct la registru (rotld.ro; în panoul lor: registrar „ICI - Registrar”), pe tine, persoană fizică, **pe 10 ani — expiră la 21.12.2036**. Starea în „Administrare On-Line”: „OK”; DNSSEC nepornit („Înregistrări DS: Record not Set”).
 
-## 7. Organizatoric — **înainte**
+Ce rămâne de la acest pas:
 
-- [ ] Cine e „omul de contact" pentru soft în firmă, în afară de tine (Gestiune? un Administrator?) — pentru conturi blocate, parole uitate.
-- [ ] O oră de instruire pentru agenți la pornire, pe ecranele lor, cu o ofertă reală; după S18 ecranele nu se mai schimbă.
-- [ ] Datele clienților (nume, telefon, adresă) ajung pe un server: găzduirea în UE și accesul doar prin conturi (asigurate de punctele de mai sus). Nu sunt consilier juridic; dacă vrei, îți pregătesc o notă internă scurtă despre cum sunt protejate datele.
-- [ ] Telefon / WhatsApp: trimiterea documentelor rămâne manuală (descărcare + atașare) la punerea în funcțiune; automatizarea vine după.
+- **Validarea datelor.** În panou scrie „Validare date: Neverificate”, cu butonul „Validați acum” — starea obișnuită a unui domeniu nou. Registrul poate cere oricând validarea, pe e-mail, cu termen (după alte surse, 30 de zile); un asemenea e-mail necitit duce la suspendarea domeniului. Se face **doar** intrând tu la rotld.ro → „Domenii .ro” → „Administrare On-Line”, niciodată dintr-un link primit pe e-mail. Panoul primește fie o copie a actului de identitate, fie o adeverință de furnizare a datelor personale, cerută online la HUB MAI. Recomandarea mea: o faci din proprie inițiativă, când ai timp — scapi de grija unui e-mail ratat.
+- **De păstrat**, în locul tău sigur: parola domeniului (cu ea și cu numele domeniului intri în „Administrare On-Line”); e-mailul de confirmare și factura fiscală, la un loc cu celelalte facturi. E-mailul deținătorului e cheia domeniului: acolo vin confirmările operațiilor și resetarea parolei.
+- **Reînnoirea:** abia în 2036.
 
-## 8. Cum arată Faza 3 (ca să știi ce urmează)
+Cum s-a făcut, pentru altă dată: rotld.ro → „Domenii .ro” → „Înregistrare Domeniu .ro” → formularul „Adaugă domeniu” („Nume Domeniu”, extensia, „Perioada”) → datele deținătorului și cele de facturare, parola domeniului, fără servere de nume → plata → e-mailul registrului „a fost înregistrat cu succes”, în aceeași zi. Opțiunile din „Administrare On-Line”, cum se văd în panou: „Deținător”, „Servere de nume”, „DNSSEC”, „Transferuri”, „Validare date”, „Modificare email”, „Confirmare operație” (o operație se confirmă în 36 de ore de la pornirea ei), „Schimbare Parolă”, „Logout”.
 
-- **F1 — serverul**: Ubuntu, utilizator fără drepturi de root pentru aplicație, firewall, PostgreSQL, Node, Chrome și bibliotecile pentru PDF, nginx + certificat HTTPS, aplicația ca serviciu care pornește singur la restart; app.roofdata.ro cu bază goală.
-- **F2 — datele**: export de pe calculator → restaurare pe server; șabloanele, siglele, documentele; verificare: o ofertă veche se deschide identic, un PDF generat pe server e identic cu cel de pe calculator, un formular Bilka la fel (hash).
-- **F3 — backup-ul automat + test de restaurare**, jurnalul de conectări, conturile reale, dezactivarea contului de test.
-- **F4 — prima zi**: toată lumea pe app.roofdata.ro; calculatorul de la birou rămâne rezervă două săptămâni (nu se mai scrie în el), apoi `pornire.cmd` nu se mai folosește.
-- **După**: offline-ul (aplicația instalabilă pe laptop și telefon) ca etapă scurtă; ASIST (asistentul prin API); ferestrele când sunt listele.
+### Pasul 2 — DNS-ul, la Cloudflare (tu) — făcut la 24.12.2026
+
+Cloudflare ține „agenda” domeniului (DNS-ul): acolo scrie la ce server duce `app.roofdata.ro`. E gratuit și nu depinde de furnizorul serverului — dacă serverul se mută, se schimbă un singur rând.
+
+`roofdata.ro` e **activ pe Cloudflare**, planul „Free”, din 24.12.2026, ora 15:59 (e-mailul lor „[Confirmation] roofdata.ro is active (Free plan)”). Serverele de nume trecute la registru:
+
+```
+fatima.ns.cloudflare.com
+quentin.ns.cloudflare.com
+```
+
+Zona nu are încă nicio înregistrare; prima se pune la pasul 5.
+
+Ce rămâne de la acest pas:
+
+- **Autentificarea în doi pași** la contul Cloudflare — contul acesta hotărăște unde duce `app.roofdata.ro`. Iconița de profil (dreapta sus) → „Authentication” → la „Two-Factor Authentication”, „Set up”. Codurile de rezervă, în locul tău sigur.
+- **De lăsat neatinse** în pagina domeniului: „Create Worker”, „Under Attack Mode”, „Change” (planul), „Remove from Cloudflare”. La registru nu se pornește DNSSEC fără să vorbim.
+
+Cum s-a făcut, pentru altă dată: dash.cloudflare.com → „Domains” → „Overview” → „Onboard a domain” → `roofdata.ro` → „Continue” → „Select plan” sub „Free $0” (butonul albastru e planul „Pro”, cu plată) → „Review your DNS records” (zero înregistrări) → „Continue to activation” → pagina „Update your nameservers to activate Cloudflare”, cu cele două nume → la rotld.ro, „Administrare On-Line” → „Servere de nume”: cele două nume, apoi confirmarea din e-mailul registrului (în același browser, cât ești încă intrat la ei) → înapoi la Cloudflare, „I updated my nameservers” → e-mailul de activare a venit în două minute.
+
+**Podul n-a fost necesar.** Documentația Cloudflare spune că un domeniu fără servere de nume e refuzat (eroarea 1049) și că trebuie dat întâi altui DNS; v2.4 pregătise ocolirea (un DNS provizoriu la ClouDNS). La 24.12.2026 Cloudflare a primit domeniul direct, deși la registru nu avea niciun server de nume. Ocolirea rămâne doar ca rezervă, dacă s-ar mai adăuga cândva un domeniu și ar apărea eroarea.
+
+### Pasul 3 — cheia de acces la server (Code)
+
+Serverul se deschide cu o cheie, nu cu o parolă. Cheia are două părți: cea privată rămâne pe calculatorul din birou; cea publică ajunge la furnizor (nu e secretă). Îi trimiți lui Code:
+
+```
+Pregătire pentru server (docs/PREGATIRE-FAZA-3.md, pasul 3), fără nicio schimbare în depozit:
+1. Fă pe acest calculator o pereche de chei SSH nouă, ed25519, doar pentru serverul aplicației, în folderul .ssh al contului Windows (nu în D:\SOFT), fără parolă pe cheie.
+2. Arată-mi doar partea publică (rândul care începe cu „ssh-ed25519”), ca s-o trimit furnizorului serverului. Partea privată nu o afișezi și nu o copiezi nicăieri.
+3. Notează în JURNAL că cheia există și unde stă, fără conținutul ei.
+```
+
+Copiezi rândul public din răspunsul lui Code; îl folosești la pasul 4 (4b).
+
+### Pasul 4 — contul la ROMARG și serverul (tu)
+
+Fără întrebări dinainte: ce nu scrie pe pagina lor se vede în formular și în contul de client, iar o alegere greșită costă o lună.
+
+**4a. Comanda.**
+
+**Când:** comanda nu ține pe nimeni în loc. Recomandarea mea: o faci când îți spun că pregătirea din depozit (S34) e aproape gata, ca zilele plătite să nu curgă cu serverul gol. Dacă îl vrei gata de acum, pierzi câțiva lei pe zi, nimic altceva.
+
+1. romarg.ro → meniul „Servere” → **„Servere VPS”** → prima grupă („optimizate pentru performanta”) → cardul **„RMGP-4”**: „8 GB RAM”, „4 vCore”, „100 GB NVMe”, „20 € lunar” → **„Comanda Server”**. Adresa formularului, la 24.12.2026: `https://www.romarg.ro/cont-client/comanda-dedicat/674/`. Pe pagina lor în engleză, același plan se numește „VPS-2”.
+2. Pagina „Formular Comanda” trebuie să spună: „Server VPS RMGP-4” — „Memorie: 8 GB”, „Procesor: 4 vCPU”, „Stocare: 100GB SSD” (pe pagina de prezentare scrie „NVMe”; viteza discului o măsurăm oricum la probă). Dacă nu vezi aceste cifre, îmi scrii ce vezi.
+3. „Administrare Server”: **„Fara Administrare”** („0.00 € lunar”) — bifată din start. Celelalte trei (40, 60 și 110 € pe lună) vin cu cPanel și fără root; nu ne ajută.
+4. „Frecventa de Facturare”: **„20 € lunar. Plati Lunar.”** — bifată din start.
+5. „Tip Client”: **„Persoana Fizica”**; „Tara”: **„Romania”** → **„Pasul urmator”**.
+6. Ecranele de după nu le-am putut vedea. Urmează datele contului — ale tale, reale, cu parolă lungă, nouă — și plata. Dacă te întreabă de sistemul de operare: **Ubuntu 24.04**; dacă lipsește, Ubuntu 26.04; nu o versiune cu „.10” (țin doar nouă luni). Dacă nu te întreabă, se alege apoi din consola de administrare a serverului. Fără alte opțiuni contra cost — nici backupul Acronis, deocamdată.
+7. Plata **cu cardul, online**: se confirmă pe loc, iar serverul neadministrat pornește în câteva minute de la plată; primești un e-mail. ROMARG încasează în lei, la cursul lor fix de 5,2 lei pentru un euro: 104 lei + TVA = **125,84 lei pe lună**.
+
+Dacă ceva din formular nu seamănă cu ce scrie aici, îmi scrii ce vezi **înainte să plătești**.
+
+**4b. Cheia pe server.** După livrare îmi scrii **cum** ți-au dat accesul — fără să-mi scrii vreo parolă: (1) parolă de root pe e-mail; (2) parolă pe care o pui tu în contul de client; (3) un loc în contul de client unde se lipește o cheie SSH.
+
+- La (3): lipești acolo rândul public de la pasul 3.
+- La (1) sau (2): îți dau o comandă pe care o rulezi **tu**, o singură dată, pe calculatorul din birou (prin Chrome Remote Desktop). Parola o scrii tu, acolo; nu o vede nimeni altcineva.
+- **Parola de root nu ajunge nici în chat, nici la Code.** După prima intrare cu cheia, Code o înlocuiește cu una pe care nu o știe nimeni și închide intrarea cu parolă.
+- **Nu instalezi nimic pe server.**
+
+**4c.** Din e-mailul de livrare sau din contul de client notezi **adresa IP** a serverului (nu e secretă).
+
+Îmi scrii: „serverul e gata”, cu adresa IP și cu versiunea de Ubuntu aleasă.
+
+### Pasul 5 — `app.roofdata.ro` → server (tu)
+
+- dash.cloudflare.com → „Domains” → „Overview” → `roofdata.ro` → „DNS Records” → **„Add record”**: tip **A**, nume **app**, adresa IPv4 = IP-ul serverului, „Proxy status”: **DNS only** (norul gri), deocamdată → salvezi.
+- Înainte să salvezi îmi trimiți o captură cu rândul completat.
+
+Îmi scrii: „app e pus”.
+
+### Pasul 6 — instalarea (Code)
+
+Specificația pentru Code e `FISA-SERVER.md` v1.0: Code face planul, îl verific, apoi construiește — ca la orice sesiune. Două părți, două sesiuni (S34 și S35):
+
+- **F0 — pregătirea în depozit** (poate începe de acum, fără server): softul pornit „de producție”, nu în modul de lucru de acum; setările pentru server (cookie-uri sigure în spatele HTTPS, adresa publică); scripturile de instalare, de actualizare și de backup — încercate întâi pe calculatorul din birou, pe baza de test; scripturile de măsurare ale probei (`ANALIZA-FURNIZOR-SERVER.md`, capitolul 5).
+- **F1 — pe server**: sistemul adus la zi și închis (acces doar cu cheia, firewall, actualizări de securitate automate); baza de date, Node, Chrome-ul pentru PDF-uri cu bibliotecile lui; HTTPS; aplicația pornită ca serviciu care repornește singur; baza goală, cu migrările aplicate și cu **date de probă** (catalogul din depozit, firme și conturi de probă). Niciun rând din datele reale.
+- **Copiile de siguranță, în trei locuri** (`ANALIZA-FURNIZOR-SERVER.md`, capitolul 6): pe server (ultimele 7 zile), la birou (calculatorul din birou acum, mini PC-ul apoi) și într-un al treilea loc, în afara amândurora — criptate, făcute automat în fiecare noapte. Mecanismul se construiește și se încearcă pe datele de probă; al treilea loc îl alegem împreună când ajungem acolo.
+- Secretele serverului (parola bazei de date, secretul de sesiune) le generează Code direct pe server, în `.env`; nu apar în chat și nu intră în git.
+- Tu primești un cont de probă cu o parolă de început, pe care o schimbi la prima intrare.
+
+### Pasul 7 — verificarea și proba (eu, Code și tu)
+
+- Eu: raportul lui Code, fișierele, testele; din afară — adresa răspunde pe HTTPS, cu certificat valabil.
+- **Proba măsurată** (`ANALIZA-FURNIZOR-SERVER.md`, capitolul 5), în primele 7 zile de la instalare: serverul gol (ce am primit, discul, drumul până la el); aplicația față de calculatorul din birou (deschidere, salvare, PDF, formular Bilka — cel mult de 1,5 ori mai lent); două zile de mers fără oprire; o repornire; o copie făcută și restaurată.
+- Tu, de pe telefon: intri la `https://app.roofdata.ro`, faci o ofertă de probă, descarci un PDF și un formular Bilka. PDF-ul făcut pe server trebuie să arate la fel ca cel făcut la birou. Îmi spui dacă merge ca la birou.
+- **Hotărârea.** Trec toate → rămânem la ROMARG. Pică ceva → un tichet sau un apel la ei, cu cifrele. Nerezolvat în 3 zile lucrătoare → nu mai plătim luna următoare și refacem pașii 4–7 la Hostico, rezerva.
+
+După pasul 7, serverul de probă e locul pe care se construiesc și se încearcă cele trei funcții: lucrul fără semnal, comanda la Bilka din soft, asistentul. Softul de la birou rămâne cel cu datele reale până la etapa B.
+
+## Etapa B — punerea în funcțiune (mai târziu)
+
+Când softul e complet pentru lucrul tău. Atunci detaliem; aici e doar lista, ca să nu se piardă nimic din cea veche.
+
+**Înainte:**
+
+- [ ] Lămurit cu contabilul și cu avocatul cum folosesc firmele softul, domeniul și serverul care sunt ale tale (hotărârea 3) — înainte ca datele clienților să ajungă pe server.
+- [ ] Copiile zilnice automate mergând în cele trei locuri — pe server, la birou, în al treilea loc (ARH §9: 30 de zile + o copie lunară, 12 luni) —, și un test de restaurare văzut de tine, pe un server nou, la furnizorul de rezervă (verifică și copia, și rezerva). La ROMARG copia nu e inclusă: fără acest rând bifat, datele reale nu se mută.
+- [ ] Cheia de acces a lui Code, regândită (la locul de probă stă fără parolă pe calculatorul din birou), și o a doua cale de acces la server, dacă se pierde calculatorul din birou.
+- [ ] Al treilea loc pentru copii, ales; cheia de decriptare a copiilor, copiată de tine în locul tău sigur.
+- [ ] Contul de rezervă Admin general: parola scrisă, în plic, în seif (FISA-CONTURI).
+- [ ] Datele firmelor și siglele (Roofshop, Proroof, Bilka) complete; cele 46 de corespondențe „de verificat” din Referințe → Formular Bilka, trecute prin mâna ta.
+
+**În ziua mutării:**
+
+- [ ] Export de pe calculatorul din birou → restaurare pe server (mecanism construit și testat). Datele de probă dispar; vin cele reale, cu conturile și parolele voastre neschimbate.
+- [ ] Verificări: o ofertă veche se deschide identic; un PDF făcut pe server e identic cu cel de la birou; un formular Bilka, la fel.
+- [ ] Contul de test (`test@roofshop.ro`) se dezactivează (nu se șterge).
+- [ ] De atunci lucrezi doar pe `app.roofdata.ro`. Calculatorul din birou rămâne rezervă două săptămâni, fără să se mai scrie în el; apoi `pornire.cmd` nu se mai folosește.
+
+**După, când hotărăști tu:** ceilalți utilizatori — lista conturilor (nume, e-mail, rol, firmă, serie, adaos), o oră de instruire pe ecranele lor, omul de contact din firmă; nota internă despre protecția datelor clienților, dacă o vrei.
+
+**Merg separat, ca până acum:** lista de prețuri Bilka la schimbarea din ianuarie (îmi trimiți formularul și listele noi → fac CSV-ul → import cu ecranul de diferențe); ferestrele Fakro, când ai discounturile.
+
+## Ce nu se poate face fără cineva la birou
+
+Dacă se oprește calculatorul din birou (pană de curent, repornire de Windows), Code, cheia de acces și softul cu datele reale nu mai sunt la îndemână până îl pornește cineva și redeschide aplicația Claude și `pornire.cmd`. Serverul de probă merge mai departe, dar nu se mai poate instala nimic pe el. Merită ca cineva de la birou să știe acești doi pași. Restul planului se face de la distanță.
+
+## Date verificate la 23–24.12.2026
+
+- **rotld.ro**: înregistrarea, reînnoirea și transferul dreptului de utilizare costă câte 12 EUR + TVA pe an, plătite în lei la cursul BNR din ziua facturii, cu cardul sau prin transfer; orice persoană fizică sau juridică poate înregistra; serverele de nume se schimbă la „Domenii .ro” → „Administrare On-Line”. **Citit la 24.12 pe paginile lor:** formularul începe cu „Adaugă domeniu” („Nume Domeniu”, extensia, „Perioada” de la 1 la 10 ani); pagina de intrare în „Administrare On-Line” cere „Nume Domeniu”, „Parolă”, „Captcha” și bifa de acord, și are „Resetare Parolă” (pe e-mailul deținătorului); un domeniu poate fi înregistrat și fără servere de nume („rezervat”: înregistrat, dar nefuncțional); plata, în 5 zile de la proformă; datele persoanelor fizice nu apar în WHOIS; politica de verificare a datelor de înregistrare (validarea din „Administrare On-Line”). Interiorul „Administrării On-Line” l-am văzut în capturile lui Ionuț din 24.12 (opțiunile, la pasul 1). **Nevăzute de mine:** ecranele formularului de după „Adaugă domeniu”.
+- **Cloudflare** (documentația lor, 24.12): un domeniu se poate adăuga doar dacă datele lui de înregistrare au servere de nume și dacă răspunde cu înregistrări NS de la servere care funcționează; altfel, eroarea 1049; un caz identic, cu un domeniu luat de la rotld.ro, în forumul lor (2019). **În fapt, la 24.12.2026, `roofdata.ro` a fost primit direct, fără servere de nume la registru**, și a devenit activ în două minute de la trecerea serverelor Cloudflare la RoTLD. Planurile gratuite șterg un domeniu rămas neactivat 28 de zile. Autentificarea în doi pași: „Profile” → „Authentication” → „Two-Factor Authentication” → „Set up”.
+- **rotld.ro, transferul dreptului de folosință** (citit la 24.12): actualul deținător scoate o cheie de autorizare din „Administrare On-Line” → „Transferuri”; noul deținător completează formularul și plătește; după transfer, „data de expirare a domeniului respectiv va fi resetată”, iar perioada curge din acel moment.
+- **ROMARG** (VPS-2, în română „Server VPS RMGP-4”: 4 nuclee, 8 GB, 100 GB NVMe): 20 EUR pe lună fără TVA, încasați în lei la cursul lor fix de 5,2 (citit la 24.12 în pagina lor și în prima pagină a formularului de comandă; pagina a doua, nevăzută); fără administrare: root, consolă KVM, Ubuntu; plata cu cardul se confirmă pe loc, iar serverul neadministrat pornește în câteva minute; centru de date propriu la Brașov; în contract: garanție de 99,9 % la serverele VPS, copiile în răspunderea clientului, persoanele fizice pot fi clienți; telefon și chat în program de zi, tichete non-stop; backup Acronis pentru servere virtuale, contra cost, ținut la Brașov.
+- **Hostico** (rezerva; Cloud VPS go2: 4 nuclee, 8 GB, 100 GB NVMe): 39,99 EUR pe lună fără TVA, 33,99 în prima perioadă; suport non-stop prin chat, tichet și telefon; returnare în 30 de zile de la activare; serverele stau în centrul de date GTS din București; serverele neadministrate vin cu root.
+- **GTS Telecom, Core VPS**: doar pentru persoane juridice (termenii magazinului lor).
+- **OVHcloud VPS-2** (4 nuclee, 8 GB, 75 GB NVMe): de la 7,21 EUR pe lună fără TVA, cu copie zilnică inclusă — reper și a treia rezervă.
+- **Hetzner**: din 26.06.2026, crearea de servere noi e limitată pentru clienții noi; planul de 4 GB (CX23) a ajuns la 5,49 EUR pe lună fără TVA, plus 0,50 pentru adresa IPv4.
+- Toate sursele, cu adresele paginilor: `ANALIZA-FURNIZOR-SERVER.md`, la sfârșit.
