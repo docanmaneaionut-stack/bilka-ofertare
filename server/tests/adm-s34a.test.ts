@@ -40,6 +40,9 @@ const SUFIX = "-s34a@exemplu.local";
 const EMAIL = `agent${SUFIX}`;
 const AICI = path.dirname(fileURLToPath(import.meta.url));
 const RADACINA = path.resolve(AICI, "../..");
+// Testele care verifica fisiere ale DEPOZITULUI (nu ale softului) ruleaza doar in depozit. In imaginea de teste de pe
+// server ajunge doar ce copiaza instalare/Dockerfile, deci acolo se sar, la vedere (FISA-SERVER, cap. 10, pct. 35).
+const inDepozit = existsSync(path.join(RADACINA, ".git")) ? it : it.skip;
 const HTTPS = { "X-Forwarded-Proto": "https" };
 
 let webDist: string;
@@ -194,7 +197,9 @@ describe("S34 P5 — pornirea refuzată, cu mesaj limpede", () => {
     expect(probleme(bune)).toEqual([]);
   });
 
-  it("secretul din .env.example e chiar cel pe care îl refuzăm", () => {
+  // .env.example e un fisier al depozitului: in imaginea de teste de pe server nu ajunge, deci acolo testul se
+  // sare, la vedere (FISA-SERVER, cap. 10, pct. 35)
+  inDepozit("secretul din .env.example e chiar cel pe care îl refuzăm", () => {
     const exemplu = readFileSync(path.join(RADACINA, "server/.env.example"), "utf8");
     expect(/^SESSION_SECRET="([^"]+)"/m.exec(exemplu)?.[1]).toBe(SECRET_DIN_EXEMPLU);
     expect(SECRET_DIN_EXEMPLU.length).toBeGreaterThanOrEqual(32);
@@ -322,7 +327,7 @@ describe("S34 P6 — /api/sanatate: versiunea și baza", () => {
 
   // S34, oprirea 3 (FISA-SERVER, cap. 10, pct. 6): pe langa regula fisierului VERSIUNE au aparut regulile folderului
   // instalare/ (sfarsit de rand LF; fisierul de pornire .cmd, CRLF). O regula generala ramane interzisa.
-  it(".gitattributes are reguli doar pentru fișierul VERSIUNE și pentru instalare/ — nicio regulă generală de sfârșit de rând", () => {
+  inDepozit(".gitattributes are reguli doar pentru fișierul VERSIUNE și pentru instalare/ — nicio regulă generală de sfârșit de rând", () => {
     const reguli = readFileSync(path.join(RADACINA, ".gitattributes"), "utf8").split(/\r?\n/).map((r) => r.trim()).filter((r) => r && !r.startsWith("#"));
     expect(reguli).toEqual(["VERSIUNE export-subst", "instalare/** text eol=lf", "instalare/**/*.cmd text eol=crlf"]);
     for (const regula of reguli) expect(/^(VERSIUNE|instalare\/)/.test(regula), regula).toBe(true);

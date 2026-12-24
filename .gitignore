@@ -7,6 +7,8 @@
 server/data/
 server/data-test/
 
+# Folderul de lucru al rularii suitei din arhiva (server/scripts/proba/suita-din-arhiva.mjs); se sterge la sfarsit
+server/din-arhiva/
 # Node
 node_modules/
 npm-debug.log*

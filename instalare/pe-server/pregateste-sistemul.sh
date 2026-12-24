@@ -140,6 +140,13 @@ ce_am_pus() {
   spune "   schimb: $(swapon --noheadings --show=NAME,SIZE | tr '\n' ' ')"
   spune "   pachete puse de script: ${PACHETE_DE_BAZA[*]} ${PACHETE_DOCKER[*]}"
   spune "   folderul softului: $RADACINA (setările și copiile, citibile doar de root)"
+  spune ""
+  if sistemul_cere_repornire; then
+    spune "ATENȚIE: sistemul cere o repornire (după actualizarea de la pasul 1). Fă-o acum, înaintea instalării:"
+    spune "   intretinere.sh reporneste-serverul"
+  else
+    spune "Sistemul nu cere repornire."
+  fi
 }
 
 principal() {

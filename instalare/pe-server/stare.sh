@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Starea serverului, pe scurt (docs/FISA-SERVER.md, cap. 4). Nu schimbă nimic.
-#   stare.sh           tot: versiunea, containerele, sănătatea, discul, copiile, programarea de noapte
+#   stare.sh           tot: versiunea, containerele, sănătatea, discul, copiile, ce e pus deoparte, programarea de
+#                      noapte; spune și dacă sistemul cere o repornire
 #   stare.sh adresa    doar adresa aplicației (o folosesc scripturile de la birou)
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,12 +23,20 @@ principal() {
   spune "Versiunea care merge: $(versiunea_curenta) (din $(setare DATA "$FISIER_VERSIUNE" 2> /dev/null || printf '?'))"
   spune "Adresa: $(setare ADRESA_APLICATIEI || printf 'nepusă')"
   spune "Ora serverului: $(acum_iso) · pornit de la $(uptime -s)"
+  if sistemul_cere_repornire; then spune "ATENȚIE: sistemul cere o repornire (după o actualizare): intretinere.sh reporneste-serverul"; fi
   spune ""
-  spune "Containerele:"
-  compunere ps --format 'table {{.Service}}\t{{.Status}}' || true
-  spune ""
-  spune "Ce răspunde aplicația la /api/sanatate:"
-  sanatate_din_interior || spune "   NU răspunde."
+  # pe un server gol (înaintea primei instalări) nu există încă nici compunere, nici containere
+  local instalat=0
+  if [[ -f "$CURENTA/instalare/compose.yml" ]]; then instalat=1; fi
+  if [[ "$instalat" == "1" ]]; then
+    spune "Containerele:"
+    compunere ps --format 'table {{.Service}}\t{{.Status}}' || true
+    spune ""
+    spune "Ce răspunde aplicația la /api/sanatate:"
+    sanatate_din_interior || spune "   NU răspunde."
+  else
+    spune "Nicio versiune instalată încă: fără containere și fără aplicație."
+  fi
   spune ""
   spune "Discul:"
   df -h --output=target,size,used,avail,pcent / | sed 's/^/   /'
@@ -41,6 +50,13 @@ principal() {
   spune "   pe disc: $(find "$COPII/noapte" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | wc -l) de noapte, $(find "$COPII/actualizare" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | wc -l) dinaintea actualizărilor, $(du -sh "$COPII" 2> /dev/null | cut -f1) cu totul"
   spune "   cele mai noi: $(find "$COPII/noapte" "$COPII/actualizare" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2> /dev/null | sort | tail -n 4 | tr '\n' ' ')"
   spune ""
+  if [[ "$instalat" == "1" ]]; then
+    spune "Puse deoparte de „restaureaza.sh --pune-deoparte” (rămân până hotărăște Ionuț ce se face cu ele):"
+    local deoparte
+    deoparte="$(puse_deoparte 2> /dev/null || true)"
+    if [[ -n "$deoparte" ]]; then printf '%s\n' "$deoparte" | sed 's/^/   /'; else spune "   nimic"; fi
+    spune ""
+  fi
   spune "Programarea copiei de noapte:"
   systemctl list-timers ofertare-copie.timer --no-pager 2> /dev/null | sed -n '1,2p' | sed 's/^/   /' || true
   spune "Versiunile păstrate: $(find "$VERSIUNI" -mindepth 1 -maxdepth 1 -type d -printf '%f ' 2> /dev/null)"

@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { randuriDeStare, stareaLocului } from "../src/modules/adm/stareServer.js";
+import { copieriDinDockerfile, mediulServiciului } from "../scripts/proba/suita-din-arhiva.mjs";
 
 // S34, oprirea 3 (docs/FISA-SERVER.md, cap. 4 „Oprirea 3 — fișierele serverului”, cap. 6 si cap. 10, pct. 5, 6, 7,
 // 10, 11, 15, 21, 22, 25, 26): FISIERELE SERVERULUI, verificate „pe uscat” - fara server si fara Docker.
@@ -910,29 +911,53 @@ set -euo pipefail
 printf '%s\\n' "$*" >> "$MARTOR_DIR/docker.log"
 toate="$*"
 volum_dir() { printf '%s/volume/%s' "$MARTOR_DIR" "$1"; }
+baza_fisier() { printf '%s/baze/%s' "$MARTOR_DIR" "$1"; }
+# textul dintre doua repere ale comenzii primite
+dupa() {
+  local rest="\${toate#*$1}"
+  printf '%s' "\${rest%%$2*}"
+}
 case "$1" in
   volume)
     case "$2" in
       inspect) [[ -d "$(volum_dir "$3")" ]] ;;
       create) mkdir -p "$(volum_dir "$3")" ;;
       rm) rm -rf "$(volum_dir "$3")" ;;
+      ls) ls "$MARTOR_DIR/volume" | grep -F -- "\${toate##*name=}" || true ;;
     esac ;;
   run)
-    volum=""
+    perechi=()
     cmd=()
     shift
     while (($#)); do
       case "$1" in
         --rm | -i) shift ;;
         --network) shift 2 ;;
-        -v) volum="\${2%%:*}"; shift 2 ;;
+        -v) perechi+=("$2"); shift 2 ;;
         *) shift; cmd=("$@"); break ;;
       esac
     done
-    dir="$(volum_dir "$volum")"
+    # fiecare loc din container (/date, /din-date, …) devine folderul volumului sau
     inlocuit=()
-    for a in "\${cmd[@]}"; do inlocuit+=("\${a//\\/date/$dir}"); done
-    exec "\${inlocuit[@]}" ;;
+    for a in "\${cmd[@]}"; do
+      for p in "\${perechi[@]}"; do
+        rest="\${p#*:}"
+        loc="\${rest%%:*}"
+        dir="$(volum_dir "\${p%%:*}")"
+        a="\${a//$loc/$dir}"
+      done
+      inlocuit+=("$a")
+    done
+    if [[ "$toate" == *"cp -a"* && "\${MARTOR_PICA:-}" == "copiere" ]]; then
+      echo jumatate > "$(volum_dir "\${perechi[1]%%:*}")/ramas-la-jumatate.txt"
+      exit 1
+    fi
+    if [[ "$toate" == *"-delete"* && "\${MARTOR_PICA:-}" == "golire" ]]; then
+      rm -f "$(volum_dir "\${perechi[0]%%:*}")/sablon.xlsm"
+      exit 1
+    fi
+    "\${inlocuit[@]}"
+    if [[ "$toate" == *"cp -a"* && "\${MARTOR_PICA:-}" == "copiere-stirba" ]]; then rm -f "$(volum_dir "\${perechi[1]%%:*}")/sablon.xlsm"; fi ;;
   compose)
     if [[ "$toate" == *" pg_dump "* ]]; then
       [[ "\${MARTOR_PICA:-}" != "pg_dump" ]] || exit 1
@@ -941,7 +966,26 @@ case "$1" in
     elif [[ "$toate" == *" pg_restore "* ]]; then cat > "$MARTOR_DIR/restaurat.txt"
     elif [[ "$toate" == *"query_to_xml"* ]]; then cat "$MARTOR_DIR/randuri.txt"
     elif [[ "$toate" == *"FROM pg_tables"* ]]; then cat "$MARTOR_DIR/nr-tabele.txt"
-    elif [[ "$toate" == *"FROM pg_database"* ]]; then echo 0
+    elif [[ "$toate" == *"datname LIKE"* ]]; then
+      for f in "$MARTOR_DIR"/baze/*_deoparte_*; do
+        if [[ -e "$f" ]]; then printf '%s;8 MB\\n' "$(basename "$f")"; fi
+      done
+    elif [[ "$toate" == *"FROM pg_database WHERE datname = "* ]]; then
+      if [[ -e "$(baza_fisier "$(dupa "datname = '" "'")")" ]]; then echo 1; else echo 0; fi
+    elif [[ "$toate" == *"ALTER DATABASE"* ]]; then
+      [[ "\${MARTOR_PICA:-}" != "redenumire" ]] || exit 1
+      mkdir -p "$MARTOR_DIR/baze"
+      rm -f "$(baza_fisier "$(dupa 'ALTER DATABASE "' '"')")"
+      touch "$(baza_fisier "$(dupa 'RENAME TO "' '"')")"
+    elif [[ "$toate" == *"CREATE DATABASE"* ]]; then
+      [[ "\${MARTOR_PICA:-}" != "creare" ]] || exit 1
+      mkdir -p "$MARTOR_DIR/baze"
+      touch "$(baza_fisier "$(dupa 'CREATE DATABASE "' '"')")"
+    elif [[ "$toate" == *"DROP DATABASE"* ]]; then rm -f "$(baza_fisier "$(dupa 'DROP DATABASE "' '"')")"
+    elif [[ "$toate" == *" stop aplicatie"* ]]; then rm -f "$MARTOR_DIR/aplicatia-merge"
+    elif [[ "$toate" == *" start aplicatie"* ]]; then touch "$MARTOR_DIR/aplicatia-merge"
+    elif [[ "$toate" == *" ps "* ]]; then
+      if [[ -e "$MARTOR_DIR/aplicatia-merge" ]]; then echo abc123; fi
     fi ;;
 esac
 `,
@@ -1063,6 +1107,378 @@ esac
     expect(readFileSync(path.join(urme, "docker.log"), "utf8")).not.toMatch(/pg_restore|tar -C/);
     expect(existsSync(path.join(urme, "restaurat.txt"))).toBe(false);
     expect(readdirSync(path.join(urme, "volume", "ofertare_date")).sort()).toEqual(["oferte", "sablon.xlsm"]);
+  });
+
+  // ---- restaureaza.sh --pune-deoparte (FISA-SERVER, cap. 10, pct. 34): ordinea, „totul sau nimic”, refuzul daca
+  // numele ales exista deja. Tot cu martorul de Docker: volumele sunt foldere, bazele sunt fisiere.
+  const DATE = ["oferte/2026/Ofertă țiglă 01.pdf", "sablon.xlsm"];
+  const volume = () => readdirSync(path.join(urme, "volume")).sort();
+  const baze = () => (existsSync(path.join(urme, "baze")) ? readdirSync(path.join(urme, "baze")).sort() : []);
+  const fisiereDeDate = (volum = "ofertare_date") => {
+    const folder = path.join(urme, "volume", volum);
+    return toateFisierele(folder).map((f) => path.relative(folder, f).replace(/\\/g, "/")).sort();
+  };
+  const jurnalDocker = () => (existsSync(path.join(urme, "docker.log")) ? readFileSync(path.join(urme, "docker.log"), "utf8") : "");
+  const aplicatiaMerge = () => existsSync(path.join(urme, "aplicatia-merge"));
+  const copiiDeActualizare = () => readdirSync(path.join(radacina, "copii", "actualizare")).sort();
+  // serverul „merge”: baza aplicatiei exista si are tabele, aplicatia e pornita; fara cheia copiilor (copii rapide)
+  // Numele unei copii poarta minutul, iar o a doua copie in acelasi minut e refuzata („există deja”): testele
+  // ruleaza in acelasi minut, deci fiecare porneste fara copiile dinaintea actualizarilor facute de testul dinainte.
+  const pregatesteDeoparte = () => {
+    rmSync(path.join(radacina, "copii", "actualizare"), { recursive: true, force: true });
+    mkdirSync(path.join(radacina, "copii", "actualizare"), { recursive: true });
+    rmSync(path.join(radacina, "setari", "cheie-copii.pub"), { force: true });
+    mkdirSync(path.join(urme, "baze"), { recursive: true });
+    writeFileSync(path.join(urme, "baze", "ofertare_proba"), "");
+    writeFileSync(path.join(urme, "aplicatia-merge"), "");
+    writeFileSync(path.join(urme, "nr-tabele.txt"), "47\n");
+    rmSync(path.join(urme, "docker.log"), { force: true });
+  };
+  const nimicSchimbat = (r: Iesire) => {
+    expect(r.cod, r.out).not.toBe(0);
+    expect(r.err).toMatch(/serverul e cum era/i);
+    expect(volume()).toEqual(["ofertare_date"]);
+    expect(fisiereDeDate()).toEqual(DATE);
+    expect(baze()).toEqual(["ofertare_proba"]);
+    expect(aplicatiaMerge()).toBe(true);
+    expect(jurnalDocker()).not.toMatch(/-delete/);
+  };
+
+  it("pune-deoparte: dacă baza sau volumul „deoparte” cu numele ales există deja, refuză înainte de orice", () => {
+    pregatesteDeoparte();
+    const inainte = copiiDeActualizare();
+    // numele poarta minutul: sunt ocupate si minutul de acum, si cel care urmeaza
+    const stampile = bash("date +%Y%m%d_%H%M; date -d '+1 minute' +%Y%m%d_%H%M").out.trim().split("\n");
+    expect(stampile).toHaveLength(2);
+    for (const s of stampile) writeFileSync(path.join(urme, "baze", `ofertare_proba_deoparte_${s}`), "");
+    const cuBaza = ruleaza("restaureaza.sh", "--pune-deoparte");
+    expect(cuBaza.cod).not.toBe(0);
+    expect(cuBaza.err).toMatch(/baza ofertare_proba_deoparte_\d{8}_\d{4} există deja: nu o ating/);
+    for (const s of stampile) rmSync(path.join(urme, "baze", `ofertare_proba_deoparte_${s}`));
+    for (const s of stampile) mkdirSync(path.join(urme, "volume", `ofertare_date_deoparte_${s}`));
+    const cuVolum = ruleaza("restaureaza.sh", "--pune-deoparte");
+    expect(cuVolum.cod).not.toBe(0);
+    expect(cuVolum.err).toMatch(/volumul ofertare_date_deoparte_\d{8}_\d{4} există deja: nu îl ating/);
+    for (const s of stampile) rmSync(path.join(urme, "volume", `ofertare_date_deoparte_${s}`), { recursive: true });
+    // nimic inceput: nicio copie facuta, aplicatia neoprita, nimic mutat
+    expect(copiiDeActualizare()).toEqual(inainte);
+    expect(jurnalDocker()).not.toMatch(/ pg_dump | stop aplicatie|cp -a|ALTER DATABASE|-delete/);
+    expect(aplicatiaMerge()).toBe(true);
+    expect(fisiereDeDate()).toEqual(DATE);
+  }, 90_000);
+
+  it("pune-deoparte, copierea fișierelor pică la mijloc: nimic schimbat — volumul început e șters, aplicația repornită", () => {
+    pregatesteDeoparte();
+    const r = ruleaza("restaureaza.sh", "--pune-deoparte", { MARTOR_PICA: "copiere" });
+    nimicSchimbat(r);
+    expect(r.err).toMatch(/Pasul a picat la: copierea fișierelor/);
+    expect(jurnalDocker()).not.toMatch(/ALTER DATABASE|CREATE DATABASE/);
+    expect(jurnalDocker()).toMatch(/ start aplicatie/);
+  }, 90_000);
+
+  it("pune-deoparte, copia fișierelor iese știrbă: verificarea o prinde înainte de a atinge baza — nimic schimbat", () => {
+    pregatesteDeoparte();
+    const r = ruleaza("restaureaza.sh", "--pune-deoparte", { MARTOR_PICA: "copiere-stirba" });
+    nimicSchimbat(r);
+    expect(r.err).toMatch(/Pasul a picat la: verificarea fișierelor copiate/);
+    expect(jurnalDocker()).not.toMatch(/ALTER DATABASE|CREATE DATABASE/);
+  }, 90_000);
+
+  it("pune-deoparte, redenumirea bazei pică: nimic schimbat", () => {
+    pregatesteDeoparte();
+    const r = ruleaza("restaureaza.sh", "--pune-deoparte", { MARTOR_PICA: "redenumire" });
+    nimicSchimbat(r);
+    expect(r.err).toMatch(/Pasul a picat la: redenumirea bazei/);
+    expect(jurnalDocker()).not.toMatch(/CREATE DATABASE/);
+    expect(jurnalDocker()).toMatch(/ start aplicatie/);
+  }, 90_000);
+
+  it("pune-deoparte, baza goală nu se poate face: baza își ia numele înapoi — nimic schimbat", () => {
+    pregatesteDeoparte();
+    const r = ruleaza("restaureaza.sh", "--pune-deoparte", { MARTOR_PICA: "creare" });
+    nimicSchimbat(r);
+    expect(r.err).toMatch(/Pasul a picat la: facerea bazei goale/);
+    expect(jurnalDocker()).toMatch(/ALTER DATABASE "ofertare_proba_deoparte_\d{8}_\d{4}" RENAME TO "ofertare_proba"/);
+  }, 90_000);
+
+  it("pune-deoparte, drumul bun: copia → oprirea aplicației → fișierele copiate și verificate → baza redenumită și cea goală → abia la sfârșit, golirea", () => {
+    pregatesteDeoparte();
+    const inainte = copiiDeActualizare();
+    const r = ruleaza("restaureaza.sh", "--pune-deoparte");
+    expect(r.cod, r.err + r.out).toBe(0);
+    const randuri = jurnalDocker().split("\n");
+    const pas = (tipar: RegExp) => randuri.findIndex((l) => tipar.test(l));
+    const ordine = [pas(/ pg_dump /), pas(/ stop aplicatie/), pas(/cp -a/), pas(/ofertare_date_deoparte_\S+:\/date:ro .*sha256sum/), pas(/ALTER DATABASE/), pas(/CREATE DATABASE "ofertare_proba"/), pas(/-delete/)];
+    expect(ordine.every((n) => n >= 0), ordine.join(", ")).toBe(true);
+    expect([...ordine].sort((a, b) => a - b)).toEqual(ordine);
+    expect(randuri.filter((l) => /-delete/.test(l))).toHaveLength(1);
+    // fisierele sunt intregi in volumul alaturat, folderul de date e gol; baza veche si-a schimbat numele, cea noua e goala
+    const [volumDeoparte] = volume().filter((v) => v !== "ofertare_date");
+    expect(volumDeoparte).toMatch(/^ofertare_date_deoparte_\d{8}_\d{4}$/);
+    expect(fisiereDeDate(volumDeoparte)).toEqual(DATE);
+    expect(fisiereDeDate()).toEqual([]);
+    const [bazaNoua, bazaDeoparte] = baze();
+    expect(bazaNoua).toBe("ofertare_proba");
+    expect(bazaDeoparte).toMatch(/^ofertare_proba_deoparte_\d{8}_\d{4}$/);
+    expect(baze()).toHaveLength(2);
+    // aplicatia ramane oprita pana la restaurare; scriptul spune ce a pus deoparte si ce copie a facut la inceput
+    expect(aplicatiaMerge()).toBe(false);
+    const noi = copiiDeActualizare().filter((c) => !inainte.includes(c));
+    expect(noi).toHaveLength(1);
+    for (const nume of [noi[0], volumDeoparte, bazaDeoparte]) expect(r.out, nume).toContain(nume);
+    // ce e pus deoparte se vede (stare.sh il arata), ca sa nu ramana uitat pe disc
+    const puse = bash(`PATH="${px(martori)}:$PATH"; source "${px(path.join(PE_SERVER, "comun.sh"))}"; puse_deoparte`, { OFERTARE_RADACINA: px(radacina), MARTOR_DIR: px(urme) });
+    expect(puse.cod, puse.err).toBe(0);
+    expect(puse.out.trim().split("\n")).toEqual([`baza ${bazaDeoparte} (8 MB)`, `volumul ${volumDeoparte}`]);
+  }, 90_000);
+
+  it("după pune-deoparte, restaurarea copiei făcute la începutul pasului merge: baza și folderul de date sunt goale", () => {
+    writeFileSync(path.join(urme, "nr-tabele.txt"), "0\n");
+    const copie = path.join(radacina, "copii", "actualizare", copiiDeActualizare().at(-1) ?? "");
+    const r = ruleaza("restaureaza.sh", `"${px(copie)}"`);
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(r.out).toMatch(/Restaurat și verificat: 3 tabele, 2 fișiere\./);
+    expect(fisiereDeDate()).toEqual(DATE);
+  }, 90_000);
+
+  it("pune-deoparte, golirea pică la mijloc: nu mai întoarce nimic — spune unde sunt fișierele întregi, baza și copia", () => {
+    // ce a pus deoparte testul drumului bun primeste alt nume, ca rularea de acum sa nu dea peste el
+    const VECHI = "20000101_0000";
+    for (const v of volume().filter((x) => x !== "ofertare_date")) bash(`mv "${px(path.join(urme, "volume", v))}" "${px(path.join(urme, "volume", `ofertare_date_deoparte_${VECHI}`))}"`);
+    for (const b of baze().filter((x) => x !== "ofertare_proba")) bash(`mv "${px(path.join(urme, "baze", b))}" "${px(path.join(urme, "baze", `ofertare_proba_deoparte_${VECHI}`))}"`);
+    pregatesteDeoparte();
+    const r = ruleaza("restaureaza.sh", "--pune-deoparte", { MARTOR_PICA: "golire" });
+    expect(r.cod).not.toBe(0);
+    expect(r.err).toMatch(/golirea folderului de date a picat/i);
+    expect(r.err).not.toMatch(/serverul e cum era/i);
+    const nou = volume().find((v) => v !== "ofertare_date" && !v.endsWith(VECHI)) ?? "";
+    expect(nou).toMatch(/^ofertare_date_deoparte_\d{8}_\d{4}$/);
+    expect(fisiereDeDate(nou)).toEqual(DATE);
+    expect(r.err).toContain(nou);
+    expect(r.err).toMatch(/ofertare_proba_deoparte_\d{8}_\d{4}/);
+    // nimic intors: volumul facut ramane, baza ramane redenumita, aplicatia ramane oprita
+    expect(jurnalDocker()).not.toMatch(/ start aplicatie|volume rm/);
+    expect(randuriDeJurnal(jurnalDocker(), /ALTER DATABASE/)).toHaveLength(1);
+    expect(aplicatiaMerge()).toBe(false);
+  }, 90_000);
+});
+
+const randuriDeJurnal = (jurnal: string, tipar: RegExp) => jurnal.split("\n").filter((l) => tipar.test(l));
+
+// Completarile probei si ale starii (FISA-SERVER, cap. 10, pct. 36): functiile scripturilor, incarcate cu „source”
+// si rulate pe fisiere de proba - fara server.
+descrie("S34, completarea opririi 3 — proba și starea serverului", () => {
+  const lucru = path.join(LUCRU, "proba");
+  const srv = path.join(lucru, "srv");
+  const martori = path.join(lucru, "martori");
+  const peServer = (script: string, comanda: string, mediu: Record<string, string> = {}) => bash(`source "${px(path.join(PE_SERVER, script))}"; ${comanda}`, { OFERTARE_RADACINA: px(srv), ...mediu });
+
+  beforeAll(() => {
+    rmSync(lucru, { recursive: true, force: true });
+    for (const d of [srv, martori, path.join(lucru, "ssh")]) mkdirSync(d, { recursive: true });
+    // curl, inlocuit de un martor: raspunsul aplicatiei si al adresei de control se dau prin fisiere
+    writeFileSync(
+      path.join(martori, "curl"),
+      `#!/usr/bin/env bash
+adresa="\${@: -1}"
+printf '%s\\n' "$adresa" >> "$MARTOR_DIR/curl.log"
+if [[ "$adresa" == *"/api/sanatate" ]]; then cod="$(cat "$MARTOR_DIR/server.cod")"; else cod="$(cat "$MARTOR_DIR/internet.cod")"; fi
+tipar=""
+while (($#)); do
+  if [[ "$1" == "-w" ]]; then tipar="$2"; fi
+  shift
+done
+tipar="\${tipar//%\\{http_code\\}/$cod}"
+printf '%s' "\${tipar//%\\{time_total\\}/0.123}"
+[[ "$cod" != "000" ]]
+`,
+    );
+    bash(`chmod +x "${px(martori)}"/*`);
+  });
+
+  it("proba B: un rând de memorie — a serverului (total, disponibil) și a containerului aplicației (cât ocupă, limita lui)", () => {
+    const meminfo = path.join(lucru, "meminfo");
+    const cgroup = path.join(lucru, "cgroup");
+    mkdirSync(cgroup, { recursive: true });
+    writeFileSync(meminfo, "MemTotal:        8000000 kB\nMemFree:          100000 kB\nMemAvailable:    3000000 kB\nBuffers:           50000 kB\n");
+    writeFileSync(path.join(cgroup, "memory.current"), "1500000000\n");
+    writeFileSync(path.join(cgroup, "memory.max"), "3221225472\n");
+    const r = peServer("proba-b.sh", `rand_de_memorie "${px(meminfo)}" "${px(cgroup)}"`);
+    expect(r.cod, r.err).toBe(0);
+    expect(r.out).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2};8000000;3000000;1500000000;3221225472\n$/);
+    // fara folderul containerului (aplicatia oprita): memoria serverului se noteaza oricum
+    const fara = peServer("proba-b.sh", `rand_de_memorie "${px(meminfo)}" "${px(path.join(lucru, "nu-exista"))}"`);
+    expect(fara.cod, fara.err).toBe(0);
+    expect(fara.out).toMatch(/;8000000;3000000;;\n$/);
+  });
+
+  it("proba B: rezumatul memoriei — cel mai mic „disponibil”, cât la sută a fost ocupată, vârful containerului față de limita lui", () => {
+    const csv = path.join(lucru, "memorie.csv");
+    writeFileSync(csv, ["a;8000000;5000000;1000000000;3221225472", "b;8000000;3000000;1610612736;3221225472", "c;8000000;4000000;1200000000;3221225472"].join("\n") + "\n");
+    const r = peServer("proba-b.sh", `rezumat_memorie "${px(csv)}"`);
+    expect(r.cod, r.err).toBe(0);
+    expect(r.out).toMatch(/citiri: 3\n/);
+    expect(r.out).toMatch(/memoria serverului: 7812 MB\n/);
+    expect(r.out).toMatch(/cel mai mic „disponibil”: 2929 MB — memoria ocupată a ajuns la 62\.5 %\n/);
+    expect(r.out).toMatch(/vârful containerului aplicației: 1536 MB din limita de 3072 MB \(50\.0 %\)\n/);
+    // fara citiri ale containerului: se spune, nu se inventeaza
+    writeFileSync(csv, "a;8000000;5000000;;\n");
+    expect(peServer("proba-b.sh", `rezumat_memorie "${px(csv)}"`).out).toMatch(/memoria containerului aplicației: necitită/);
+  });
+
+  it("proba B: memoria se notează cât ține măsurătoarea, iar valorile rămân lângă cele brute", () => {
+    const t = text(path.join(PE_SERVER, "proba-b.sh"));
+    expect(t).toMatch(/urmareste_memoria "[^"]+" "[^"]+" &/);
+    expect(t).toMatch(/\/proc\/meminfo/);
+    expect(t).toMatch(/memory\.current/);
+    expect(t).toMatch(/memory\.max/);
+    expect(t).toMatch(/\$PROBA\/\$ETICHETA_MASURATORII-memorie\.csv/);
+    expect(t).toMatch(/rezumat_memorie/);
+    // masuratoarea insasi ramane cea dinainte: parola doar prin mediul comenzii
+    expect(t).toMatch(/compunere exec -T -e PROBA_PAROLA aplicatie node scripts\/proba\/masoara-b\.mjs/);
+  });
+
+  it("cele 48 de ore: la un răspuns rău, rândul spune dacă biroul avea internet — întrebând o adresă publică, cu nume", () => {
+    const urme = path.join(lucru, "curl-urme");
+    mkdirSync(urme, { recursive: true });
+    const intreaba = (server: string, internet: string) => {
+      writeFileSync(path.join(urme, "server.cod"), server);
+      writeFileSync(path.join(urme, "internet.cod"), internet);
+      rmSync(path.join(urme, "curl.log"), { force: true });
+      const r = bash(`PATH="${px(martori)}:$PATH"; source "${px(path.join(DE_LA_BIROU, "urmareste-48h.sh"))}"; rand_de_urmarire app.exemplu.test`, { MARTOR_DIR: px(urme), ROOFDATA_SETARI_DIR: px(path.join(lucru, "ssh")) });
+      return { ...r, intrebate: readFileSync(path.join(urme, "curl.log"), "utf8").trim().split("\n") };
+    };
+    const bun = intreaba("200", "204");
+    expect(bun.out).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:]+[+-]\d{2}:\d{2};200;0\.123\n$/);
+    expect(bun.intrebate).toEqual(["https://app.exemplu.test/api/sanatate"]);
+    const cazut = intreaba("000", "204");
+    expect(cazut.out).toMatch(/;000;0\.123;birou-cu-internet\n$/);
+    expect(cazut.intrebate).toHaveLength(2);
+    // adresa de control e un nume, nu un IP
+    expect(cazut.intrebate[1]).toMatch(/^https:\/\/[a-z][a-z0-9.-]*\.[a-z]{2,}\//);
+    expect(intreaba("502", "204").out).toMatch(/;502;0\.123;birou-cu-internet\n$/);
+    expect(intreaba("000", "000").out).toMatch(/;000;0\.123;birou-fara-internet\n$/);
+  });
+
+  it("cele 48 de ore: rezumatul desparte căderile serverului de cele în care biroul n-avea internet", () => {
+    const fisier = path.join(lucru, "urmarire.csv");
+    writeFileSync(fisier, ["a;200;0.1", "b;000;20.0;birou-cu-internet", "c;000;20.0;birou-fara-internet", "d;000;20.0;birou-fara-internet", "e;200;0.2", "f;502;0.3;birou-cu-internet"].join("\n") + "\n");
+    const r = bash(`source "${px(path.join(DE_LA_BIROU, "urmareste-48h.sh"))}"; rezumat_urmarire "${px(fisier)}"`, { ROOFDATA_SETARI_DIR: px(path.join(lucru, "ssh")) });
+    expect(r.cod, r.err).toBe(0);
+    expect(r.out).toMatch(/întrebări: 6/);
+    expect(r.out).toMatch(/fără răspuns bun, cu internet la birou: 2/);
+    expect(r.out).toMatch(/fără răspuns bun, fără internet la birou: 2/);
+  });
+
+  it("proba C: pornirea nu amestecă două rulări — valorile dinainte sunt puse deoparte sub alt nume; o măsurare care merge e refuzată", () => {
+    const proba = path.join(srv, "proba");
+    mkdirSync(proba, { recursive: true });
+    writeFileSync(path.join(proba, "steal.csv"), "2026-12-20T10:00:00+02:00;0.100\n");
+    writeFileSync(path.join(proba, "proba-c.inceput"), "1797000000\n");
+    const r = peServer("proba-c.sh", "pune_deoparte_rularea_dinainte");
+    expect(r.cod, r.err).toBe(0);
+    const ramase = readdirSync(proba).sort();
+    expect(ramase).toHaveLength(2);
+    expect(ramase[0]).toMatch(/^proba-c-pana-la-\d{8}_\d{6}\.inceput$/);
+    expect(ramase[1]).toMatch(/^steal-pana-la-\d{8}_\d{6}\.csv$/);
+    expect(readFileSync(path.join(proba, ramase[1]), "utf8")).toBe("2026-12-20T10:00:00+02:00;0.100\n");
+    expect(r.out).toContain(ramase[1]);
+    // fara valori dinainte nu face si nu spune nimic
+    const iar = peServer("proba-c.sh", "pune_deoparte_rularea_dinainte");
+    expect(iar.cod).toBe(0);
+    expect(iar.out).toBe("");
+    expect(readdirSync(proba).sort()).toEqual(ramase);
+    // pornirea: refuza cat merge o masurare, apoi pune deoparte valorile dinainte si abia apoi porneste
+    const t = text(path.join(PE_SERVER, "proba-c.sh"));
+    const porneste = t.slice(t.indexOf("\nporneste() {"), t.indexOf("\nopreste_masurarea() {"));
+    expect(porneste).toMatch(/systemctl is-active --quiet "\$SERVICIU"[^\n]*opreste "/);
+    expect(porneste.indexOf("pune_deoparte_rularea_dinainte")).toBeGreaterThan(porneste.indexOf("systemctl is-active"));
+    expect(porneste.indexOf("systemctl enable --now")).toBeGreaterThan(porneste.indexOf("pune_deoparte_rularea_dinainte"));
+    expect(porneste).not.toMatch(/rm -f "\$FISIER_INCEPUT"/);
+  });
+
+  it("repornirea cerută de sistem: pregateste-sistemul o spune la sfârșit, stare.sh o arată, iar repornirea are comanda ei", () => {
+    const semn = path.join(lucru, "reboot-required");
+    const cere = () => peServer("comun.sh", "if sistemul_cere_repornire; then echo da; else echo nu; fi", { OFERTARE_SEMN_REPORNIRE: px(semn) }).out.trim();
+    expect(cere()).toBe("nu");
+    writeFileSync(semn, "*** System restart required ***\n");
+    expect(cere()).toBe("da");
+    expect(text(path.join(PE_SERVER, "comun.sh"))).toMatch(/\/var\/run\/reboot-required/);
+    const pregateste = text(path.join(PE_SERVER, "pregateste-sistemul.sh"));
+    expect(pregateste.slice(pregateste.indexOf("\nce_am_pus() {"))).toMatch(/sistemul_cere_repornire/);
+    expect(text(path.join(PE_SERVER, "stare.sh"))).toMatch(/sistemul_cere_repornire/);
+    expect(text(path.join(PE_SERVER, "intretinere.sh"))).toMatch(/reporneste-serverul\)/);
+  });
+
+  it("stare.sh merge și pe un server gol, fără nicio versiune instalată — spune asta și arată restul (la S35 se rulează înaintea instalării)", () => {
+    // uneltele de sistem care lipsesc din Git Bash, inlocuite de martori; docker nu are voie sa fie chemat
+    const unelte = path.join(lucru, "unelte-de-sistem");
+    mkdirSync(unelte, { recursive: true });
+    writeFileSync(path.join(unelte, "id"), '#!/usr/bin/env bash\nif [[ "${1:-}" == "-u" ]]; then echo 0; else /usr/bin/id "$@"; fi\n');
+    writeFileSync(path.join(unelte, "uptime"), "#!/usr/bin/env bash\necho '2026-12-24 18:13:00'\n");
+    writeFileSync(path.join(unelte, "free"), "#!/usr/bin/env bash\necho 'Mem: 7900 900 6000'\n");
+    writeFileSync(path.join(unelte, "systemctl"), "#!/usr/bin/env bash\nexit 0\n");
+    writeFileSync(path.join(unelte, "docker"), `#!/usr/bin/env bash\necho chemat >> "${px(path.join(lucru, "docker-chemat.txt"))}"\nexit 1\n`);
+    bash(`chmod +x "${px(unelte)}"/*`);
+    const gol = path.join(lucru, "srv-gol");
+    mkdirSync(gol, { recursive: true });
+    const semn = path.join(lucru, "reboot-required-stare");
+    writeFileSync(semn, "*** System restart required ***\n");
+    const r = bash(`PATH="${px(unelte)}:$PATH" bash "${px(path.join(PE_SERVER, "stare.sh"))}"`, { OFERTARE_RADACINA: px(gol), OFERTARE_SEMN_REPORNIRE: px(semn) });
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(r.out).toMatch(/Nicio versiune instalată încă/);
+    expect(r.out).toMatch(/ATENȚIE: sistemul cere o repornire/);
+    expect(r.out).toMatch(/Discul:/);
+    expect(r.out).toMatch(/locul 1 \(server\): +nicio copie încă/);
+    expect(existsSync(path.join(lucru, "docker-chemat.txt"))).toBe(false);
+  });
+
+  it("stare.sh arată ce e pus deoparte (baze și volume); ștergerea lor nu are script", () => {
+    expect(text(path.join(PE_SERVER, "stare.sh"))).toMatch(/puse_deoparte/);
+    for (const f of scripturi()) expect(text(f), relativ(f)).not.toMatch(/DROP DATABASE "[^"]*deoparte|volume rm "?\$[A-Za-z_]*deoparte[A-Za-z_]*"? *$/m);
+  });
+
+  it("README: restaurarea pe același server spune ce se întâmplă de fapt; proba se încheie cu „proba-c opreste”", () => {
+    const r = text(path.join(INSTALARE, "README.md"));
+    const restaurare = r.slice(r.indexOf("### …trebuie restaurată o copie pe același server"), r.indexOf("### …versiunea nouă e greșită"));
+    expect(restaurare).not.toMatch(/Nu șterge nimic/);
+    expect(restaurare.replace(/\s+/g, " ")).toMatch(/se golește abia după ce copia lui din volumul alăturat a fost verificată/);
+    expect(restaurare.replace(/\s+/g, " ")).toMatch(/cea mai nouă din `copii\/actualizare`/);
+    expect(restaurare.replace(/\s+/g, " ")).toMatch(/a rămas la jumătate[^.]*întâi încă o dată `pe-server\.sh restaureaza --pune-deoparte`/);
+    const proba = r.slice(r.indexOf("9. **Proba**"), r.indexOf("O actualizare obișnuită"));
+    expect(proba.indexOf("proba-c opreste")).toBeGreaterThan(proba.indexOf("proba-c rezumat"));
+    expect(proba.replace(/\s+/g, " ")).toMatch(/nimic programat în afara copiei de noapte/);
+  });
+});
+
+// Testele softului isi gasesc fisierele in imaginea de teste (FISA-SERVER, cap. 10, pct. 35). Dovada intreaga e
+// rularea suitei dintr-un folder cu asezarea imaginii (scripts/proba/suita-din-arhiva.mjs); aici, lista copierilor.
+descrie("S34, completarea opririi 3 — ce ajunge în imaginea de teste", () => {
+  it("lista copierilor se scoate din Dockerfile: etapele până la țintă, în ordine, cu destinația scrisă întreagă", () => {
+    const proba = ["FROM node AS temelie", "FROM temelie AS pachete", "WORKDIR /a/server", "COPY server/package.json ./", "FROM temelie AS aplicatie", "WORKDIR /a", "COPY --from=pachete /a/server/node_modules ./server/node_modules", "COPY server/src \\", "     ./server/src", "COPY VERSIUNE ./VERSIUNE", "WORKDIR /a/server", "FROM aplicatie AS teste", "COPY server/tests ./tests", "COPY x.ts y.ts ./", "COPY web/z.json ../web/"].join("\n");
+    expect(copieriDinDockerfile(proba, "teste")).toEqual([
+      { etapa: "aplicatie", din: "pachete", surse: ["/a/server/node_modules"], dest: "/a/server/node_modules", inFolder: false },
+      { etapa: "aplicatie", din: null, surse: ["server/src"], dest: "/a/server/src", inFolder: false },
+      { etapa: "aplicatie", din: null, surse: ["VERSIUNE"], dest: "/a/VERSIUNE", inFolder: false },
+      { etapa: "teste", din: null, surse: ["server/tests"], dest: "/a/server/tests", inFolder: false },
+      { etapa: "teste", din: null, surse: ["x.ts", "y.ts"], dest: "/a/server", inFolder: true },
+      { etapa: "teste", din: null, surse: ["web/z.json"], dest: "/a/web", inFolder: true },
+    ]);
+    expect(() => copieriDinDockerfile(proba, "lipsa")).toThrow(/nu are ținta/);
+  });
+
+  it("ținta de teste primește cazurile împărțite cu testul de ecran; imaginea de producție rămâne fără teste și fără sursele interfeței", () => {
+    const dockerfile = text(path.join(INSTALARE, "Dockerfile"));
+    const cazuri = "web/src/pages/oferta/s33-alta-culoare.cazuri.json";
+    expect(existsSync(path.join(DEPOZIT, cazuri))).toBe(true);
+    const laTeste = copieriDinDockerfile(dockerfile, "teste");
+    expect(laTeste.some((c) => c.etapa === "teste" && c.surse.includes(cazuri) && c.dest === "/aplicatie/web/src/pages/oferta" && c.inFolder)).toBe(true);
+    const laProductie = copieriDinDockerfile(dockerfile, "aplicatie").filter((c) => c.din === null);
+    expect(laProductie.flatMap((c) => c.surse).filter((s) => s.startsWith("web/") || s.startsWith("server/tests"))).toEqual([]);
+  });
+
+  it("mediul testelor de pe server e cel dat de compunere: fusul, baza de test și un secret trecător — nimic din .env", () => {
+    expect(Object.keys(mediulServiciului(text(path.join(INSTALARE, "compose.yml")), "teste")).sort()).toEqual(["DATABASE_URL_TEST", "SESSION_SECRET", "TZ"]);
   });
 });
 

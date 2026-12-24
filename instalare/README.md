@@ -30,9 +30,9 @@ Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din bi
 | `copie.sh noapte \| actualizare \| programeaza` | O copie de siguranță (baza, folderul de date, versiunea, rândurile pe tabel, sumele de control) sau programarea ei de noapte. |
 | `da-copia.sh` | Singura comandă îngăduită cheii care trage copiile: `care`, `da <nume>`, `confirma <nume> <sumă>`. Nu se rulează de mână. |
 | `locul-2.sh cheie-criptare \| cheie-tragere` | Primește părțile publice ale celor două chei ale copiilor și le pune la locul lor. |
-| `restaureaza.sh [--de-proba] <copie>` · `--pune-deoparte` | Restaurarea, doar într-o bază goală și un folder de date gol; restaurarea de probă; pregătirea unei restaurări pe un server cu date. |
-| `stare.sh [adresa]` | Starea serverului: versiunea, containerele, sănătatea, discul, copiile. Nu schimbă nimic. |
-| `intretinere.sh jurnal \| reporneste \| spatiu \| curata-docker` | Jurnalul unui serviciu, repornirea lui, ce ocupă discul, curățarea resturilor de construire. Nu atinge datele. |
+| `restaureaza.sh [--de-proba] <copie>` · `--pune-deoparte` | Restaurarea, doar într-o bază goală și un folder de date gol; restaurarea de probă; pregătirea unei restaurări pe un server cu date (baza și fișierele de acum sunt puse deoparte — totul sau nimic). |
+| `stare.sh [adresa]` | Starea serverului: versiunea, containerele, sănătatea, discul, copiile, ce e pus deoparte (baze și volume), dacă sistemul cere o repornire. Nu schimbă nimic. |
+| `intretinere.sh jurnal \| reporneste \| reporneste-serverul \| spatiu \| curata-docker` | Jurnalul unui serviciu, repornirea lui, repornirea serverului întreg (când sistemul o cere), ce ocupă discul, curățarea resturilor de construire. Nu atinge datele. |
 | `date-de-proba.sh` | Datele de probă, din containerul de teste. |
 | `teste.sh [comandă]` | Suita de teste și etaloanele, într-un container, pe o bază cu „test” în nume. |
 | `proba-a.sh`, `proba-b.sh`, `proba-c.sh` | Măsurătorile probei (capitolul 7 din fișă). |
@@ -73,6 +73,8 @@ Toate comenzile se dau de pe calculatorul din birou, din depozit, în Git Bash.
    `bash instalare/de-la-birou/trimite-versiunea.sh <commit> --doar-uneltele`
 4. **Pregătirea sistemului**:
    `bash instalare/de-la-birou/pe-server.sh pregateste-sistemul <adresa-aplicației>`
+   La sfârșit spune dacă sistemul cere o repornire (după o actualizare a nucleului). Dacă o cere, se face atunci,
+   înaintea instalării: `bash instalare/de-la-birou/pe-server.sh intretinere reporneste-serverul`
 5. **Instalarea**:
    `bash instalare/de-la-birou/trimite-versiunea.sh <commit>`
 6. **Datele de probă** (o singură dată, pe baza goală):
@@ -83,10 +85,12 @@ Toate comenzile se dau de pe calculatorul din birou, din depozit, în Git Bash.
 8. **Locul 2 al copiilor** (după acordul lui Ionuț asupra folderului de copii, care e în afara depozitului):
    `bash instalare/de-la-birou/cheia-copiilor.sh <folderul-de-copii>`, apoi
    `bash instalare/de-la-birou/pe-server.sh copie noapte` și `bash instalare/de-la-birou/trage-copia.sh`
-9. **Proba** (capitolul 7 din fișă): `pe-server.sh proba-a`, `proba-a4.sh <fișier>`, `pe-server.sh proba-b`,
-   `masoara-b.sh <fișier.json>`, `pe-server.sh proba-c porneste`, `urmareste-48h.sh <fișier>`,
-   `urmareste-48h.sh repornire <fișier>`, `pe-server.sh proba-c restaurare`, `pe-server.sh proba-c rezumat`.
-   Valorile brute se adună în `docs/verificari/S35-proba/`.
+9. **Proba** (capitolul 7 din fișă): `pe-server.sh proba-a`, `proba-a4.sh <fișier>`, `pe-server.sh proba-b`
+   (notează și memoria, cât ține măsurătoarea), `masoara-b.sh <fișier.json>`, `pe-server.sh proba-c porneste`,
+   `urmareste-48h.sh <fișier>` (la un răspuns rău notează și dacă biroul avea internet),
+   `urmareste-48h.sh repornire <fișier>`, `pe-server.sh proba-c restaurare`, `pe-server.sh proba-c rezumat` și,
+   la sfârșitul probei, `pe-server.sh proba-c opreste` — ca pe server să nu rămână nimic programat în afara copiei
+   de noapte. Valorile brute se adună în `docs/verificari/S35-proba/`.
 
 O actualizare obișnuită e doar pasul 5, cu commitul nou.
 
@@ -176,12 +180,28 @@ luată:
 Doar cu hotărârea lui Ionuț. O restaurare nu se face niciodată singură.
 
 1. `pe-server.sh stare` — arată copiile cele mai noi (stau în `/srv/ofertare/copii/noapte` și `…/actualizare`).
-2. `pe-server.sh restaureaza --pune-deoparte` — face întâi o copie a datelor de acum, oprește aplicația, apoi pune
-   deoparte baza (o redenumește) și fișierele (le mută în alt volum). Nu șterge nimic.
+2. `pe-server.sh restaureaza --pune-deoparte` — pune deoparte baza și fișierele de acum, în ordinea aceasta:
+   - face o copie a datelor de acum (în `copii/actualizare`) și îi spune numele;
+   - oprește aplicația;
+   - copiază fișierele într-un volum alăturat și le verifică (aceleași sume de control ca în folderul de date);
+   - redenumește baza și face în locul ei una goală;
+   - abia la sfârșit golește folderul de date: se golește abia după ce copia lui din volumul alăturat a fost
+     verificată.
+
+   Dacă pasul pică oriunde înaintea golirii, pune serverul cum era (șterge doar volumul făcut de el, baza își ia
+   numele înapoi, aplicația e repornită) și spune ce n-a mers. Dacă baza sau volumul „deoparte” cu numele ales
+   există deja, refuză (numele poartă minutul: se încearcă din nou peste un minut).
 3. `pe-server.sh restaureaza /srv/ofertare/copii/noapte/<copie>` — refuză dacă baza sau folderul de date nu sunt
    goale; la sfârșit verifică numărul de rânduri pe fiecare tabel și sumele de control ale fișierelor.
 4. `pe-server.sh instaleaza-versiunea /srv/ofertare/arhive/ofertare-<commit>.tar.gz` — pornește aplicația.
-5. Datele puse deoparte rămân pe server până hotărăște Ionuț ce se face cu ele.
+5. Ce e pus deoparte (baza redenumită și volumul alăturat) rămâne pe server până hotărăște Ionuț ce se face cu el;
+   `pe-server.sh stare` îl arată, ca să nu fie uitat pe disc. Script care să-l șteargă nu există.
+
+**Dacă restaurarea copiei alese nu reușește** (pasul 3): se restaurează copia făcută la începutul pasului 2 — cea mai
+nouă din `copii/actualizare`, cu numele spus de script. Dacă restaurarea a rămas la jumătate (baza sau folderul de
+date nu mai sunt goale), întâi încă o dată `pe-server.sh restaureaza --pune-deoparte`, apoi restaurarea. De știut:
+fiecare `--pune-deoparte` face o copie nouă în `copii/actualizare` (a doua oară, a stării rămase la jumătate), deci
+copia bună e cea a primei rulări — cu numele notat atunci —, nu neapărat ultima din folder.
 
 Dacă vrei doar dovada că o copie se poate restaura: `pe-server.sh restaureaza --de-proba <copie>` — lucrează într-o
 bază și într-un folder de probă, pe care le șterge la sfârșit, fără a atinge datele adevărate.
@@ -235,5 +255,5 @@ compunerii și al proxy-ului (`server/tests/adm-s34e.test.ts`). Rămân de doved
 9. instalarea unei versiuni, revenirea singură la eșec, revenirea la o versiune dinainte, păstrarea ultimelor 3;
 10. oprirea la semnal a programului întreg (20 de secunde), în container;
 11. copia de noapte programată, geamăna criptată, tragerea la birou cu confirmare, restaurarea adevărată și cea de
-    probă;
-12. cifrele probei A, B și C.
+    probă; `restaureaza --pune-deoparte` pe Docker adevărat (redenumirea bazei, volumul alăturat);
+12. cifrele probei A, B și C — și citirea memoriei containerului aplicației din socoteala sistemului (cgroup), la B.

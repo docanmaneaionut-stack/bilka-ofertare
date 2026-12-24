@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Proba C, partea de pe server (docs/FISA-SERVER.md, cap. 7): 48 de ore de urmărire.
-#   proba-c.sh porneste [ore]   pornește măsurarea procesorului luat de vecini („steal”), din minut în minut (48 h)
+#   proba-c.sh porneste [ore]   pornește măsurarea procesorului luat de vecini („steal”), din minut în minut (48 h);
+#                               valorile unei rulări dinainte sunt puse deoparte sub alt nume; refuză cât merge una
 #   proba-c.sh rezumat          câte minute au fost măsurate, câte peste 1 % și peste 5 %, maximul
-#   proba-c.sh opreste          oprește măsurarea și îi scoate programarea
+#   proba-c.sh opreste          oprește măsurarea și îi scoate programarea — de rulat la sfârșitul probei, ca pe
+#                               server să nu rămână nimic programat în afara copiei de noapte
 #   proba-c.sh repornire        repornirea intenționată a serverului (timpul până revine se măsoară de la birou)
 #   proba-c.sh restaurare       o copie făcută acum și restaurată de probă (într-o bază și un folder de probă)
 # Aplicația întrebată din minut în minut din afara serverului: de-la-birou/urmareste-48h.sh.
@@ -39,11 +41,24 @@ masoara() {
   done
 }
 
+# Valorile unei rulări dinainte nu se amestecă cu cele noi (decizia 36): sunt puse deoparte sub alt nume, nu șterse.
+pune_deoparte_rularea_dinainte() {
+  local stampila fisier nou
+  stampila="$(date +%Y%m%d_%H%M%S)"
+  for fisier in "$FISIER_STEAL" "$FISIER_INCEPUT"; do
+    [[ -e "$fisier" ]] || continue
+    nou="${fisier%.*}-pana-la-$stampila.${fisier##*.}"
+    mv "$fisier" "$nou"
+    spune "Valorile rulării dinainte: $nou"
+  done
+}
+
 porneste() {
   local ore="${1:-$ORE_IMPLICITE}"
   [[ "$ore" =~ ^[0-9]+$ ]] || opreste "numărul de ore nu e un număr: $ore"
+  ! systemctl is-active --quiet "$SERVICIU" || opreste "măsurarea merge deja: oprește-o întâi (proba-c.sh opreste), apoi pornește-o din nou."
   mkdir -p "$PROBA"
-  rm -f "$FISIER_INCEPUT"
+  pune_deoparte_rularea_dinainte
   printf '[Unit]\nDescription=Proba C: procesorul luat de vecini, din minut in minut\n\n[Service]\nType=simple\nExecStart=%s masoara %s\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n' "$UNELTE/pe-server/proba-c.sh" "$ore" > "/etc/systemd/system/$SERVICIU"
   systemctl daemon-reload
   systemctl enable --now "$SERVICIU" > /dev/null

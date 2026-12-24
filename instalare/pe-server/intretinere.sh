@@ -4,6 +4,8 @@ set -euo pipefail
 # de date, nici copiile.
 #   intretinere.sh jurnal <baza|aplicatie|proxy> [rânduri]   ultimele rânduri din jurnalul unui serviciu (80)
 #   intretinere.sh reporneste <baza|aplicatie|proxy|tot>     repornește un serviciu sau pe toate
+#   intretinere.sh reporneste-serverul                       repornește serverul întreg (când sistemul o cere, după
+#                                                            o actualizare: stare.sh o spune)
 #   intretinere.sh spatiu                                    ce ocupă discul: copii, versiuni, Docker
 #   intretinere.sh curata-docker                             șterge ce a rămas de la construiri: imagini fără nume
 #                                                            și resturi de construire (niciodată volume)
@@ -32,6 +34,11 @@ principal() {
       fi
       compunere ps --format 'table {{.Service}}\t{{.Status}}'
       ;;
+    reporneste-serverul)
+      if sistemul_cere_repornire; then spune "Sistemul cere repornirea."; else spune "Sistemul nu cere repornire; repornesc la cerere."; fi
+      spune "Repornesc serverul acum. Containerele pornesc singure după repornire."
+      systemctl reboot
+      ;;
     spatiu)
       df -h --output=target,size,used,avail,pcent /
       spune ""
@@ -44,7 +51,7 @@ principal() {
       docker image prune --force > /dev/null
       docker system df
       ;;
-    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | spatiu | curata-docker" ;;
+    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | reporneste-serverul | spatiu | curata-docker" ;;
   esac
 }
 

@@ -126,6 +126,27 @@ sume_pe_fisiere() {
     bash -c "cd /date && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum"
 }
 
+# ---------------------------------------------------------------- ce e pus deoparte; repornirea cerută de sistem
+# Bazele și volumele puse deoparte de „restaureaza.sh --pune-deoparte”, câte una pe rând. Rămân pe disc până
+# hotărăște Ionuț altfel: stare.sh le arată, ca să nu fie uitate. Script care să le șteargă nu există.
+puse_deoparte() {
+  local utilizator volum loc marime
+  utilizator="$(cere_setare BAZA_UTILIZATOR)"
+  compunere exec -T baza psql -U "$utilizator" -d postgres -At -c "SELECT datname || ';' || pg_size_pretty(pg_database_size(datname)) FROM pg_database WHERE datname LIKE '%\\_deoparte\\_%' ORDER BY datname" \
+    | tr -d '\r' | awk -F ';' 'NF == 2 { printf "baza %s (%s)\n", $1, $2 }'
+  while IFS= read -r volum; do
+    [[ -n "$volum" ]] || continue
+    loc="$(docker volume inspect --format '{{.Mountpoint}}' "$volum" 2> /dev/null || true)"
+    marime=""
+    if [[ -n "$loc" && -d "$loc" ]]; then marime="$(du -sh "$loc" 2> /dev/null | cut -f1 || true)"; fi
+    printf 'volumul %s%s\n' "$volum" "${marime:+ ($marime)}"
+  done < <(docker volume ls --quiet --filter "name=${PROIECT}_date_deoparte_")
+}
+
+# După o actualizare a nucleului, sistemul lasă un semn că cere repornire (Ubuntu: /var/run/reboot-required).
+SEMN_REPORNIRE="${OFERTARE_SEMN_REPORNIRE:-/var/run/reboot-required}"
+sistemul_cere_repornire() { [[ -f "$SEMN_REPORNIRE" ]]; }
+
 # ---------------------------------------------------------------- fișierele de stare ale copiilor
 # Câte un fișier pe loc (loc1.stare — pe server, loc2.stare — calculatorul din birou, loc3.stare — al treilea loc),
 # un rând pe copie: <când, ISO cu fus>;<reusita|esuata>;<octeți>. Regulile (decizia 25): rândul „reusita” se scrie

@@ -81,6 +81,9 @@ FROM aplicatie AS teste
 USER root
 COPY server/tests ./tests
 COPY server/vitest.config.ts server/vitest.etalon.config.ts ./
+# fișiere din afara folderului server/ pe care le citesc testele softului (cazurile împărțite cu testul de ecran);
+# imaginea de producție rămâne fără teste și fără sursele interfeței
+COPY web/src/pages/oferta/s33-alta-culoare.cazuri.json ../web/src/pages/oferta/
 RUN mkdir -p data-test node_modules/.vite node_modules/.vitest \
  && chown -R node:node data-test node_modules/.vite node_modules/.vitest
 USER node
