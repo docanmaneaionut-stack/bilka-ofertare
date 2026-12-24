@@ -7,6 +7,7 @@ import multer from "multer";
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
 import { env } from "../../env.js";
+import { caleInDate } from "../../lib/fisiereDate.js";
 import { idsCuTextul } from "../../lib/normalizare.js";
 import { adresaLucrariiIntraInFisa, gasesteSauCreeazaClient, normalizeazaTelefon, numarComplet, schemaClientCuTelefon, scrieAdresaInFisa } from "../ofe/clienti.js";
 import { ro } from "../ofe/documente/sablon.js";
@@ -1049,7 +1050,7 @@ comenziRouter.get("/:id/atasamente/:aid", async (req, res) => {
     res.status(404).json({ eroare: "Atașamentul nu există" });
     return;
   }
-  res.download(path.join(env.dateDir, a.fisier), a.nume);
+  res.download(caleInDate(a.fisier), a.nume);
 });
 
 // atasamentele ofertei, in citire, prin comanda (cap. 14)
@@ -1065,7 +1066,7 @@ comenziRouter.get("/:id/atasamente-oferta/:aid", async (req, res) => {
     res.status(404).json({ eroare: "Atașamentul nu există" });
     return;
   }
-  res.download(path.join(env.dateDir, a.fisier), a.nume);
+  res.download(caleInDate(a.fisier), a.nume);
 });
 
 // S23 - linkul la locatia lucrarii (cap. 4c): cine modifica detaliile comenzii, cu istoric
@@ -1123,7 +1124,7 @@ comenziRouter.get("/:id/documente/:did", async (req, res) => {
   const extensie = path.extname(d.nume).toLowerCase();
   res.setHeader("Content-Type", TIP_CONTINUT[extensie] ?? "application/octet-stream");
   res.setHeader("Content-Disposition", `${req.query.descarca === "da" || extensie !== ".pdf" ? "attachment" : "inline"}; filename="${d.nume}"`);
-  res.sendFile(path.resolve(env.dateDir, d.fisier));
+  res.sendFile(caleInDate(d.fisier));
 });
 
 // ------------------------------------------------------------------ S20: incasarile (cap. 2)

@@ -7,6 +7,7 @@ import multer from "multer";
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
 import { env } from "../../env.js";
+import { caleInDate } from "../../lib/fisiereDate.js";
 import { poateModificaOferta, poateVedeaOferta } from "./vizibilitate.js";
 
 // Notitele si atasamentele ofertei (FISA-OFERTARE cap. 14): stau pe oferta, nu pe
@@ -106,5 +107,5 @@ notiteRouter.get("/atasamente/:aid", async (req, res) => {
     res.status(404).json({ eroare: "Atașamentul nu există" });
     return;
   }
-  res.download(path.join(env.dateDir, a.fisier), a.nume);
+  res.download(caleInDate(a.fisier), a.nume);
 });

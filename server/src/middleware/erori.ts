@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, Request } from "express";
 import { ZodError, type z } from "zod";
 import { Prisma } from "@prisma/client";
+import { EroareLocFisier } from "../lib/fisiereDate.js";
 import { EroareImport } from "../modules/imp/analiza.js";
 import { EroareClient } from "../modules/ofe/clienti.js";
 
@@ -165,6 +166,12 @@ export const creeazaGestionareaErorilor = (productie: boolean): ErrorRequestHand
   // S26a (M6): refuzul legat de client - campul si motivul, plus propunerea de legare cand e cazul
   if (err instanceof EroareClient) {
     res.status(err.status).json({ eroare: err.message, campuri: err.campuri, ...(err.propunereLegare ? { propunereLegare: err.propunereLegare } : {}) });
+    return;
+  }
+
+  // BUG-41: locul din baza al unui fisier, care ar iesi din folderul de date
+  if (err instanceof EroareLocFisier) {
+    res.status(err.status).json({ eroare: err.message });
     return;
   }
 

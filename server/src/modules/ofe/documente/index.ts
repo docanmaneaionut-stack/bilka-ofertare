@@ -5,7 +5,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../../db/prisma.js";
 import { env } from "../../../env.js";
-import { scrieFisierNou } from "../../../lib/fisiereDate.js";
+import { caleInDate, scrieFisierNou } from "../../../lib/fisiereDate.js";
 import type { CampInvalid } from "../../../middleware/erori.js";
 import { numarComplet } from "../clienti.js";
 import { amprentaPentruLista, peNecesarulVechi } from "../formularBilka/amprenta.js";
@@ -215,7 +215,7 @@ documenteRouter.get("/:did", async (req, res) => {
   res.setHeader("Content-Type", TIP_CONTINUT[extensie] ?? "application/octet-stream");
   // formularul Bilka (.xlsm) se descarca mereu; PDF-ul se deschide in browser
   res.setHeader("Content-Disposition", `${req.query.descarca === "da" || extensie !== ".pdf" ? "attachment" : "inline"}; filename="${d.nume}"`);
-  res.sendFile(path.resolve(env.dateDir, d.fisier));
+  res.sendFile(caleInDate(d.fisier));
 });
 
 // "marcheaza ca transmis" (cap. 13.6, 14): canalul si momentul pe document, intrarea in istoric
