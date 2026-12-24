@@ -26,14 +26,15 @@ Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din bi
 |---|---|
 | `comun.sh` | Partea comună: locurile de pe server, citirea setărilor fără a le afișa, fișierele de stare, regulile de păstrare, criptarea. |
 | `pregateste-sistemul.sh [adresa-aplicației]` | Pregătește un server nou (vezi mai jos „Ce pune pregateste-sistemul”). |
-| `instaleaza-versiunea.sh <arhivă> [--doar-pregatire]` | Despachetează, construiește imaginea cât merge versiunea veche, face o copie, aplică migrările, comută, așteaptă sănătatea cel mult 90 de secunde; la eșec revine singură și spune de ce. Păstrează ultimele 3 versiuni. |
+| `instaleaza-versiunea.sh <arhivă> [--doar-pregatire]` | Despachetează, construiește imaginea cât merge versiunea veche, face o copie, aplică migrările, comută, așteaptă sănătatea cel mult 90 de secunde; la eșec revine singură și spune de ce. Păstrează ultimele 3 versiuni; versiunea care n-a pornit nu rămâne pe disc. |
 | `copie.sh noapte \| actualizare \| programeaza` | O copie de siguranță (baza, folderul de date, versiunea, rândurile pe tabel, sumele de control) sau programarea ei de noapte. |
 | `da-copia.sh` | Singura comandă îngăduită cheii care trage copiile: `care`, `da <nume>`, `confirma <nume> <sumă>`. Nu se rulează de mână. |
 | `locul-2.sh cheie-criptare \| cheie-tragere` | Primește părțile publice ale celor două chei ale copiilor și le pune la locul lor. |
 | `restaureaza.sh [--de-proba] <copie>` · `--pune-deoparte` | Restaurarea, doar într-o bază goală și un folder de date gol; restaurarea de probă; pregătirea unei restaurări pe un server cu date (baza și fișierele de acum sunt puse deoparte — totul sau nimic). |
-| `stare.sh [adresa]` | Starea serverului: versiunea, containerele, sănătatea, discul, copiile, ce e pus deoparte (baze și volume), dacă sistemul cere o repornire. Nu schimbă nimic. |
-| `intretinere.sh jurnal \| reporneste \| reporneste-serverul \| spatiu \| curata-docker` | Jurnalul unui serviciu, repornirea lui, repornirea serverului întreg (când sistemul o cere), ce ocupă discul, curățarea resturilor de construire. Nu atinge datele. |
-| `date-de-proba.sh` | Datele de probă, din containerul de teste. |
+| `stare.sh [adresa]` | Starea serverului: versiunea, containerele, sănătatea, versiunile exacte ale imaginilor care merg (PostgreSQL, Caddy, Node), discul, copiile, ce e pus deoparte (baze și volume), ultima operație, dacă sistemul cere o repornire. Nu schimbă nimic. |
+| `intretinere.sh jurnal \| reporneste \| reporneste-serverul \| ultima-operatie \| operatii \| spatiu \| curata-docker` | Jurnalul unui serviciu, repornirea lui, repornirea serverului întreg (când sistemul o cere), jurnalul ultimei operații și lista celor din urmă, ce ocupă discul, curățarea resturilor de construire. Nu atinge datele. |
+| `date-de-proba.sh [parola]` | Datele de probă, din containerul de teste; parola de început se arată o singură dată, în afara jurnalului. |
+| `liste-ordonate.sh` | Proba: produsele, clienții, firmele și o listă fixă de nume „cu probleme”, în ordinea dată de bază. Doar citește. |
 | `teste.sh [comandă]` | Suita de teste și etaloanele, într-un container, pe o bază cu „test” în nume. |
 | `proba-a.sh`, `proba-b.sh`, `proba-c.sh` | Măsurătorile probei (capitolul 7 din fișă). |
 
@@ -48,7 +49,10 @@ Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din bi
 | `pe-server.sh <script> [argumente]` | Rulează unul dintre scripturile de pe server. |
 | `cheia-copiilor.sh <folderul-de-copii>` | Face cheile copiilor și le trimite serverului părțile publice. |
 | `trage-copia.sh` | Trage copia cea nouă, îi verifică suma de control, o confirmă serverului, curăță copiile vechi. |
+| `programeaza-tragerea.sh pune \| stare \| scoate` | Sarcina zilnică a calculatorului din birou (07:30) care rulează `trage-copia.sh`. Se pune doar cu acordul lui Ionuț. |
 | `urmareste-48h.sh`, `proba-a4.sh`, `masoara-b.sh` | Partea de la birou a probei. |
+| `perechi.sh <folder-PDF> <folder-liste>` | Proba: cele trei PDF-uri ale ofertei lungi și listele ordonate, făcute la birou (pe o instanță de test) și pe server, comparate. |
+| `capturi.sh <folder>` | Proba: capturi pe adresa publică (intrarea, lista ofertelor, oferta lungă; la lat și la 390 px), cu contul de măsurătoare. |
 
 ## Ce e pe server
 
@@ -56,11 +60,32 @@ Totul stă sub `/srv/ofertare`, în afara folderului versiunii — o actualizare
 
 - `versiuni/<commit>/` — câte un folder pe versiune (ultimele 3); `curenta` — legătură spre cea care merge;
 - `arhive/` — arhivele primite de la birou; `unelte/` — folderul `instalare/` al ultimei versiuni trimise;
-- `setari/` — `server.env` (adresa, baza, secretele), `versiune.env`, cheia publică a copiilor; citibil doar de root;
+- `setari/` — `server.env` (adresa, baza, secretele), `versiune.env`, cheia publică a copiilor, `versiuni-instalate.txt`
+  și `versiuni-nepornite.txt`; citibil doar de root;
 - `copii/` — locul 1 al copiilor (`noapte/`, `actualizare/`, `de-trimis/`); citibil doar de root, în afara volumelor;
-- `stare/` — fișierele de stare ale copiilor, citite de pagina „Server și copii”; `proba/` — valorile brute ale probei.
+- `stare/` — fișierele de stare ale copiilor, citite de pagina „Server și copii”; `proba/` — valorile brute ale probei;
+- `jurnale/` — jurnalele operațiilor (ultimele 40), citibile doar de root.
 
 Datele: baza e în volumul `ofertare_baza`, folderul de date în volumul `ofertare_date`.
+
+## Operațiile nu depind de legătură
+
+Scripturile care schimbă starea serverului — `pregateste-sistemul`, `instaleaza-versiunea`, `copie`, `restaureaza`
+(toate felurile), `date-de-proba`, `teste`, `proba-b`, `proba-c restaurare` — merg ca **operații**: scriptul e pornit
+desprins de legătura SSH, cu tot ce spune scris într-un jurnal de pe server (`/srv/ofertare/jurnale/`), iar cel care
+l-a pornit doar urmărește jurnalul. Dacă legătura cade la mijloc, operația merge până la capătul ei — sau până la
+oprirea ei curată —, iar jurnalul rămâne întreg, cu ultimul rând `=== incheiat: <când> · cod <cod>`.
+
+- `pe-server.sh intretinere ultima-operatie` — tot ce a spus ultima operație și cum s-a încheiat; dacă încă merge, o
+  urmărește până la capăt și iese cu codul ei. **Asta se rulează după orice legătură căzută, înainte de a porni
+  ceva din nou.**
+- `pe-server.sh intretinere operatii` — ultimele operații, câte un rând: când, care, cum s-a încheiat.
+- `pe-server.sh stare` arată și el ultima operație.
+
+De știut: mesajele de eroare ale unei operații vin pe aceeași ieșire cu restul (jurnalul le ține împreună); codul de
+ieșire rămâne al operației. În jurnale nu ajunge nicio parolă: parola contului de măsurătoare se dă înaintea
+operației (`proba-b.sh parola`), iar parola de început a contului de probă e arătată după operație, direct celui
+care a pornit scriptul — dacă legătura a căzut între timp, `pe-server.sh date-de-proba parola` o arată o singură dată.
 
 ## Ordinea de rulare (prima instalare)
 
@@ -79,14 +104,17 @@ Toate comenzile se dau de pe calculatorul din birou, din depozit, în Git Bash.
    `bash instalare/de-la-birou/trimite-versiunea.sh <commit>`
 6. **Datele de probă** (o singură dată, pe baza goală):
    `bash instalare/de-la-birou/pe-server.sh date-de-proba`
-   Parola de început a contului de probă al lui Ionuț se arată o singură dată; fișierul de parole se șterge imediat.
+   Parola de început a contului de probă al lui Ionuț se arată o singură dată; fișierul de parole se șterge imediat
+   după ce a fost arătată.
 7. **Suita de teste, pe server**:
    `bash instalare/de-la-birou/pe-server.sh teste`
 8. **Locul 2 al copiilor** (după acordul lui Ionuț asupra folderului de copii, care e în afara depozitului):
    `bash instalare/de-la-birou/cheia-copiilor.sh <folderul-de-copii>`, apoi
-   `bash instalare/de-la-birou/pe-server.sh copie noapte` și `bash instalare/de-la-birou/trage-copia.sh`
+   `bash instalare/de-la-birou/pe-server.sh copie noapte` și `bash instalare/de-la-birou/trage-copia.sh`;
+   tragerea zilnică, după acordul lui Ionuț: `bash instalare/de-la-birou/programeaza-tragerea.sh pune`
 9. **Proba** (capitolul 7 din fișă): `pe-server.sh proba-a`, `proba-a4.sh <fișier>`, `pe-server.sh proba-b`
-   (notează și memoria, cât ține măsurătoarea), `masoara-b.sh <fișier.json>`, `pe-server.sh proba-c porneste`,
+   (notează și memoria, cât ține măsurătoarea — cu vârful ținut de sistem, `memory.peak`), `masoara-b.sh <fișier.json>`,
+   `perechi.sh <folder-PDF> <folder-liste>`, `capturi.sh <folder>`, `pe-server.sh proba-c porneste`,
    `urmareste-48h.sh <fișier>` (la un răspuns rău notează și dacă biroul avea internet),
    `urmareste-48h.sh repornire <fișier>`, `pe-server.sh proba-c restaurare`, `pe-server.sh proba-c rezumat` și,
    la sfârșitul probei, `pe-server.sh proba-c opreste` — ca pe server să nu rămână nimic programat în afara copiei
@@ -112,12 +140,16 @@ O actualizare obișnuită e doar pasul 5, cu commitul nou.
   rânduri pe fiecare tabel), `date-fisiere.sha256` (suma fiecărui fișier), `continut.txt` (versiunea softului, data)
   și `sume.sha256`. Copia își primește numele abia după ce a fost verificată de la un capăt la altul.
 - **Locul 1 — pe server**, necriptat, citibil doar de root: ultimele 7 copii de noapte (la 03:00) și cele dinaintea
-  ultimelor 3 actualizări. O copie eșuată nu șterge nimic.
+  ultimelor 3 actualizări. O copie eșuată nu șterge nimic. Înaintea primei instalări nu e nimic de copiat: copia de
+  noapte o spune și iese curat, fără rând „esuata”.
 - **Locul 2 — calculatorul din birou**: `trage-copia.sh`, o dată pe zi. De pe server pleacă doar geamăna criptată a
   copiei celei mai noi (`gpg`, cu cheia publică a copiilor). Cheia de tragere poate rula pe server doar `da-copia.sh`.
   Semnul „trasă la …” apare pe server doar după ce calculatorul din birou a verificat suma de control și a confirmat-o.
   La birou se păstrează 30 de zile și prima copie din fiecare lună, 12 luni. Pe calculatorul din birou nu se pune
-  nicio sarcină programată fără acordul lui Ionuț: până atunci, tragerea se pornește de mână.
+  nicio sarcină programată fără acordul lui Ionuț: până atunci, tragerea se pornește de mână. Sarcina
+  (`programeaza-tragerea.sh pune`, zilnic la 07:30) merge doar cât e cineva intrat în contul Windows: după o
+  repornire a calculatorului, tragerile se opresc până intră cineva în cont. Ce scrie fiecare tragere se adună în
+  `trageri.log`, în folderul de copii.
 - **Locul 3** nu e construit; pagina „Server și copii” îl arată ca nepornit.
 - **Fișierele de stare** (`loc1.stare`, `loc2.stare`): un rând pe copie, `când;reusita|esuata;octeți`. Rândul
   „reusita” se scrie abia după verificare; fișierul se înlocuiește dintr-o mișcare; se țin ultimele 400 de rânduri.
@@ -208,7 +240,14 @@ bază și într-un folder de probă, pe care le șterge la sfârșit, fără a a
 
 ### …versiunea nouă e greșită și trebuie cea dinainte
 
-Dacă versiunea nouă nu pornește, `instaleaza-versiunea.sh` revine singură. Dacă pornește, dar e greșită:
+Dacă versiunea nouă nu pornește, `instaleaza-versiunea.sh` revine singură și, odată ce versiunea dinainte răspunde
+din nou sănătos, șterge ce a rămas din cea nouă: folderul, imaginea și arhiva ei. Când nu poate șterge pe loc (prima
+instalare, la care aplicația rămâne pornită ca să i se citească jurnalul; sau revenirea care n-a reușit), versiunea
+e ținută minte în `versiuni-nepornite.txt` și e ștearsă la următoarea instalare reușită. O versiune care a mai mers
+cândva nu e ștearsă așa: rămâne a regulii „ultimele 3”. De știut: după o instalare căzută, uneltele de pe server
+(`unelte/`) rămân cele ale versiunii trimise — se aduc la loc cu `trimite-versiunea.sh <commitul-bun> --doar-uneltele`.
+
+Dacă pornește, dar e greșită:
 `trimite-versiunea.sh <commitul-dinainte>` (sau, cu arhiva încă pe server,
 `pe-server.sh instaleaza-versiunea /srv/ofertare/arhive/ofertare-<commitul-dinainte>.tar.gz`).
 Migrările rămân aplicate: sunt doar aditive, deci versiunea veche merge pe baza migrată. Datele nu se dau înapoi;
@@ -232,6 +271,11 @@ Semnele: copia de noapte eșuează (pagina „Server și copii” arată rândul
 3. Dacă nu ajunge: copiile și versiunile vechi se șterg singure, după regulile lor; ce rămâne mare e baza sau
    folderul de date — atunci serverul are nevoie de un disc mai mare. Copiile nu se șterg de mână.
 
+### …legătura a căzut în timpul unei instalări, al unei copii sau al unei restaurări
+
+Operația nu s-a oprit: a mers mai departe pe server. Nu porni nimic din nou până nu afli cum s-a încheiat:
+`pe-server.sh intretinere ultima-operatie` (dacă încă merge, o urmărește până la capăt), apoi `pe-server.sh stare`.
+
 ### …aplicația nu răspunde
 
 `pe-server.sh stare`, apoi `pe-server.sh intretinere jurnal aplicatie`. Repornire: `pe-server.sh intretinere reporneste aplicatie`.
@@ -240,7 +284,9 @@ Semnele: copia de noapte eșuează (pagina „Server și copii” arată rândul
 
 Pe calculatorul din birou nu există Docker, deci aici s-au verificat doar: sintaxa scripturilor, regulile de păstrare,
 fișierele de stare, `da-copia`, refuzul restaurării, criptarea, arhiva lui `trimite-versiunea` și textul imaginii, al
-compunerii și al proxy-ului (`server/tests/adm-s34e.test.ts`). Rămân de dovedit pe server:
+compunerii și al proxy-ului (`server/tests/adm-s34e.test.ts`), iar la a doua completare: jurnalul operațiilor,
+versiunea care n-a pornit, uneltele de verificare ale lui S35 (`server/tests/adm-s34f.test.ts`). Rămân de dovedit pe
+server:
 
 1. construirea imaginii: instalarea pachetelor și construirea interfeței pe Linux din `package-lock.json` făcut pe
    Windows (pachetele opționale de platformă); motoarele Prisma aduse la construire;
@@ -256,4 +302,11 @@ compunerii și al proxy-ului (`server/tests/adm-s34e.test.ts`). Rămân de doved
 10. oprirea la semnal a programului întreg (20 de secunde), în container;
 11. copia de noapte programată, geamăna criptată, tragerea la birou cu confirmare, restaurarea adevărată și cea de
     probă; `restaureaza --pune-deoparte` pe Docker adevărat (redenumirea bazei, volumul alăturat);
-12. cifrele probei A, B și C — și citirea memoriei containerului aplicației din socoteala sistemului (cgroup), la B.
+12. cifrele probei A, B și C — și citirea memoriei containerului aplicației din socoteala sistemului (cgroup), la B,
+    cu `memory.peak`;
+13. operațiile desprinse de legătură, pe Linux (`setsid`, zăvorul `flock`): o instalare cu legătura închisă la
+    mijloc merge până la capăt, iar `intretinere ultima-operatie` îi arată jurnalul întreg; copia de noapte pornită
+    de programare își face și ea jurnalul;
+14. ștergerea versiunii care n-a pornit, pe Docker adevărat (imaginea, nu doar folderul și arhiva);
+15. sarcina zilnică de la birou: că Windows primește fișierul sarcinii și că tragerea merge la ora ei
+    (`programeaza-tragerea.sh` e scris și testat cu un martor; nu a fost rulat).

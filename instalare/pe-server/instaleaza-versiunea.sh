@@ -6,14 +6,15 @@ set -euo pipefail
 #                                                       (pentru restaurarea pe un server nou: README, „ce faci când”)
 # Pașii: despachetează într-un folder nou; construiește imaginea cât merge versiunea veche; face o copie; aplică
 # migrările; comută; așteaptă cel mult 90 de secunde ca versiunea nouă să răspundă sănătos; dacă nu răspunde, revine
-# singură la versiunea dinainte și spune de ce. Păstrează ultimele 3 versiuni.
+# singură la versiunea dinainte și spune de ce. Păstrează ultimele 3 versiuni; versiunea la care a revenit nu
+# rămâne pe disc.
 # Revenirea se sprijină pe faptul că migrările sunt doar aditive: versiunea veche merge și pe baza migrată. Copia de
 # dinaintea actualizării rămâne plasa de siguranță; o restaurare nu se face niciodată singură.
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
 
-TERMEN_SANATATE=90
+TERMEN_SANATATE="${OFERTARE_TERMEN_SANATATE:-90}"
 
 # compunerea unei versiuni anume (nu neapărat a celei care merge)
 compunere_a() {
@@ -79,11 +80,45 @@ sterge_versiunile_vechi() {
   done < <(versiuni_de_sters < "$FISIER_VERSIUNI_INSTALATE")
 }
 
+# Versiunea care n-a pornit nu rămâne pe disc (decizia 44 b). Folderul, imaginea și arhiva unei versiuni la care
+# instalarea a revenit nu ajung pe lista versiunilor instalate, deci regula „ultimele 3” nu le-ar șterge niciodată.
+# Se șterg în două locuri: chiar la revenire, după ce versiunea dinainte răspunde din nou sănătos; și la următoarea
+# instalare reușită, pentru cele care n-au putut fi șterse atunci (prima instalare; revenirea care n-a reușit) —
+# acelea rămân între timp pe disc, de cercetat, ținute minte în versiuni-nepornite.txt.
+# Nu se atinge niciodată versiunea care merge și nici una care a mai fost instalată cu bine (e a regulii de mai sus).
+tine_minte_nepornita() {
+  local eticheta="$1"
+  if [[ -f "$FISIER_VERSIUNI_INSTALATE" ]] && grep -q -x "$eticheta" "$FISIER_VERSIUNI_INSTALATE"; then return 0; fi
+  if [[ -f "$FISIER_VERSIUNI_NEPORNITE" ]] && grep -q -x "$eticheta" "$FISIER_VERSIUNI_NEPORNITE"; then return 0; fi
+  printf '%s\n' "$eticheta" >> "$FISIER_VERSIUNI_NEPORNITE"
+}
+
+sterge_versiunile_nepornite() {
+  [[ -s "$FISIER_VERSIUNI_NEPORNITE" ]] || return 0
+  local nepornita ramase=""
+  while IFS= read -r nepornita; do
+    [[ -n "$nepornita" && "$nepornita" =~ ^[0-9a-f]{7,40}$ ]] || continue
+    if [[ -f "$FISIER_VERSIUNI_INSTALATE" ]] && grep -q -x "$nepornita" "$FISIER_VERSIUNI_INSTALATE"; then continue; fi
+    if [[ "$nepornita" == "$(versiunea_curenta)" ]]; then
+      ramase+="$nepornita"$'\n'
+      continue
+    fi
+    rm -rf "${VERSIUNI:?}/$nepornita"
+    docker image rm "ofertare-aplicatie:$nepornita" "ofertare-teste:$nepornita" > /dev/null 2>&1 || true
+    rm -f "$ARHIVE/ofertare-$nepornita.tar.gz"
+    spune "   am șters versiunea $nepornita, care n-a pornit (folderul, imaginea și arhiva ei)."
+  done < "$FISIER_VERSIUNI_NEPORNITE"
+  printf '%s' "$ramase" > "$FISIER_VERSIUNI_NEPORNITE.nou"
+  mv -f "$FISIER_VERSIUNI_NEPORNITE.nou" "$FISIER_VERSIUNI_NEPORNITE"
+}
+
 principal() {
   local arhiva="${1:-}" doar_pregatire="${2:-}"
   cere_root
   [[ -n "$arhiva" && -f "$arhiva" ]] || opreste "folosire: instaleaza-versiunea.sh <arhiva> [--doar-pregatire]"
   [[ -z "$doar_pregatire" || "$doar_pregatire" == "--doar-pregatire" ]] || opreste "argument necunoscut: $doar_pregatire"
+  # ca operație: o instalare nu rămâne la jumătate dacă legătura cade (decizia 44 a)
+  ca_operatie instaleaza-versiunea "$@"
   [[ -f "$FISIER_SETARI" ]] || opreste "lipsește fișierul de setări: rulează întâi pregateste-sistemul.sh."
   cere_setare ADRESA_APLICATIEI > /dev/null
   exec 9> "$RADACINA/.zavor-instalare"
@@ -146,16 +181,19 @@ principal() {
   if ! asteapta_sanatatea "$eticheta"; then
     spune "Versiunea nouă NU a răspuns sănătos în $TERMEN_SANATATE de secunde. Ultimele rânduri din jurnalul ei:"
     compunere logs --no-color --tail 40 aplicatie || true
+    tine_minte_nepornita "$eticheta"
     if [[ -n "$veche_folder" ]]; then
       spune "Revin la versiunea dinainte ($veche_eticheta)."
       comuta_la "$veche_folder" "$veche_eticheta" "$veche_data"
       if asteapta_sanatatea "$veche_eticheta"; then
         spune "Versiunea dinainte merge din nou. Baza a rămas cu migrările noi (sunt doar aditive); copia dinaintea actualizării e în $COPII/actualizare."
+        sterge_versiunile_nepornite
       else
         spune "ATENȚIE: nici versiunea dinainte nu răspunde. Rulează stare.sh și vezi README, „ce faci când”."
       fi
     else
       spune "E prima instalare: nu există o versiune dinainte la care să revin. Aplicația a rămas pornită, ca să i se poată citi jurnalul."
+      spune "Ce a rămas pe disc din această versiune se șterge la următoarea instalare reușită."
     fi
     exit 1
   fi
@@ -163,6 +201,7 @@ principal() {
   printf '%s\n' "$eticheta" >> "$FISIER_VERSIUNI_INSTALATE"
   spune "7. Păstrez ultimele $VERSIUNI_PASTRATE versiuni"
   sterge_versiunile_vechi
+  sterge_versiunile_nepornite
   spune "Gata: merge versiunea $eticheta."
   sanatate_din_interior || true
   spune ""

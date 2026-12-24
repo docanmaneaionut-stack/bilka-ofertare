@@ -4,7 +4,8 @@ set -euo pipefail
 # server, din containerul aplicației, spre aplicația însăși — fără drumul prin internet.
 #   proba-b.sh           măsoară și lasă valorile brute în folderul probei; cât ține măsurătoarea notează și
 #                        memoria (regula lui B5 cere „memoria ocupată sub 75 %”): a serverului — totalul și cel mai
-#                        mic „disponibil” — și a containerului aplicației, față de limita lui
+#                        mic „disponibil” — și a containerului aplicației, față de limita lui, cu vârful ținut
+#                        de sistem (memory.peak), dacă există
 #   proba-b.sh parola    dă parola contului de măsurătoare, pentru măsurătoarea pornită de la birou: e citită prin
 #                        SSH direct în mediul comenzii de acolo (de-la-birou/masoara-b.sh) și nu se afișează
 # Parola contului de măsurătoare stă doar în fișierul de setări al serverului; ajunge la script prin mediul comenzii,
@@ -39,10 +40,17 @@ cgroup_al_aplicatiei() {
   printf '/sys/fs/cgroup%s' "$cale"
 }
 
+# Vârful ținut de sistem pentru containerul aplicației (memory.peak), dacă sistemul îl ține: citirea din
+# INTERVAL_MEMORIE în INTERVAL_MEMORIE secunde poate sări peste vârful unui PDF (decizia 44 d). E vârful de la
+# pornirea containerului, nu doar din timpul măsurătorii — de aceea se spune lângă el.
+varf_tinut_de_sistem() {
+  local cgroup="$1"
+  if [[ -r "$cgroup/memory.peak" ]]; then tr -d '\r\n ' < "$cgroup/memory.peak"; fi
+}
+
 # rulează în fundal cât ține măsurătoarea: câte un rând la INTERVAL_MEMORIE secunde, până apare semnul de oprire
 urmareste_memoria() {
-  local iesire="$1" semn="$2" cgroup
-  cgroup="$(cgroup_al_aplicatiei)" || cgroup="/nu-exista"
+  local iesire="$1" semn="$2" cgroup="$3"
   while [[ ! -e "$semn" ]]; do
     rand_de_memorie /proc/meminfo "$cgroup" >> "$iesire"
     sleep "$INTERVAL_MEMORIE"
@@ -50,7 +58,8 @@ urmareste_memoria() {
 }
 
 rezumat_memorie() {
-  awk -F ';' '
+  local csv="$1" varf_sistem="${2:-}"
+  awk -F ';' -v varf_sistem="$varf_sistem" '
     NR == 1 { total = $2; minim = $3 }
     {
       n++
@@ -66,7 +75,10 @@ rezumat_memorie() {
       if (varf + 0 > 0 && limita ~ /^[0-9]+$/) printf "vârful containerului aplicației: %d MB din limita de %d MB (%.1f %%)\n", varf / 1048576, limita / 1048576, 100 * varf / limita
       else if (varf + 0 > 0) printf "vârful containerului aplicației: %d MB (fără limită)\n", varf / 1048576
       else printf "memoria containerului aplicației: necitită\n"
-    }' "$1"
+      if (varf_sistem ~ /^[0-9]+$/ && limita ~ /^[0-9]+$/) printf "vârful ținut de sistem (memory.peak, de la pornirea containerului): %d MB din limita de %d MB (%.1f %%)\n", varf_sistem / 1048576, limita / 1048576, 100 * varf_sistem / limita
+      else if (varf_sistem ~ /^[0-9]+$/) printf "vârful ținut de sistem (memory.peak, de la pornirea containerului): %d MB (fără limită)\n", varf_sistem / 1048576
+      else printf "vârful ținut de sistem (memory.peak): nu există pe acest sistem\n"
+    }' "$csv"
 }
 
 principal() {
@@ -76,13 +88,16 @@ principal() {
     printf '\n'
     return 0
   fi
+  # ca operație, abia după ramura „parola”: parola de măsurătoare nu are ce căuta într-un jurnal
+  ca_operatie proba-b "$@"
   mkdir -p "$PROBA"
-  local iesire="/tmp/masuratoare-b-$ETICHETA_MASURATORII.json" memorie="$PROBA/$ETICHETA_MASURATORII-memorie.csv" semn urmaritor cod=0
+  local iesire="/tmp/masuratoare-b-$ETICHETA_MASURATORII.json" memorie="$PROBA/$ETICHETA_MASURATORII-memorie.csv" semn urmaritor cod=0 cgroup varf
   export PROBA_PAROLA
   PROBA_PAROLA="$(cere_setare PROBA_PAROLA)"
   semn="$(mktemp -u "$PROBA/.memorie-gata.XXXXXX")"
   : > "$memorie"
-  urmareste_memoria "$memorie" "$semn" &
+  cgroup="$(cgroup_al_aplicatiei)" || cgroup="/nu-exista"
+  urmareste_memoria "$memorie" "$semn" "$cgroup" &
   urmaritor=$!
   compunere exec -T -e PROBA_PAROLA aplicatie node scripts/proba/masoara-b.mjs --adresa http://127.0.0.1:4000 --cont "$CONT_DE_MASURATOARE" --eticheta "$ETICHETA_MASURATORII" --iesire "$iesire" || cod=$?
   unset PROBA_PAROLA
@@ -93,7 +108,8 @@ principal() {
   [[ "$cod" == "0" ]] || opreste "măsurătoarea B nu s-a încheiat (cod $cod)."
   compunere exec -T aplicatie cat "$iesire" > "$PROBA/$ETICHETA_MASURATORII.json"
   compunere exec -T aplicatie rm -f "$iesire"
-  rezumat_memorie "$memorie" | tee "$PROBA/$ETICHETA_MASURATORII-memorie.txt"
+  varf="$(varf_tinut_de_sistem "$cgroup")"
+  rezumat_memorie "$memorie" "$varf" | tee "$PROBA/$ETICHETA_MASURATORII-memorie.txt"
   spune "Valorile brute: $PROBA/$ETICHETA_MASURATORII.json; memoria: $memorie"
 }
 

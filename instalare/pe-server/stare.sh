@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Starea serverului, pe scurt (docs/FISA-SERVER.md, cap. 4). Nu schimbă nimic.
-#   stare.sh           tot: versiunea, containerele, sănătatea, discul, copiile, ce e pus deoparte, programarea de
-#                      noapte; spune și dacă sistemul cere o repornire
+#   stare.sh           tot: versiunea, containerele, sănătatea, versiunile exacte ale imaginilor care merg, discul,
+#                      copiile, ce e pus deoparte, ultima operație, programarea de noapte; spune și dacă sistemul
+#                      cere o repornire
 #   stare.sh adresa    doar adresa aplicației (o folosesc scripturile de la birou)
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,6 +35,9 @@ principal() {
     spune ""
     spune "Ce răspunde aplicația la /api/sanatate:"
     sanatate_din_interior || spune "   NU răspunde."
+    spune ""
+    spune "Versiunile imaginilor care merg:"
+    versiunile_imaginilor | sed 's/^/   /'
   else
     spune "Nicio versiune instalată încă: fără containere și fără aplicație."
   fi
@@ -57,6 +61,11 @@ principal() {
     if [[ -n "$deoparte" ]]; then printf '%s\n' "$deoparte" | sed 's/^/   /'; else spune "   nimic"; fi
     spune ""
   fi
+  spune "Ultima operație:"
+  local ultimul
+  ultimul="$(jurnalele 1)"
+  if [[ -n "$ultimul" ]]; then spune "   $(starea_operatiei "$JURNALE/$ultimul")   (tot ce a spus: intretinere.sh ultima-operatie)"; else spune "   niciuna încă"; fi
+  spune ""
   spune "Programarea copiei de noapte:"
   systemctl list-timers ofertare-copie.timer --no-pager 2> /dev/null | sed -n '1,2p' | sed 's/^/   /' || true
   spune "Versiunile păstrate: $(find "$VERSIUNI" -mindepth 1 -maxdepth 1 -type d -printf '%f ' 2> /dev/null)"

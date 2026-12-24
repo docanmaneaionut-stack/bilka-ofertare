@@ -15,9 +15,11 @@ SETARI="$RADACINA/setari"            # fișierul de setări (secretele), citibil
 COPII="$RADACINA/copii"              # locul 1 al copiilor, citibil doar de root
 STARE="$RADACINA/stare"              # fișierele de stare ale copiilor, citite de pagina „Server și copii”
 PROBA="$RADACINA/proba"              # valorile brute ale probei
+JURNALE="$RADACINA/jurnale"          # jurnalele operațiilor (ce a spus fiecare și cum s-a încheiat), citibile doar de root
 FISIER_SETARI="$SETARI/server.env"
 FISIER_VERSIUNE="$SETARI/versiune.env"
 FISIER_VERSIUNI_INSTALATE="$SETARI/versiuni-instalate.txt"
+FISIER_VERSIUNI_NEPORNITE="$SETARI/versiuni-nepornite.txt"
 CHEIE_COPII="$SETARI/cheie-copii.pub"
 
 PROIECT="ofertare"
@@ -25,6 +27,7 @@ COPII_DE_NOAPTE=7
 COPII_DE_ACTUALIZARE=3
 VERSIUNI_PASTRATE=3
 RANDURI_DE_STARE=400
+JURNALE_PASTRATE=40
 
 # ---------------------------------------------------------------- vorbitul
 spune() { printf '%s\n' "$*"; }
@@ -34,6 +37,114 @@ opreste() {
 }
 cere_root() { [[ "$(id -u)" == "0" ]] || opreste "scriptul se rulează ca root, pe server."; }
 acum_iso() { date +%Y-%m-%dT%H:%M:%S%:z; }
+
+# ---------------------------------------------------------------- operațiile nu depind de legătură (decizia 44 a)
+# Un script pornit de la birou scria direct în legătura SSH: dacă ea cădea la mijloc, scriptul murea la următorul
+# rând scris — în mijlocul unei instalări sau al unei restaurări —, iar ce spusese se pierdea. De aceea orice
+# script care schimbă starea serverului își începe „principal” cu „ca_operatie <nume> "$@"”:
+#   - scriptul e pornit din nou, desprins de legătură (sesiune proprie, fără intrare, cu toată ieșirea într-un
+#     jurnal de pe server) și merge până la capătul lui — sau până la oprirea lui curată — orice ar păți legătura;
+#   - cel care l-a pornit doar urmărește jurnalul și iese cu codul operației; dacă legătura cade, moare doar el;
+#   - jurnalul rămâne, cu felul în care s-a încheiat operația: îl arată „intretinere.sh ultima-operatie”.
+# Un script chemat dintr-o operație (copia, din instalare) nu își face jurnal aparte: scrie în al ei.
+# În jurnal nu ajunge nicio parolă: scripturile nu afișează secrete (cele două parole de probă se dau în afara
+# operației — proba-b.sh și date-de-proba.sh).
+ca_operatie() {
+  local nume="$1"
+  shift
+  if [[ -n "${OFERTARE_OPERATIE:-}" ]]; then return 0; fi
+  cere_root
+  [[ "$nume" =~ ^[a-z0-9-]+$ ]] || opreste "nume de operație neașteptat: $nume"
+  mkdir -p "$JURNALE"
+  chmod 700 "$JURNALE"
+  local jurnal desprins=() vechi
+  jurnal="$JURNALE/$(date +%Y-%m-%d_%H%M%S)_${nume}.jurnal"
+  [[ ! -e "$jurnal" ]] || opreste "o operație „$nume” a pornit chiar în această secundă: încearcă din nou."
+  # se păstrează doar ultimele jurnale (cu acesta)
+  while IFS= read -r vechi; do
+    [[ -n "$vechi" ]] || continue
+    rm -f "$JURNALE/$vechi" "$JURNALE/$vechi.pid"
+  done < <(find "$JURNALE" -maxdepth 1 -type f -name '*.jurnal' -printf '%f\n' | de_sters_peste "$((JURNALE_PASTRATE - 1))")
+  (umask 077 && printf '=== operatia %s · inceputa la %s\n' "$nume" "$(acum_iso)" > "$jurnal")
+  # „setsid” îi dă operației sesiunea ei (pe server există mereu; în bash-ul venit cu Git, la teste, lipsește)
+  if command -v setsid > /dev/null 2>&1; then desprins=(setsid); fi
+  # shellcheck disable=SC2016
+  OFERTARE_OPERATIE="$jurnal" nohup "${desprins[@]}" "$BASH" -c '
+    jurnal="$1"
+    shift
+    printf "%s\n" "$$" > "$jurnal.pid"
+    cod=0
+    "$@" || cod=$?
+    rm -f "$jurnal.pid"
+    printf "=== incheiat: %s · cod %s\n" "$(date +%Y-%m-%dT%H:%M:%S%:z)" "$cod"
+  ' operatie "$jurnal" "$BASH" "$0" "$@" >> "$jurnal" 2>&1 < /dev/null &
+  local cod=0
+  urmareste_jurnalul "$jurnal" || cod=$?
+  exit "$cod"
+}
+
+# Arată un jurnal pe măsură ce se scrie, până la rândul lui de sfârșit, și întoarce codul operației. Se sprijină
+# doar pe fișier: merge și pentru o operație pornită de altcineva sau rămasă fără legătură.
+urmareste_jurnalul() {
+  local jurnal="$1" vazute=0 total cod pid fara_pid=0
+  while :; do
+    total="$(wc -l < "$jurnal")"
+    if ((total > vazute)); then
+      # dacă nu mai are cui scrie (legătura a căzut), cel care urmărește se oprește; operația merge mai departe
+      sed -n "$((vazute + 1)),${total}p" "$jurnal" || return 141
+      vazute="$total"
+    fi
+    cod="$(sed -n 's/^=== incheiat: .* · cod \([0-9][0-9]*\)$/\1/p' "$jurnal" | tail -n 1)"
+    if [[ -n "$cod" ]]; then
+      if (("$(wc -l < "$jurnal")" > vazute)); then continue; fi
+      return "$cod"
+    fi
+    # fără rând de sfârșit: operația mai merge? (la început, până își scrie numărul, se așteaptă câteva secunde)
+    if [[ -s "$jurnal.pid" ]]; then
+      pid="$(tr -d '\r\n ' < "$jurnal.pid")"
+      if ! kill -0 "$pid" 2> /dev/null; then
+        sleep 1
+        if grep -q '^=== incheiat: ' "$jurnal"; then continue; fi
+        printf 'Operația a fost întreruptă: jurnalul ei nu are rând de sfârșit, iar ea nu mai merge.\n' >&2
+        return 1
+      fi
+    else
+      fara_pid=$((fara_pid + 1))
+      if ((fara_pid > 10)); then
+        if grep -q '^=== incheiat: ' "$jurnal"; then continue; fi
+        printf 'Operația a fost întreruptă: jurnalul ei nu are rând de sfârșit, iar ea nu mai merge.\n' >&2
+        return 1
+      fi
+    fi
+    sleep 1
+  done
+}
+
+# numele ultimelor jurnale, cel mai nou la urmă
+jurnalele() {
+  [[ -d "$JURNALE" ]] || return 0
+  find "$JURNALE" -maxdepth 1 -type f -name '*.jurnal' -printf '%f\n' | sort | tail -n "${1:-10}"
+}
+
+# cum s-a încheiat operația unui jurnal, într-un rând
+starea_operatiei() {
+  local jurnal="$1" nume cod pid
+  nume="$(basename "$jurnal" .jurnal)"
+  cod="$(sed -n 's/^=== incheiat: .* · cod \([0-9][0-9]*\)$/\1/p' "$jurnal" | tail -n 1)"
+  if [[ "$cod" == "0" ]]; then
+    printf '%s %s — încheiată cu bine' "${nume:0:17}" "${nume:18}"
+  elif [[ -n "$cod" ]]; then
+    printf '%s %s — oprită cu eroare (cod %s)' "${nume:0:17}" "${nume:18}" "$cod"
+  else
+    pid=""
+    if [[ -s "$jurnal.pid" ]]; then pid="$(tr -d '\r\n ' < "$jurnal.pid")"; fi
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2> /dev/null; then
+      printf '%s %s — în lucru' "${nume:0:17}" "${nume:18}"
+    else
+      printf '%s %s — întreruptă (fără rând de sfârșit)' "${nume:0:17}" "${nume:18}"
+    fi
+  fi
+}
 
 # ---------------------------------------------------------------- setările
 # Fișierul de setări e citit ca text, rând cu rând: nu e încărcat ca script și nu e afișat niciodată.
@@ -100,6 +211,13 @@ construieste_imaginea_de_teste() {
   if docker image inspect "ofertare-teste:$eticheta" > /dev/null 2>&1; then return 0; fi
   spune "Construiesc imaginea de teste (o singură dată pe versiune)."
   docker build --quiet --file "$folder/instalare/Dockerfile" --target teste --tag "ofertare-teste:$eticheta" "$folder" > /dev/null
+}
+
+# versiunile exacte ale programelor din imaginile care merg (compunerea cere „caddy:2”: aici se vede ce a venit)
+versiunile_imaginilor() {
+  printf 'baza:             %s\n' "$(compunere exec -T baza postgres --version 2> /dev/null | tr -d '\r' | head -n 1 || true)"
+  printf 'proxy:            %s\n' "$(compunere exec -T proxy caddy version 2> /dev/null | tr -d '\r' | head -n 1 || true)"
+  printf 'aplicația (Node): %s\n' "$(compunere exec -T aplicatie node --version 2> /dev/null | tr -d '\r' | head -n 1 || true)"
 }
 
 # imaginea bazei, numită o singură dată: în compunere

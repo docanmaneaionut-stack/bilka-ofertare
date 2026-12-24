@@ -249,6 +249,7 @@ pune_deoparte() {
 
 principal() {
   cere_root
+  ca_operatie restaureaza "$@"
   umask 077
   if [[ "${1:-}" == "--pune-deoparte" ]]; then
     pune_deoparte

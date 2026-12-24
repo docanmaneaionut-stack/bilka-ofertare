@@ -64,6 +64,12 @@ fa_copia() {
   local fel="$1"
   [[ "$fel" == "noapte" || "$fel" == "actualizare" ]] || opreste "fel de copie necunoscut: $fel"
   cere_root
+  # înaintea primei instalări (programarea de noapte e pusă de pregateste-sistemul) nu există încă nici bază, nici
+  # date: nu e o copie eșuată, deci nu se scrie niciun rând de stare (decizia 44 c)
+  if [[ ! -f "$CURENTA/instalare/compose.yml" ]]; then
+    spune "Nicio versiune instalată încă: nu am ce copia."
+    return 0
+  fi
   umask 077
   trap la_iesire EXIT
   exec 8> "$RADACINA/.zavor-copie"
@@ -137,7 +143,10 @@ programeaza() {
 
 principal() {
   case "${1:-}" in
-    noapte | actualizare) fa_copia "$1" ;;
+    noapte | actualizare)
+      ca_operatie copie "$@"
+      fa_copia "$1"
+      ;;
     programeaza) programeaza ;;
     *) opreste "folosire: copie.sh noapte | actualizare | programeaza" ;;
   esac

@@ -6,6 +6,10 @@ set -euo pipefail
 #   intretinere.sh reporneste <baza|aplicatie|proxy|tot>     repornește un serviciu sau pe toate
 #   intretinere.sh reporneste-serverul                       repornește serverul întreg (când sistemul o cere, după
 #                                                            o actualizare: stare.sh o spune)
+#   intretinere.sh ultima-operatie                           tot ce a spus ultima operație (instalare, copie,
+#                                                            restaurare…) și cum s-a încheiat — de aici se află
+#                                                            ce s-a întâmplat când legătura a căzut la mijloc
+#   intretinere.sh operatii                                  ultimele operații, câte un rând: când, care, cum
 #   intretinere.sh spatiu                                    ce ocupă discul: copii, versiuni, Docker
 #   intretinere.sh curata-docker                             șterge ce a rămas de la construiri: imagini fără nume
 #                                                            și resturi de construire (niciodată volume)
@@ -39,6 +43,26 @@ principal() {
       spune "Repornesc serverul acum. Containerele pornesc singure după repornire."
       systemctl reboot
       ;;
+    ultima-operatie)
+      # tot ce a spus ultima operație și cum s-a încheiat; dacă încă merge, o urmărește până la capăt
+      local ultimul
+      ultimul="$(jurnalele 1)"
+      if [[ -z "$ultimul" ]]; then
+        spune "Nicio operație încă."
+        return 0
+      fi
+      spune "Jurnalul: $JURNALE/$ultimul"
+      local cod=0
+      urmareste_jurnalul "$JURNALE/$ultimul" || cod=$?
+      return "$cod"
+      ;;
+    operatii)
+      local jurnal
+      while IFS= read -r jurnal; do
+        [[ -n "$jurnal" ]] || continue
+        spune "$(starea_operatiei "$JURNALE/$jurnal")"
+      done < <(jurnalele 15)
+      ;;
     spatiu)
       df -h --output=target,size,used,avail,pcent /
       spune ""
@@ -51,7 +75,7 @@ principal() {
       docker image prune --force > /dev/null
       docker system df
       ;;
-    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | reporneste-serverul | spatiu | curata-docker" ;;
+    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | reporneste-serverul | ultima-operatie | operatii | spatiu | curata-docker" ;;
   esac
 }
 

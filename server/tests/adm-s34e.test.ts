@@ -91,6 +91,7 @@ const ASTEPTATE = [
   "pe-server/stare.sh",
   "pe-server/intretinere.sh",
   "pe-server/date-de-proba.sh",
+  "pe-server/liste-ordonate.sh",
   "pe-server/teste.sh",
   "pe-server/proba-a.sh",
   "pe-server/proba-b.sh",
@@ -106,6 +107,9 @@ const ASTEPTATE = [
   "de-la-birou/urmareste-48h.sh",
   "de-la-birou/proba-a4.sh",
   "de-la-birou/masoara-b.sh",
+  "de-la-birou/perechi.sh",
+  "de-la-birou/capturi.sh",
+  "de-la-birou/programeaza-tragerea.sh",
 ];
 
 beforeAll(() => {
@@ -119,7 +123,7 @@ descrie("S34, oprirea 3 — fișierele din instalare/", () => {
   });
 
   it("fiecare script trece verificarea de sintaxă a lui bash", () => {
-    expect(scripturi().length).toBe(24);
+    expect(scripturi().length).toBe(28);
     for (const s of scripturi()) {
       const r = bash(`bash -n "${px(s)}"`);
       expect(r.cod, `${relativ(s)}: ${r.err}`).toBe(0);
@@ -714,7 +718,7 @@ descrie("S34, oprirea 3 — scripturile de pe server, citite", () => {
     const pasi = ["construieste_imaginea", "copie.sh\" actualizare", "prisma migrate deploy", "comuta_la", "asteapta_sanatatea"].map((x) => corp.indexOf(x));
     expect(pasi.every((p) => p > 0), JSON.stringify(pasi)).toBe(true);
     expect([...pasi].sort((a, b) => a - b)).toEqual(pasi);
-    expect(t).toMatch(/TERMEN_SANATATE=90/);
+    expect(t).toMatch(/TERMEN_SANATATE="\$\{OFERTARE_TERMEN_SANATATE:-90\}"/);
     expect(t).toMatch(/revin la versiunea dinainte/i);
     expect(t).toContain("versiuni_de_sters");
   });
@@ -893,8 +897,11 @@ descrie("S34, oprirea 3 — copia și restaurarea, de la un capăt la altul, cu 
   const radacina = path.join(LUCRU, "copie-srv");
   const martori = path.join(LUCRU, "copie-martori");
   const urme = path.join(LUCRU, "copie-urme");
+  // A doua completare (pct. 44 a): scripturile care schimba starea serverului merg ca „operatii”, desprinse de
+  // legatura, cu iesirea intr-un jurnal (dovedit in adm-s34f). Aici se incearca pasii scripturilor insisi, deci
+  // ruleaza ca dintr-o operatie deja pornita (OFERTARE_OPERATIE): direct, cu iesirea si erorile lor aparte.
   const ruleaza = (script: string, args: string, mediu: Record<string, string> = {}) =>
-    bash(`PATH="${px(martori)}:$PATH" bash "${px(path.join(PE_SERVER, script))}" ${args}`, { OFERTARE_RADACINA: px(radacina), MARTOR_DIR: px(urme), ...mediu });
+    bash(`PATH="${px(martori)}:$PATH" bash "${px(path.join(PE_SERVER, script))}" ${args}`, { OFERTARE_RADACINA: px(radacina), MARTOR_DIR: px(urme), OFERTARE_OPERATIE: "in-test", ...mediu });
   const copiiDeNoapte = () => (existsSync(path.join(radacina, "copii", "noapte")) ? readdirSync(path.join(radacina, "copii", "noapte")).sort() : []);
   const stare = () => (existsSync(path.join(radacina, "stare", "loc1.stare")) ? readFileSync(path.join(radacina, "stare", "loc1.stare"), "utf8") : "");
   const VECHE = "2026-12-01_0300_noapte_abc1234";
@@ -1328,7 +1335,7 @@ printf '%s' "\${tipar//%\\{time_total\\}/0.123}"
 
   it("proba B: memoria se notează cât ține măsurătoarea, iar valorile rămân lângă cele brute", () => {
     const t = text(path.join(PE_SERVER, "proba-b.sh"));
-    expect(t).toMatch(/urmareste_memoria "[^"]+" "[^"]+" &/);
+    expect(t).toMatch(/urmareste_memoria "[^"]+" "[^"]+" "[^"]+" &/);
     expect(t).toMatch(/\/proc\/meminfo/);
     expect(t).toMatch(/memory\.current/);
     expect(t).toMatch(/memory\.max/);

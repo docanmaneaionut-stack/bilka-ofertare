@@ -12,6 +12,8 @@ source "$AICI/comun.sh"
 
 principal() {
   cere_root
+  # ca operație: suita ține un sfert de oră, iar rezultatul ei rămâne în jurnal și dacă legătura cade
+  ca_operatie teste "$@"
   local utilizator baza_de_test
   utilizator="$(cere_setare BAZA_UTILIZATOR)"
   baza_de_test="$(cere_setare BAZA_NUME)_test"

@@ -107,7 +107,10 @@ principal() {
     rezumat) rezumat ;;
     opreste) opreste_masurarea ;;
     repornire) repornire ;;
-    restaurare) restaurare ;;
+    restaurare)
+      ca_operatie proba-c restaurare
+      restaurare
+      ;;
     *) opreste "folosire: proba-c.sh porneste [ore] | rezumat | opreste | repornire | restaurare" ;;
   esac
 }

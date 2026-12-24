@@ -151,6 +151,8 @@ ce_am_pus() {
 
 principal() {
   cere_root
+  # ca operație: schimbarea intrării prin SSH nu are voie să rămână la jumătate dacă legătura cade
+  ca_operatie pregateste-sistemul "$@"
   actualizeaza_sistemul
   pune_fusul
   instaleaza_docker
