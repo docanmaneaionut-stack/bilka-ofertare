@@ -1437,3 +1437,26 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 - Push-ul îl face Ionuț: `git push origin main`.
 
 **Următorul pas propus:** S33 e închisă. Urmează pasul din PLAN: serverul ca loc de probă, fără datele reale, înaintea listei Bilka din ianuarie.
+
+## 2026-12-24 — Pregătirea pentru server: documentele, cheia de acces, planul S34 (fără cod)
+
+**Obiectiv:** trei lucruri cerute de Ionuț, fără nicio schimbare de cod: (1) comiterea documentelor lui Claude chat despre server; (2) cheia de acces la server (`docs/PREGATIRE-FAZA-3.md`, pasul 3); (3) planul sesiunii S34 — pregătirea pentru server, în depozit (F0).
+
+**Ce s-a făcut:**
+- **Documentele**, citite și comise separat, neschimbate (commit „docs: serverul ca loc de probă — FISA-SERVER v1.0 …”): `FISA-SERVER.md` v1.0 (nou), `ANALIZA-FURNIZOR-SERVER.md` v1.1 (nou), `PREGATIRE-FAZA-3.md` v2.5, `PLAN.md` v0.71.
+- **Cheia de acces la server există.** O pereche SSH nouă, ed25519, doar pentru serverul aplicației, fără parolă pe cheie, în folderul `.ssh` al contului Windows de pe calculatorul din birou (în afara depozitului): `%USERPROFILE%\.ssh\id_ed25519_roofdata_app` (partea privată) și `id_ed25519_roofdata_app.pub` (partea publică). Folderul `.ssh` nu exista; l-am creat. Amprenta cheii: `SHA256:yrcqj5WJO0/qCiroZNLj6qExFKpKgOfUFOPIUPhLUfM`. Partea privată nu a fost afișată și nu a fost copiată nicăieri; partea publică i-a fost arătată lui Ionuț în chat, pentru pasul 4b. Conținutul cheii nu e în depozit. Lucrul în afara proiectului s-a făcut cu acordul dat de Ionuț în mesajul de pornire, doar în acest folder.
+- **Planul S34**: `docs/verificari/S34-plan.md` — cele trei opriri, cu fișierele atinse și testele scrise întâi, ce rămâne neschimbat în modul de lucru de acum și răspunsurile la cele nouă puncte din „Ce trebuie să spună planul S34”.
+
+**Constatări (doar citit; nimic instalat, instanța de lucru neatinsă):**
+- Pe calculatorul din birou nu există Docker și nici WSL; există `ssh`, `scp`, `git archive`, `bash`, `tar`, `gpg`.
+- Versiunile de la birou: Node 24.19.0, PostgreSQL 17.11, `puppeteer` 25.16.0 cu Chrome 156.0.8078.47.
+- Baza de la birou (citită de pe schema de test): UTF-8, cu ordonarea „English_United States.1252”, nu românească — diacriticele sunt așezate ca variante ale literei de bază. Cu ordonarea românească hotărâtă pentru server, listele cu ă, â, î, ș, ț se așază altfel decât la birou.
+- Arhiva unei versiuni (folderele de care are nevoie serverul): 3,3 MB.
+- Compilarea de producție a serverului trece azi (făcută în afara proiectului, doar ca verificare).
+
+**De știut:**
+- Nu s-a schimbat niciun rând de cod, deci suita de teste nu a fost rulată în această sesiune; starea e cea de la ultimul commit de cod (S33, toate verzi).
+- De hotărât înainte de construcție (în plan, la sfârșit): ordonarea bazei de pe server; răspunsul la o adresă `/api/…` necunoscută (fișa spune „404 JSON, ca azi”, dar azi nu e JSON); două condiții în plus la pornirea refuzată; `date-de-proba` adus la oprirea 2 și rularea de referință în două feluri; unealta de criptare a copiilor (`gpg` sau `age`).
+- Push-ul îl face Ionuț: `git push origin main`.
+
+**Următorul pas propus:** verificarea planului S34 de către Claude chat; apoi construcția, pe opriri.
