@@ -7,10 +7,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Prisma } from "@prisma/client";
 import express from "express";
+import pg from "pg";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { creeazaApp } from "../src/app.js";
 import { prisma } from "../src/db/prisma.js";
+import { env } from "../src/env.js";
 import { creeazaGestionareaErorilor } from "../src/middleware/erori.js";
 import { numeFisierExport } from "../src/modules/adm/routes.js";
 import { pasiiDeOprire, pregatesteOprirea } from "../src/oprire.js";
@@ -28,6 +30,7 @@ import { PAROLA_TEST, creeazaUtilizatorTest } from "./helpers.js";
 //   P4 - fara CORS;
 //   P5 - pornirea refuzata, cu mesaj limpede, la setari gresite (pct. 3: si calea interfetei, si fusul masinii);
 //   P6 - /api/sanatate: status, versiune (din fisierul VERSIUNE, completat de git archive - pct. 6), baza intrebata;
+//        adresa nu trece prin sesiune: raspunde la fel cu sau fara cookie (pct. 19, dupa verificarea opririi 1);
 //   P7 - oprirea curata: cererile in curs se termina (cel mult 20 s), apoi planificatorul cursului (pct. 13),
 //        Chrome-ul de PDF, sesiunile, baza;
 //   P8 - numele exportului poarta ziua din Romania, oricare ar fi fusul masinii;
@@ -353,6 +356,47 @@ describe("S34 P6 — /api/sanatate: versiunea și baza", () => {
     expect(r.status).toBe(503);
     expect(r.body).toEqual({ status: "eroare" });
     expect(Date.now() - inceput).toBeLessThan(2_000);
+  });
+
+  // „Decizii la planul S34” pct. 19 (dupa verificarea opririi 1): adresa se leaga INAINTEA sesiunii si a incarcarii
+  // utilizatorului. Altfel, o cerere venita cu un cookie de sesiune, cand baza nu raspunde, ar pica in citirea
+  // sesiunii (500, sau agatata) in loc sa primeasca 503 cu status „eroare”.
+  describe("pct. 19 — adresa nu trece prin sesiune", () => {
+    const sesiuneValabila = async () => cookieDeSesiune(await intra(HTTPS).expect(200))!.split(";")[0];
+
+    for (const [mod, productie] of [["în producție", true], ["în modul de lucru", false]] as const) {
+      const face = (optiuni: Parameters<typeof creeazaApp>[0] = {}) => creeazaApp({ productie, webDist, ...optiuni });
+
+      it(`${mod}: cu un cookie de sesiune valabil, depozitul sesiunilor nu e întrebat`, async () => {
+        const cookie = await sesiuneValabila();
+        const deIncercat = face();
+        const depozit = vi.spyOn(pg.Pool.prototype, "query");
+        // martorul: o adresa obisnuita, cu acelasi cookie, chiar citeste sesiunea din depozit
+        await request(deIncercat).get("/api/auth/me").set(HTTPS).set("Cookie", cookie).expect(200);
+        expect(depozit).toHaveBeenCalled();
+        depozit.mockClear();
+        const r = await request(deIncercat).get("/api/sanatate").set(HTTPS).set("Cookie", cookie).expect(200);
+        expect(r.body).toEqual({ status: "ok", versiune: citesteVersiunea() });
+        expect(depozit).not.toHaveBeenCalled();
+        expect(r.headers["set-cookie"]).toBeUndefined();
+      });
+
+      it(`${mod}: cu un cookie de sesiune valabil și cu baza picată — tot 503 cu status „eroare”, nu 500`, async () => {
+        const cookie = await sesiuneValabila();
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        // baza picata: nici depozitul sesiunilor nu mai raspunde
+        vi.spyOn(pg.Pool.prototype, "query").mockImplementation((() => Promise.reject(new Error("baza nu răspunde"))) as never);
+        const picata = face({ intreabaBaza: () => Promise.reject(new Error("baza nu răspunde")) });
+        const r = await request(picata).get("/api/sanatate").set(HTTPS).set("Cookie", cookie);
+        expect(r.status).toBe(503);
+        expect(r.body).toEqual({ status: "eroare" });
+      });
+    }
+
+    it("în modul de lucru adresa rămâne după CORS: antetele pentru FRONTEND_ORIGIN sunt tot acolo", async () => {
+      const r = await request(creeazaApp()).get("/api/sanatate").set("Origin", env.frontendOrigin).expect(200);
+      expect(r.headers["access-control-allow-origin"]).toBe(env.frontendOrigin);
+    });
   });
 
   it("și în modul de lucru: aceeași adresă, cu versiunea și cu baza întrebată", async () => {

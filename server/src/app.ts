@@ -73,12 +73,11 @@ export function creeazaApp(optiuni: Partial<OptiuniApp> = {}) {
 
   // S34 (P4): in productie interfata si /api au aceeasi adresa, deci fara CORS
   if (!o.productie) app.use(cors({ origin: env.frontendOrigin, credentials: true }));
-  app.use(express.json());
-  app.use(o.productie ? creeazaSesiune(true) : sessionMiddleware);
-  app.use(incarcaUtilizator);
 
   // S34 (P6): pe langa status, versiunea softului (commitul scurt si data lui; „dezvoltare” la birou) si o
   // intrebare pusa bazei. Baza care nu raspunde = 503 cu status „eroare”. Nimic altceva nu iese pe aceasta adresa.
+  // „Decizii la planul S34” pct. 19: adresa e legata INAINTEA sesiunii si a incarcarii utilizatorului - raspunde la
+  // fel cu sau fara cookie, si cand baza (deci si depozitul sesiunilor) nu raspunde. In modul de lucru ramane dupa CORS.
   app.get("/api/sanatate", async (_req, res) => {
     try {
       await cuTermen(o.intreabaBaza(), o.termenBazaMs);
@@ -88,6 +87,10 @@ export function creeazaApp(optiuni: Partial<OptiuniApp> = {}) {
       res.status(503).json({ status: "eroare" });
     }
   });
+
+  app.use(express.json());
+  app.use(o.productie ? creeazaSesiune(true) : sessionMiddleware);
+  app.use(incarcaUtilizator);
 
   app.use("/api/auth", accountsRouter);
   app.use("/api/cont", contRouter);
