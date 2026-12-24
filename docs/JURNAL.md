@@ -1613,3 +1613,48 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Ce nu a putut fi dovedit înainte de server** (lista întreagă e în `instalare/README.md`, ultimul capitol): construirea imaginii pe Linux din `package-lock.json` făcut pe Windows și motoarele Prisma; compunerea primită de Docker, sănătatea, limitele de memorie sub cinci PDF-uri deodată, fusul din containere; migrările, seed-ul, restore și datele de probă rulate în imagine; Chrome pe Linux și PDF-urile la fel; suita pe Linux; ordonarea bazei; certificatul, antetele și jurnalul proxy-ului; `pregateste-sistemul` de la un capăt la altul; instalarea, revenirea singură și revenirea la o versiune dinainte; oprirea la semnal a programului întreg; copia de noapte programată, tragerea cu confirmare, restaurarea adevărată; cifrele probei A, B și C.
 
 **Următorul pas:** Claude chat verifică oprirea 3 (fiecare fișier, citit; scripturile față de capitolele 6 și 7; că nicio cale și niciun secret nu sunt scrise în ele). **S35 nu începe** până la verificare și până nu pornește Ionuț serverul.
+
+## 2026-12-24 — S34, completarea opririi 3 și planul S35
+
+**Obiectivul:** pasul scurt dinaintea serverului (`docs/FISA-SERVER.md` v1.6, capitolul 10, punctele 34–37): `restaureaza --pune-deoparte` îndreptat, testele care cer fișiere din afara imaginii — cu suita rulată din arhivă —, completările probei și planul S35. **Nicio legătură la server; nimic instalat pe calculatorul din birou; `mot/`, zona documentelor (BUG-39) și baza de lucru, neatinse; testele, doar pe baza de test. Fără migrare.**
+
+**Punctul 34 — `restaureaza.sh --pune-deoparte`, totul sau nimic** (testele întâi: 8 noi, cu martorul de Docker lărgit ca să poată face un pas să pice la comandă):
+- ordinea: refuză dacă există deja o bază sau un volum puse deoparte cu același nume → o copie nouă (`copie actualizare`, cu numele spus) → oprește aplicația → **copiază** fișierele într-un volum alăturat (nu le mută) → verifică copia (sumele fiecărui fișier și numărul lor, egale) → redenumește baza → face o bază goală → **abia la urmă** golește folderul de date;
+- dacă pică ceva înaintea golirii, pasul întoarce ce a apucat să facă: baza își ia numele înapoi, volumul făcut de el e scos, aplicația e repornită dacă mergea — și spune „Serverul e cum era”. Dacă pică chiar golirea, nu mai întoarce nimic și spune unde sunt fișierele, baza și copia;
+- `stare.sh` arată ce e pus deoparte (bazele, cu mărimea; volumele). Nu există script care să șteargă ce e pus deoparte: rămâne hotărârea lui Ionuț;
+- `instalare/README.md`: „restaurare pe același server” rescrisă (ordinea, ce se face dacă restaurarea nu reușește, ce se face dacă pasul s-a oprit la jumătate).
+
+**Punctul 35 — testele din afara imaginii:**
+- `adm-s34a`: testele pentru `server/.env.example` și `.gitattributes` verifică depozitul, nu softul — se sar când nu există folderul `.git`; la fel, tot fișierul `adm-s34e`;
+- `ofe-s33a` cere `web/src/pages/oferta/s33-alta-culoare.cazuri.json`: fișierul e copiat acum în ținta `teste` a imaginii, iar un test nou citește `Dockerfile` și cere să fie acolo;
+- **dovada:** `server/scripts/proba/suita-din-arhiva.mjs` — arhiva unui commit, despachetată, din care rămâne doar ce copiază `Dockerfile` în ținta `teste` (lista scoasă din `Dockerfile`), cu mediul serviciului `teste` din compunere și fără `git` în cale. Pe commitul `9e160bc`: **65 de fișiere, 862 de teste — 777 trecute, 0 căzute, 85 sărite** (83 din `adm-s34e`, 2 din `adm-s34a`); **etaloanele 14 / 14**. Raportul: `docs/verificari/S34-suita-din-arhiva.md` (cu prima rulare, de dinaintea îndreptărilor, care a arătat cele trei căderi așteptate și una făcută de folderul meu de lucru).
+
+**Punctul 36 — completările probei** (teste noi în `adm-s34e`):
+- `proba-b.sh` notează memoria cât ține măsurătoarea: a serverului (totalul și cel mai mic „disponibil”) și a containerului aplicației, față de limita lui — pentru regula lui B5;
+- `urmareste-48h.sh`: la un răspuns rău întreabă pe loc și o adresă publică cunoscută și scrie în rând dacă biroul avea internet;
+- `proba-c.sh porneste` refuză cât merge o măsurare și pune deoparte, sub alt nume, valorile unei rulări dinainte; `proba-c opreste` e trecut în README la sfârșitul probei;
+- repornirea cerută de sistem: o spun `pregateste-sistemul.sh` (la sfârșit) și `stare.sh`.
+
+**Peste ce cerea fișa** (găsite pregătind planul S35; fiecare cu test):
+- `stare.sh` se oprea pe un server fără nicio versiune instalată — exact starea de la oprirea 1 din S35; acum spune „Nicio versiune instalată încă” și arată restul;
+- comandă nouă, `intretinere.sh reporneste-serverul`, ca și repornirea să se facă printr-un script din depozit.
+
+**De știut, spus și în raport:**
+- adresa publică de control din `urmareste-48h.sh` e `https://www.google.com/generate_204` (se poate schimba prin mediu, fără a atinge scriptul);
+- a doua copie cerută în același minut e refuzată („există deja”): numele copiei poartă minutul;
+- o a doua rulare a lui `--pune-deoparte`, după una oprită la jumătate, face o copie a stării rămase — copia bună e cea a primei rulări (README o spune);
+- memoria containerului se citește din fișierele sistemului (cgroup v2): de dovedit pe server;
+- regula „test” din numele folderului de date caută în toată calea, nu doar în nume. Neschimbat.
+
+**Planul S35** — `docs/verificari/S35-plan.md`, cu cele 12 lucruri de la punctul 37. **Cât îl scriam, fișa a ajuns la v1.7** (hotărârea lui Ionuț despre ordine: după S35 vine S36, mutarea datelor reale; cele 48 de ore merg în fundal). Planul S35 e adus la v1.7, punctul 40. **Planul S36** (punctul 41) **nu e scris**: nu a fost cerut în mesajul lui Ionuț — aștept cuvântul lui. De hotărât, din plan: acordul pentru folderul de copii `D:\ROOFDATA-COPII\` și pentru sarcina programată zilnică; „oprirea 0” (cinci unelte mici de verificare, în depozit, înaintea serverului); drumul parolei de început; cine face capturile paginii „Server și copii”.
+
+**Verificări:**
+- suita întreagă de server: **65 de fișiere, 862 de teste verzi** (21 noi față de oprirea 3, în `adm-s34e`); etaloanele **14 / 14**; `tsc --noEmit` curat;
+- suita rulată din arhivă: mai sus;
+- ecran (neatins): **28 de fișiere, 346 de teste verzi**; `tsc -b` curat; oxlint 38 de avertismente (pragul); `vite build` trece;
+- `git diff v0.4-comenzi -- server/src/modules/mot`: 0 linii; `docs/etalon`: neatins; niciun secret, nicio adresă de server și nicio cale de pe calculatorul din birou în ce s-a comis (în planul S35 apare, ca propunere, doar numele folderului de copii);
+- instanța de lucru (4000 / 5173) răspunde `ok` la `/api/sanatate` la sfârșit; nicio instanță de test nu a fost pornită.
+
+**Commituri:** `74f3e0c` (documentele lui Claude chat, v1.6, neschimbate), `9e160bc` (punctele 34–36), `7b57fe5` (documentele lui Claude chat, v1.7, neschimbate), apoi raportul, planul și documentele de sfârșit. **Push-ul rămâne al lui Ionuț.**
+
+**Următorul pas:** Claude chat verifică completarea opririi 3 și planul S35; Ionuț hotărăște dacă scriu acum planul S36. **S35 nu începe** până la verificare și până nu pornește Ionuț serverul.
