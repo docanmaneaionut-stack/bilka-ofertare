@@ -20,6 +20,7 @@
     "liste-implicite": "tsx scripts/incarca-liste-implicite.ts",
     "corespondenta-formular": "tsx scripts/incarca-corespondenta-formular.ts",
     "restore": "tsx scripts/restore.ts",
+    "date-de-proba": "tsx scripts/date-de-proba.ts",
     "verifica:catalog": "tsx scripts/verifica-catalog.ts",
     "verifica:formular": "tsx scripts/verifica-formular/index.ts",
     "date:activ": "tsx scripts/sincronizeaza-activ.ts",

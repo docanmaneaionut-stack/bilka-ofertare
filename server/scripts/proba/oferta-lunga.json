@@ -1,0 +1,799 @@
+{
+  "descriere": "Oferta lungă de probă (docs/FISA-SERVER.md, M1): acoperișul ofertei-model E01 (două învelitori, 26 de accesorii) + 40 de accesorii mat 0,50 mm + un supliment (zona B) — de mărimea ofertei de 68 de linii cu anexă folosite la verificarea PDF-urilor. Scrisă pe codurile produselor, nu pe id-uri: aceeași pe orice mașină cu catalogul Bilka din docs/import/Bilka.",
+  "client": {
+    "nume": "Client Probă Ofertă Lungă",
+    "telefon": "0700000068",
+    "adresa": "Str. Probei nr. 68",
+    "localitate": "Focșani"
+  },
+  "grupaPct": "0",
+  "tinta": {
+    "tip": "ADAOS_PCT",
+    "valoare": "20"
+  },
+  "invelitori": [
+    {
+      "cheie": "I1",
+      "cod": "TMIBEMAT050",
+      "denumire": "Țiglă metalică Iberic – mat – 0,50 mm",
+      "culoare": "RAL 3005",
+      "panotaj": [
+        {
+          "lungimeM": "4.20",
+          "bucati": 15
+        },
+        {
+          "lungimeM": "3.10",
+          "bucati": 20
+        },
+        {
+          "lungimeM": "2.75",
+          "bucati": 8
+        },
+        {
+          "lungimeM": "1.19",
+          "bucati": 5
+        }
+      ],
+      "variantaProfil": null
+    },
+    {
+      "cheie": "I2",
+      "cod": "TCT08MAT050",
+      "denumire": "Tablă cutată T8 (perete) – mat – 0,50 mm",
+      "culoare": "RAL 3005",
+      "panotaj": [
+        {
+          "lungimeM": "2.50",
+          "bucati": 2
+        }
+      ],
+      "variantaProfil": null
+    }
+  ],
+  "linii": [
+    {
+      "cheie": "L3",
+      "cod": "ACMICMAT050",
+      "denumire": "Coamă mică – mat – 0,50 mm",
+      "cantitate": "13",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L4",
+      "cod": "ABF36MAT050",
+      "denumire": "Bordură fronton – 360 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "17",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L5",
+      "cod": "ACF15MAT050",
+      "denumire": "Colector fronton – 156 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "16",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L6",
+      "cod": "AST20MAT050",
+      "denumire": "Bordură streașină – 208 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "21",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L7",
+      "cod": "AFP25MAT050",
+      "denumire": "Fixarea plăcilor pe zid – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "7",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L8",
+      "cod": "ADO41MAT050",
+      "denumire": "Dolie – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "4",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L9",
+      "cod": "AOZ20MAT050",
+      "denumire": "Opritor zăpadă – 208 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "12",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L10",
+      "cod": "ASCF4MAT050",
+      "denumire": "Set coș fum (4 piese × 1,25 m) – 4 piese × 1,25 m – mat – 0,50 mm",
+      "cantitate": "1",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L11",
+      "cod": "ASP05MAT050",
+      "denumire": "Accesoriu special 2 ML – D05 (201–250 mm) – mat – 0,50 mm",
+      "cantitate": "2",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L12",
+      "cod": "SUCLE408035",
+      "denumire": "Holțșuruburi în culoare, lemn – 4,8 × 35 mm",
+      "cantitate": "9",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L13",
+      "cod": "SUCLE408020",
+      "denumire": "Holțșuruburi în culoare, lemn – 4,8 × 20 mm",
+      "cantitate": "1",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L14",
+      "cod": "AXSPRMAT400",
+      "denumire": "Spray corector 400 ml – mat",
+      "cantitate": "3",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L15",
+      "cod": "AXCAPMAT000",
+      "denumire": "Capac coamă – mat",
+      "cantitate": "4",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L16",
+      "cod": "BANDABIT150",
+      "denumire": "Bandă bituminoasă – 15 cm × 10 m",
+      "cantitate": "3",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L17",
+      "cod": "AXMAS300PRE",
+      "denumire": "Mastic etanșare premium Bilka – 300 ml",
+      "cantitate": "3",
+      "invelitoare": "I1",
+      "culoare": null
+    },
+    {
+      "cheie": "L18",
+      "cod": "SPJGH1254ML",
+      "denumire": "Jgheab 125 / 4m – pluvial colorat (lucios)",
+      "cantitate": "10",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L19",
+      "cod": "SPJGH1252ML",
+      "denumire": "Jgheab 125 / 2m – pluvial colorat (lucios)",
+      "cantitate": "1",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L20",
+      "cod": "SPBUR0903ML",
+      "denumire": "Burlan 90 / 3m – pluvial colorat (lucios)",
+      "cantitate": "6",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L21",
+      "cod": "SPC21125000",
+      "denumire": "Cârlig jgheab 125 / 210 mm – pluvial colorat (lucios)",
+      "cantitate": "56",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L22",
+      "cod": "SPBRIDA0000",
+      "denumire": "Brida jgheab – pluvial colorat (lucios)",
+      "cantitate": "50",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L23",
+      "cod": "SPCOL090000",
+      "denumire": "Colier burlan 90 – pluvial colorat (lucios)",
+      "cantitate": "12",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L24",
+      "cod": "SPCAP125000",
+      "denumire": "Capac jgheab 125 – pluvial colorat (lucios)",
+      "cantitate": "12",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L25",
+      "cod": "SPELI125000",
+      "denumire": "Element îmbinare jgheab 125 – pluvial colorat (lucios)",
+      "cantitate": "8",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L26",
+      "cod": "SPRAC125000",
+      "denumire": "Racord jgheab – burlan 125 / 90 – pluvial colorat (lucios)",
+      "cantitate": "6",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L27",
+      "cod": "SPCOT090000",
+      "denumire": "Cot de 60 grade 90 – pluvial colorat (lucios)",
+      "cantitate": "18",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "L28",
+      "cod": "SPPRE09010M",
+      "denumire": "Prelungitor intermediar 90 / 1 m – pluvial colorat (lucios)",
+      "cantitate": "6",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 3005",
+        "finisaj": "pluvial colorat (lucios)",
+        "grosime": null
+      }
+    },
+    {
+      "cheie": "X1",
+      "cod": "ABF25MAT050",
+      "denumire": "Bordură fronton – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "1",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X2",
+      "cod": "ABF31MAT050",
+      "denumire": "Bordură fronton – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "2",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X3",
+      "cod": "ABP17MAT050",
+      "denumire": "Bordură la perete – 178 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "3",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X4",
+      "cod": "ABP20MAT050",
+      "denumire": "Bordură la perete – 208 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "4",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X5",
+      "cod": "ABP25MAT050",
+      "denumire": "Bordură la perete – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "5",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X6",
+      "cod": "ABPL2MAT050",
+      "denumire": "Bordură perete laterală Retro – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "6",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X7",
+      "cod": "ABPO3MAT050",
+      "denumire": "Bordură perete orizontală Retro – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "7",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X8",
+      "cod": "ACB41MAT050",
+      "denumire": "Coamă unghiulară Britanic – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "8",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X9",
+      "cod": "ACF25MAT050",
+      "denumire": "Colector fronton – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "9",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X10",
+      "cod": "ACI31MAT050",
+      "denumire": "Coamă unghiulară industrială – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "10",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X11",
+      "cod": "ACI41MAT050",
+      "denumire": "Coamă unghiulară industrială – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "11",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X12",
+      "cod": "ACL25MAT050",
+      "denumire": "Colțar exterior industrial – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "12",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X13",
+      "cod": "ACL25MAT050",
+      "denumire": "Colțar interior industrial – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "13",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X14",
+      "cod": "ACL31MAT050",
+      "denumire": "Colțar exterior industrial – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "14",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X15",
+      "cod": "ACL31MAT050",
+      "denumire": "Colțar interior industrial – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "15",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X16",
+      "cod": "ACL41MAT050",
+      "denumire": "Colțar exterior industrial – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "16",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X17",
+      "cod": "ACL41MAT050",
+      "denumire": "Colțar interior industrial – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "17",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X18",
+      "cod": "ACMARMAT050",
+      "denumire": "Coamă mare – mat – 0,50 mm",
+      "cantitate": "18",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X19",
+      "cod": "ACR41MAT050",
+      "denumire": "Coamă Retro – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "19",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X20",
+      "cod": "ACU31MAT050",
+      "denumire": "Coamă unghiulară – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "20",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X21",
+      "cod": "ACU41MAT050",
+      "denumire": "Coamă unghiulară – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "21",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X22",
+      "cod": "ADO31MAT050",
+      "denumire": "Dolie – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "22",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X23",
+      "cod": "ADO62MAT050",
+      "denumire": "Dolie – 625 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "23",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X24",
+      "cod": "ADR41MAT050",
+      "denumire": "Dolie Retro – 417 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "24",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X25",
+      "cod": "ADR62MAT050",
+      "denumire": "Dolie Retro – 625 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "25",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X26",
+      "cod": "AES60MAT050",
+      "denumire": "Element mic de suprapunere Retro – 60 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "26",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X27",
+      "cod": "AES80MAT050",
+      "denumire": "Element mare de suprapunere Retro – 80 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "27",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X28",
+      "cod": "AFP20MAT050",
+      "denumire": "Fixarea plăcilor pe zid – 208 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "28",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X29",
+      "cod": "AFR31MAT050",
+      "denumire": "Bordură fronton Retro – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "29",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X30",
+      "cod": "AOZ12MAT050",
+      "denumire": "Opritor zăpadă – 208 mm / 1,25 m – mat – 0,50 mm",
+      "cantitate": "30",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X31",
+      "cod": "APU08MAT050",
+      "denumire": "Profil U tablă cutată T8 – 45 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "31",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X32",
+      "cod": "APU12MAT050",
+      "denumire": "Profil U tablă cutată T12 – 45 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "32",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X33",
+      "cod": "APU18MAT050",
+      "denumire": "Profil U tablă cutată T18 – 60 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "33",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X34",
+      "cod": "APU35MAT050",
+      "denumire": "Profil U tablă cutată T35 – 100 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "34",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X35",
+      "cod": "APU45MAT050",
+      "denumire": "Profil U tablă cutată T45 – 110 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "35",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X36",
+      "cod": "ARP20MAT050",
+      "denumire": "Ruperea pantei concavă – 208 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "36",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X37",
+      "cod": "ARP20MAT050",
+      "denumire": "Ruperea pantei convexă – 208 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "37",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X38",
+      "cod": "ARP25MAT050",
+      "denumire": "Ruperea pantei concavă – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "38",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X39",
+      "cod": "ARP25MAT050",
+      "denumire": "Ruperea pantei convexă – 250 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "39",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    },
+    {
+      "cheie": "X40",
+      "cod": "ARPR3MAT050",
+      "denumire": "Ruperea pantei concavă Retro – 312 mm / 2 m – mat – 0,50 mm",
+      "cantitate": "40",
+      "invelitoare": null,
+      "culoare": {
+        "ral": "RAL 7016",
+        "finisaj": "mat",
+        "grosime": "0,50 mm"
+      }
+    }
+  ],
+  "sipci": [],
+  "zonaB": [
+    {
+      "denumire": "Manoperă montaj",
+      "um": "lucrare",
+      "cantitate": "1",
+      "sumaLei": "12500",
+      "contineTva": false,
+      "preiaInFactura": false
+    }
+  ]
+}

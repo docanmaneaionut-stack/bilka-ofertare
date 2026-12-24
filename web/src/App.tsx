@@ -17,6 +17,7 @@ import { Utilizatori } from "./pages/Utilizatori";
 import { Export } from "./pages/Export";
 import { CalculProba } from "./pages/CalculProba";
 import { CursBnr } from "./pages/CursBnr";
+import { ServerSiCopii } from "./pages/ServerSiCopii";
 import { Ofertare } from "./pages/Ofertare";
 import { Oferte } from "./pages/Oferte";
 import { Comenzi } from "./pages/Comenzi";
@@ -106,6 +107,7 @@ function Pagini() {
                 <Route path="export" element={<Export />} />
                 <Route path="calcul-proba" element={<CalculProba />} />
                 <Route path="curs" element={<CursBnr />} />
+                <Route path="server" element={<ServerSiCopii />} />
               </>
             )}
             <Route path="firme" element={<Firme />} />

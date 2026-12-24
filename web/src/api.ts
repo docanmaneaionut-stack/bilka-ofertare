@@ -422,6 +422,21 @@ export const apiUtilizatori = {
 
 export const URL_EXPORT = `${BAZA_API}/api/adm/export`;
 
+// S34 (FISA-SERVER M3): pagina „Server și copii” — doar Admin general; serverul doar citește fișierele de stare
+export type LocCopii = { loc: 1 | 2 | 3; ultimaReusita: { cand: string; marimeOcteti: number } | null; veche: boolean; ultimaEsuata: { cand: string } | null };
+export type StareServer = {
+  versiune: { commit: string; data: string | null };
+  oraServer: string;
+  fus: string;
+  pornitLa: string;
+  spatiu: { liberOcteti: number; totalOcteti: number } | null;
+  // null = pe această instalare copiile automate nu sunt pornite
+  copii: { locuri: LocCopii[] } | null;
+};
+export const apiServer = {
+  stare: () => cerere<StareServer>("/api/adm/server"),
+};
+
 // --- Calcul de proba (MOT, Zona tehnica, doar Admin general) ---
 
 const BAZA_MOT = "/api/mot";

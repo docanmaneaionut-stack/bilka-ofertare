@@ -28,6 +28,9 @@ export const env = {
   productie,
   // S34 (FISA-SERVER P2): folderul interfetei construite (web/dist), servit de server doar in productie
   webDist: process.env.WEB_DIST?.trim() ? path.resolve(process.env.WEB_DIST.trim()) : null,
+  // S34 (FISA-SERVER M3): folderul cu fisierele de stare ale copiilor, lasate de scripturile serverului si citite de
+  // pagina „Server si copii”; fara el (calculatorul din birou), pagina spune ca nu sunt pornite copii automate
+  stareDir: process.env.STARE_DIR?.trim() ? path.resolve(process.env.STARE_DIR.trim()) : (null as string | null),
   databaseUrl: required("DATABASE_URL"),
   sessionSecret: required("SESSION_SECRET"),
   port: Number(process.env.PORT ?? 4000),

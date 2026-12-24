@@ -10,7 +10,9 @@ import { lpRouter } from "../lp/routes.js";
 import { impRouter } from "../imp/routes.js";
 import { env } from "../../env.js";
 import { prisma } from "../../db/prisma.js";
+import { citesteVersiunea } from "../../versiune.js";
 import { scrieExport } from "./exportDate.js";
+import { stareaServerului } from "./stareServer.js";
 
 export const admRouter = Router();
 
@@ -25,6 +27,13 @@ admRouter.use("/lp", lpRouter);
 admRouter.use("/imp", impRouter);
 admRouter.use("/con/firme", firmeRouter);
 admRouter.use("/con/utilizatori", utilizatoriRouter);
+
+// S34 (FISA-SERVER M3): pagina „Server si copii” - doar Admin general. Softul doar citeste fisierele de stare
+// lasate de scripturile serverului (STARE_DIR); nu tine chei si nu porneste copii.
+const PORNIT_LA = new Date(Date.now() - Math.round(process.uptime() * 1000));
+admRouter.get("/server", cereRol("ADMIN_GENERAL"), async (_req, res) => {
+  res.json(await stareaServerului({ stareDir: env.stareDir, dateDir: env.dateDir, pornitLa: PORNIT_LA, versiune: citesteVersiunea() }));
+});
 
 // export "descarca tot" (fisa CONTURI §8.4): Admin general - tot; Administratorul
 // (S17a) - exportul de firma: doar datele firmei lui, fara parole

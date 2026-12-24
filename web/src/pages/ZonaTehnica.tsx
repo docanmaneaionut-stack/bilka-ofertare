@@ -52,6 +52,9 @@ export function ZonaTehnica({ utilizator, onLogout }: { utilizator: Utilizator; 
               <NavLink to="/zona-tehnica/curs" className={clasa}>
                 Curs BNR
               </NavLink>
+              <NavLink to="/zona-tehnica/server" className={clasa}>
+                Server și copii
+              </NavLink>
             </>
           )}
           <NavLink to="/cont" className={clasa}>

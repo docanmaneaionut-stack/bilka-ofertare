@@ -3014,3 +3014,37 @@ button.fata-de-legatura {
     margin-left: auto;
   }
 }
+
+/* S34 (FISA-SERVER M3): pagina „Server și copii” — rânduri etichetă / valoare; pe ecran îngust, una sub alta */
+.server-randuri {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.server-rand {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) 1fr;
+  gap: 4px 16px;
+  align-items: baseline;
+}
+.server-rand dt {
+  color: var(--text-secundar, #64748b);
+}
+.server-rand dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.server-rand .semn-copie-veche,
+.server-rand .copie-esuata {
+  display: block;
+  color: var(--rosu);
+}
+.server-rand .copie-esuata {
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .server-rand {
+    grid-template-columns: 1fr;
+  }
+}

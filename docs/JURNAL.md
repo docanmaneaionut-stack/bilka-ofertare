@@ -1499,3 +1499,59 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 - Push-ul îl face Ionuț: `git push origin main`.
 
 **Următorul pas propus:** verificarea opririi 1 de către Claude chat. Oprirea 2 (măsurătoarea probei, datele de probă, pagina „Server și copii”) nu se începe până atunci.
+
+## 2026-12-24 — Prima legătură la server (o singură probă, la cererea lui Ionuț)
+
+**Obiectiv:** excepție de la „nu te lega la server până la S35”, cerută de Ionuț în timpul opririi 2 din S34: prima legătură la serverul ROMARG (`docs/FISA-SERVER.md`, capitolul 5), după ce Ionuț a pus cheia lui Code în panoul furnizorului și a reinstalat serverul cu ea (Ubuntu Server 24.04 LTS Minimal).
+
+**Rezultat: a mers.**
+- Legătura s-a făcut cu cheia proiectului (`%USERPROFILE%\.ssh\id_ed25519_roofdata_app`), **fără parolă** (`BatchMode`, cu intrarea pe parolă oprită în comandă), ca `root`, la adresa din fișă.
+- **Amprenta serverului** (cheia lui ED25519): `SHA256:TjkwA7tflDxEjzf/GI1R+m/FAqNFlTpJM/pXQvEb0RE`. E scrisă în fișierul proiectului din `.ssh` — `%USERPROFILE%\.ssh\known_hosts_roofdata_app` (în afara depozitului) —, nu în `known_hosts` al contului Windows. De acum legăturile o verifică strict, cu acest fișier.
+- S-a rulat o singură comandă, care nu schimbă nimic: `whoami` (`root`) și versiunea sistemului (Ubuntu 24.04.5 LTS, nucleul 6.8.0-155-generic).
+
+**De știut:**
+- Pe server nu s-a schimbat nimic și nu s-a mai făcut nimic. Intrarea cu parolă a lui root, dată de furnizor, rămâne de închis la S35 (`pregateste-sistemul`).
+- Fiindcă intrarea cu cheia merge, scriptul `pune-cheia` (decizia 22) rămâne pentru cazul în care n-ar merge și pentru un server nou.
+- Dacă serverul e reinstalat din nou, amprenta lui se schimbă și legătura va fi refuzată până când Ionuț hotărăște înlocuirea ei în fișierul proiectului.
+
+## 2026-12-24 — S34, oprirea 2 din trei: măsurătoarea probei, datele de probă, pagina „Server și copii”
+
+**Obiectiv:** oprirea 2 din planul S34 (`docs/verificari/S34-plan.md`; `docs/FISA-SERVER.md` v1.3, capitolul 4 — M1, M2, M3, „date-de-proba” — și capitolul 10, punctele 4, 9, 12), după îndreptarea mică de la punctul 19. Fără migrare; `mot/` neatins; serverul neatins (în afară de proba de legătură cerută de Ionuț, intrarea de mai sus).
+
+**Rezultat:**
+- **Punctul 19 (commitul `c4ad19f`)** — `/api/sanatate` e legată înaintea sesiunii: cu sau fără cookie răspunde la fel, depozitul sesiunilor nu e întrebat, iar cu baza picată dă 503, nu 500. Testul întâi, văzut roșu (4 din 5), apoi codul.
+- **Pagina „Server și copii”** (Zona tehnică, doar Admin general; `GET /api/adm/server`): versiunea softului, ora serverului și fusul mașinii, de când merge, spațiul liber pe discul folderului de date, ultima copie reușită din fiecare dintre cele trei locuri — cu semnul roșu „mai veche de 36 de ore” — și ultima eșuată, dacă e mai nouă. Pagina doar citește; de aici nu se pornește nicio copie. Fără migrare.
+- **Fișierele de stare ale copiilor** (format hotărât acum, de mine; scripturile de la oprirea 3 îl scriu): în folderul din setarea nouă `STARE_DIR`, câte un fișier pe loc — `loc1.stare`, `loc2.stare`, `loc3.stare` —, un rând pe copie: `<când, ISO cu fus>;<reusita|esuata>;<octeți>`. Rândurile goale, cu `#` sau stricate sunt sărite. Fără `STARE_DIR`: „Pe această instalare copiile automate nu sunt pornite.”
+- **Scriptul de măsurare** — `server/scripts/proba/masoara-b.mjs` (Node simplu): B1 deschiderea ofertei, B2 salvarea produselor, B3 PDF-ul ofertei (prima rulare separat), B4 formularul Bilka, B5 cinci PDF-uri deodată; 3 rulări de încălzire, 20 măsurate; tabel cu median, al 95-lea procent, maxim și un fișier cu toate valorile. Lucrează doar cu un cont al unei firme de probă (firma poartă în denumire „(firmă de probă)”; altfel refuză) și refuză parola în linia de comandă.
+- **Oferta lungă de probă** — `server/scripts/proba/oferta-lunga.json`: acoperișul ofertei-model E01 + 40 de accesorii + un supliment = 68 de linii, scrisă pe codurile produselor (aceeași pe orice mașină cu catalogul din `docs/import/Bilka`).
+- **Datele de probă** — `npm run date-de-proba` (`server/scripts/proba/dateDeProba.ts`): listele din seed, contul de probă al lui Ionuț (Admin general, parolă de început aleatoare, „trebuie schimbată”) și contul de rezervă (parolă aleatoare, pe care n-o arată nimeni), catalogul Bilka importat și activat (3425 de produse), două firme de probă cu șablonul de referință al formularului Bilka, șapte conturi pe roluri, cinci oferte-model (E01, E02, E04, E08, E12) cu cifrele etaloanelor la zero diferență — scriptul se oprește cu eroare la orice diferență — și oferta lungă.
+- **Rularea de referință de la birou** — `server/scripts/proba/rulare-de-referinta.mjs`; raportul, cu toate valorile: `docs/verificari/S34-proba-birou.md` (și `S34-proba-birou/*.json`). Medianele, în milisecunde, modul de lucru / modul de producție: B1 655,6 / 659,1 · B2 730,3 / 722,7 · B3 842,5 / 849,9 (prima rulare 1463,8 / 1271,1) · B4 543,2 / 526,3 · B5 1816,7 / 1776,4. Cele două feluri dau practic aceleași cifre (sub 4 % între mediane). Calculatorul: Intel Core i7-1260P, 16 GB.
+- **Condițiile rulării (punctul 4), ținute:** fiecare fel pe o schemă goală făcută pentru rulare și ștearsă la sfârșit (`ofertare_dev · schema test_proba_referinta_lucru`, apoi `…_productie`) — nu schema suitei și nu baza de lucru; numele bazei arătat înainte, fără utilizator și parolă; setările doar din mediul comenzii (citirea lui `.env` oprită pentru programele pornite de rulare); folder de date propriu, cu „test” în nume, șters la sfârșit; portul 4010; `/api/sanatate` al instanței de lucru întrebat înainte și după — `ok` de fiecare dată. După rulare am verificat că schemele nu mai există.
+
+**De unde vine parola contului de măsurătoare (punctul 9):**
+- *La birou:* o face rularea de referință, pe loc (aleatoare), o ține doar în memoria ei și o dă programelor prin variabila de mediu `PROBA_PAROLA` — întâi lui `date-de-proba` (care o pune contului `agent1@proba.local`), apoi scriptului de măsurare. Dispare odată cu schema rulării. Nu e afișată și nu ajunge în niciun fișier.
+- *Pe server (propunere, se construiește la oprirea 3):* o face scriptul de instalare, pe server, și o ține în fișierul de setări al serverului, citibil doar de root, lângă celelalte secrete; `date-de-proba` și scriptul de măsurare o primesc tot prin `PROBA_PAROLA`, din mediul comenzii. Dacă măsurătoarea se rulează de la birou spre server, valoarea e citită prin SSH direct în mediul comenzii, fără afișare. În niciun caz nu trece prin chat, JURNAL sau git.
+- Parolele de început ale celorlalte conturi de probă nu se afișează: se scriu doar dacă se cere, într-un fișier nou (`PROBA_FISIER_PAROLE`, cale întreagă, niciodată suprascris), de unde Ionuț își ia parola contului lui și apoi șterge fișierul.
+
+**Ce ajunge în instanța de lucru de la birou (punctul 12):** doar legătura „Server și copii” din Zona tehnică, vizibilă numai pentru Admin general; pagina arată versiunea („dezvoltare”), ora, de când merge programul, spațiul liber și propoziția „Pe această instalare copiile automate nu sunt pornite.” Nimic altceva nu se schimbă la birou: scripturile de probă nu sunt rulate de nimeni singure, iar `date-de-proba` refuză baza de lucru.
+
+**Hotărâri luate la construcție, de verificat de Claude chat:**
+1. `date-de-proba` **refuză mai strict decât cere fișa**: nu doar pe o bază cu clienți, oferte sau comenzi, ci și cu firme sau conturi (deci și a doua rulare); în afara producției refuză și dacă baza (ori schema) sau folderul de date nu au „test” în nume.
+2. **Ofertele-model sunt construite cu funcțiile testelor** (`server/tests/etalonApi.ts`, `server/tests/etalon/incarcaEtalon.ts`), ca să nu existe o a doua scriere a aceleiași logici. Urmare pentru oprirea 3: pe server, `date-de-proba` are nevoie de folderele `server/tests/`, `docs/etalon/`, `docs/import/Bilka/`, `docs/Liste/Bilka/2026-09/` și de `tsx` — deci se rulează din containerul de teste (cel în care rulează și suita pe server), nu din imaginea de producție.
+3. **B5 se face pe cinci oferte lungi la fel, nu pe una** (motivul, mai jos). Scriptul de măsurare creează deci cinci oferte lungi la fiecare rulare — doar în firma de probă.
+4. Contul de măsurătoare (`agent1@proba.local`) **nu e marcat „trebuie schimbată”** (îl folosește un script); toate celelalte conturi de probă sunt marcate.
+5. Testul datelor de probă (`adm-s34c`) își ține schema lui în baza de test, `test_date_proba` (ca `test_restore`), golită la fiecare rulare; schema rămâne în bază între rulări.
+
+**Observație — o slăbiciune veche, în zona înghețată, neatinsă:** două PDF-uri de același fel ale **aceleiași** oferte, făcute în aceeași secundă, primesc același nume de fișier (numele ține ora până la secundă), iar al doilea îl rescrie pe primul — și dacă primul tocmai se descarcă, descărcarea se rupe. Am dat de ea la prima încercare a rulării de referință (B5 pe o singură ofertă s-a oprit de două ori; ambele încercări au lucrat pe scheme de test proprii, șterse la oprire). În folosirea obișnuită ar cere două apăsări în aceeași secundă pe aceeași ofertă, iar cele două fișiere ar avea același conținut. Nu am schimbat nimic: e de hotărât de Ionuț și Claude chat dacă intră ca BUG.
+
+**Verificări:**
+- testele noi, văzute roșii înaintea codului: `server/tests/adm-s34b.test.ts` (16 — pagina), `server/tests/adm-s34c.test.ts` (24 — datele de probă și scriptul de măsurare), `web/src/pages/serverSiCopii.test.tsx` (13); cele 5 teste de la punctul 19 sunt în `adm-s34a.test.ts`;
+- suita întreagă de server: **63 de fișiere, 773 de teste verzi**; etaloanele **14 / 14**; `tsc --noEmit` curat. La prima rulare întreagă un fișier vechi (`ofe-s26b`) a picat din vina testului nou `adm-s34b`, care luase două serii de ofertă folosite acolo; i-am dat serii proprii și am rulat din nou toată suita;
+- ecran: **28 de fișiere, 346 de teste verzi**; `tsc -b` curat; oxlint 38 de avertismente (pragul); `vite build` trece;
+- în browser, pe instanța de test (4010 / 5175): `server/scripts/verificari-browser/s34b-server-si-copii.cjs` — 17 / 17 fără fișiere de stare, 23 / 23 cu fișiere de stare de probă; capturile, pe ecran lat și la 390 px, în `docs/verificari/S34-capturi/`;
+- `git diff v0.4-comenzi -- server/src/modules/mot`: 0 linii; `docs/etalon`: neatins; niciun secret în ce s-a comis (doar valori inventate în teste);
+- instanța de lucru (4000 / 5173) a răspuns `ok` la `/api/sanatate` după fiecare salvare și la sfârșit; instanța de test a fost oprită.
+
+**Documentele lui Claude chat**, comise separat, neschimbate: `a87190e` (FISA-SERVER v1.3, PREGATIRE-FAZA-3 v2.7, PLAN v0.75) și `e75def4` (FISA-SERVER v1.4, PREGATIRE-FAZA-3 v2.8, PLAN v0.76 — apărute pe disc în timpul opririi).
+
+**Următorul pas:** Claude chat verifică oprirea 2. Oprirea 3 (fișierele serverului: imaginea, compunerea, scripturile de pe server și de pe calculatorul din birou) **nu e începută**. De ținut minte pentru ea: punctele 21, 22 și 23 din capitolul 10 și cele două urmări de mai sus (formatul fișierelor de stare; unde rulează `date-de-proba` pe server).
