@@ -134,3 +134,25 @@ Punctul 49.5 spune că în ziua mutării orice altă diferență decât „gol /
 **c. „Gol” / „necompletat”** (`comanda.clientLocalitate`, 1 rând): îngăduința de la punctul 49.5 — `--ingaduie-gol-necompletat`. În ziua mutării numărul poate fi altul (se lucrează până atunci); scriptul numește de fiecare dată tabelul, coloana și numărul de rânduri.
 
 **d. De știut pentru ziua mutării:** exportul trebuie făcut cu nimeni lucrând în soft și **o singură dată** (sau, dacă se reface, se trimite ultimul); cele 2.100 de sesiuni nu se mută (toți intră din nou).
+
+## 8. A doua oară, după completări (25 decembrie 2026, punctul 53.5)
+
+Făcută din nou, la birou, **cu aceeași comandă care va rula în ziua mutării** (53.4), oprită înaintea serverului:
+
+`instalare/de-la-birou/trimite-exportul.sh <export-2026-12-24.zip> --doar-proba --ingaduie-gol-necompletat comanda.clientLocalitate`
+
+Softul la commitul `44a374e` (BUG-42, BUG-44 și completările de la punctele 53 și 54). Același export al lui Ionuț din 24.12.2026, din folderul mutării. Baza de lucru a fost **doar citită, o singură dată** (dovada); exportul a fost restaurat într-o schemă de test făcută pentru asta (`test_mutare_birou`), ștearsă la sfârșit împreună cu folderul ei. Serverul nu a fost întrebat și nu a primit nimic. Totul a ținut **17 secunde** (restaurarea: 3 secunde, 0 avertizări). Ieșirea întreagă a comenzii a rămas pe calculator, în folderul mutării (în afara depozitului); aici sunt doar numărători, nume de tabele și de coloane.
+
+| Ce era așteptat (53.5) | Ce a ieșit |
+|---|---|
+| Rândurile de jurnal ale exporturilor — lăsate deoparte, numite și numărate | **Da: 2 rânduri** din `jurnal_intrare` (entitatea „Export”, scrise la sau după clipa exportului, 24.12.2026 14:28:43 UTC) — în afara numărătorilor și a sumelor. Cu ele lăsate deoparte, exportul și baza au **aceleași numărători la toate cele 46 de tabele** (14.560 de rânduri) și aceleași 182 de fișiere. |
+| Singura diferență de conținut: `comanda.clientLocalitate`, îngăduită | **Da: 1 rând**, „gol” devenit „necompletat”, în coloana `clientLocalitate` — îngăduită anume, pe coloana numită. |
+| `updatedAt` la `oferta` și `utilizator` (BUG-42) | **Nu mai diferă**: cele două tabele ies la fel până la ultimul caracter. |
+| Restul, întocmai | **Da**: 44 de tabele din 46 la fel până la ultimul caracter; migrările aceleași (33); contoarele celor 5 serii aceleași; fișierele aceleași, cu aceleași sume; toate cele 153 de fișiere numite în bază, găsite (150 scrise ca pe Windows, 3 ca pe Linux); propuneri de import neconfirmate: 0. |
+| Ce s-a scris în bază după export se arată ca atare | **`curs_valutar`: 1 rând** schimbat după clipa exportului — coloana `preluatLa` (clipa la care softul a luat cursul), valoarea cursului aceeași. E urma lui BUG-44: până la îndreptare, softul își rescria singur cursul deja ținut. Scriptul o spune limpede („Softul a luat singur cursul zilei după export: fă un export nou — două minute”). |
+
+**Rezultatul comenzii: „nu trece”** — și e răspunsul corect: exportul din 24.12 **nu mai e la zi** (rândul de curs rescris după el). Nu e o pierdere de date și nu e o diferență a restaurării; în ziua mutării se face oricum un export nou, iar BUG-44 fiind îndreptat, softul nu își mai rescrie singur cursul în zilele fără curs nou. Fără rândul de curs, proba ar fi trecut: singura altă diferență e cea îngăduită.
+
+**Nimic nu a fost îndreptat** după această rulare (53.5: „orice altceva se raportează; nimic nu se îndreaptă fără hotărâre”) — și nu a apărut nimic în afara celor așteptate.
+
+De știut pentru ziua mutării: sesiunile de intrare (2.100 de rânduri) nu se mută — toți intră din nou; rândurile brute ale celor 3 propuneri de import nu trec prin export (propunerile sunt toate confirmate sau anulate).
