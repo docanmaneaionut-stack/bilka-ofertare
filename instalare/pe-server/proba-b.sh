@@ -81,6 +81,17 @@ rezumat_memorie() {
     }' "$csv"
 }
 
+# O măsurătoare nouă nu scrie peste cea dinainte: valorile ei brute rămân, cu clipa lor în nume.
+pastreaza_masuratoarea_dinainte() {
+  local coada fisier clipa
+  [[ -f "$PROBA/$ETICHETA_MASURATORII.json" ]] || return 0
+  clipa="$(date -r "$PROBA/$ETICHETA_MASURATORII.json" +%Y-%m-%d_%H%M%S)"
+  for coada in .json -memorie.csv -memorie.txt; do
+    fisier="$PROBA/$ETICHETA_MASURATORII$coada"
+    if [[ -f "$fisier" ]]; then mv -n "$fisier" "$PROBA/$ETICHETA_MASURATORII-$clipa$coada"; fi
+  done
+}
+
 principal() {
   cere_root
   # contul de măsurătoare și oferta lungă sunt ale datelor de probă: pe date reale nu au ce căuta
@@ -93,6 +104,7 @@ principal() {
   # ca operație, abia după ramura „parola”: parola de măsurătoare nu are ce căuta într-un jurnal
   ca_operatie proba-b "$@"
   mkdir -p "$PROBA"
+  pastreaza_masuratoarea_dinainte
   local iesire="/tmp/masuratoare-b-$ETICHETA_MASURATORII.json" memorie="$PROBA/$ETICHETA_MASURATORII-memorie.csv" semn urmaritor cod=0 cgroup varf
   export PROBA_PAROLA
   PROBA_PAROLA="$(cere_setare PROBA_PAROLA)"

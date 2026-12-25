@@ -1,0 +1,19 @@
+Baza: 46 de tabele comparate (s0: 17.11 (Debian 17.11-1.pgdg13+2), icu: und; s0-la-sfarsit: 17.11 (Debian 17.11-1.pgdg13+2), icu: und).
+   toate tabelele: același număr de rânduri și aceeași sumă de control.
+Migrările: s0 33, s0-la-sfarsit 33 — aceleași.
+Contoarele seriilor (seria: ultimul număr dat la s0 / la s0-la-sfarsit): DMG: 17 / 17 — la fel.
+Ce nu trece prin export:
+   _prisma_migrations: s0 33 rânduri, s0-la-sfarsit 33 — evidența migrărilor o scrie fiecare instalare pentru ea: se compară ca listă (numele și suma fiecărei migrări).
+   session: s0 7 rânduri, s0-la-sfarsit 7 — sesiunile de intrare nu se mută: după mutare fiecare intră din nou, cu parola lui.
+   coloana import_propunere.randuri (1 rânduri la s0): exportul nu poartă rândurile brute ale propunerilor de import (sunt mari; fișierele brute sunt pe disc); propunerea restaurată e marcată și nu se mai poate confirma.
+Fișierele: s0 (573 fișiere, 746867343 octeți) față de s0-la-sfarsit (573 fișiere, 746867343 octeți) — aceleași, cu aceleași sume.
+Fișierele numite în bază, la s0: 559, din care negăsite pe disc: 0.
+   oferta_document.fisier: 557 numite, 557 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 557).
+   firma.sablonBilka: 2 numite, 2 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 2).
+   pe disc, nenumite de niciun rând: import: 14.
+Fișierele numite în bază, la s0-la-sfarsit: 559, din care negăsite pe disc: 0.
+   oferta_document.fisier: 557 numite, 557 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 557).
+   firma.sablonBilka: 2 numite, 2 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 2).
+   pe disc, nenumite de niciun rând: import: 14.
+Propunerile de import la s0, pe stări: CONFIRMATA: 1.
+REZULTAT: la fel — tot ce e în prima dovadă e și în a doua.

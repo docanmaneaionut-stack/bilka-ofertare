@@ -550,6 +550,19 @@ descrie("S34, a doua completare — (d) memory.peak la proba B; versiunile imagi
     mkdirSync(cgroup, { recursive: true });
     writeFileSync(path.join(cgroup, "memory.peak"), "2147483648\n");
     expect(peServer("proba-b.sh", `varf_tinut_de_sistem "${px(cgroup)}"`).out.trim()).toBe("2147483648");
+    // a doua masuratoare nu scrie peste prima: valorile brute dinainte raman, cu clipa lor in nume
+    const proba = path.join(lucru, "proba-pastrata");
+    mkdirSync(proba, { recursive: true });
+    const nume = ["server.json", "server-memorie.csv", "server-memorie.txt"];
+    for (const n of nume) writeFileSync(path.join(proba, n), `prima ${n}`);
+    expect(peServer("proba-b.sh", `PROBA="${px(proba)}"; pastreaza_masuratoarea_dinainte`).cod).toBe(0);
+    const ramase = readdirSync(proba).sort();
+    expect(ramase.length).toBe(3);
+    for (const r of ramase) expect(r).toMatch(/^server-\d{4}-\d{2}-\d{2}_\d{6}(-memorie\.csv|-memorie\.txt|\.json)$/);
+    expect(ramase.map((r) => text(path.join(proba, r))).sort()).toEqual(nume.map((n) => `prima ${n}`).sort());
+    expect(peServer("proba-b.sh", `PROBA="${px(proba)}"; pastreaza_masuratoarea_dinainte`).cod).toBe(0);
+    expect(readdirSync(proba).length).toBe(3);
+    expect(text(path.join(PE_SERVER, "proba-b.sh"))).toMatch(/mkdir -p "\$PROBA"\n  pastreaza_masuratoarea_dinainte\n/);
     // pe un sistem fara acest fisier: nimic, fara eroare
     const fara = peServer("proba-b.sh", `varf_tinut_de_sistem "${px(path.join(lucru, "nu-exista"))}"`);
     expect(fara.cod, fara.err).toBe(0);
