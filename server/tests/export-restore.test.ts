@@ -63,6 +63,8 @@ beforeAll(async () => {
   firmaB = (await prisma.firma.create({ data: { denumire: "Firma Export B", cui: "ROB1", nrRegCom: "JB1", adresa: "B", telefon: "2", email: "fb@exemplu.local" } })).id;
   const adminFirma = await creeazaUtilizatorTest(EMAIL_EXPORT_FIRMA, "ADMINISTRATOR", { firmaId: firmaA, serieOferta: "EXF", adaosProcent: 1 });
   const agentB = await creeazaUtilizatorTest("export-firma-b@exemplu.local", "AGENT", { firmaId: firmaB, serieOferta: "EXB", adaosProcent: 1 });
+  // BUG-42: un cont legat de administratorul lui (legatura se pune la restaurare printr-o a doua scriere)
+  await creeazaUtilizatorTest("export-subordonat@exemplu.local", "AGENT", { firmaId: firmaA, administratorId: adminFirma.id, serieOferta: "EXS", adaosProcent: 1 });
   const azi = new Date("2026-10-29T00:00:00Z");
   await prisma.cursValutar.upsert({ where: { data_moneda: { data: azi, moneda: "EUR" } }, update: {}, create: { data: azi, moneda: "EUR", curs: "5.3485", sursa: "test" } });
   await prisma.contorSerie.upsert({ where: { serie: "EXF" }, update: {}, create: { serie: "EXF", ultimulNumar: 2 } });
@@ -268,6 +270,19 @@ describe("Export 'descarca tot' si restaurare", () => {
     const cursA = await prisma.cursValutar.count();
     expect(await prismaRestore.cursValutar.count()).toBe(cursA);
     expect((await prismaRestore.contorSerie.findUnique({ where: { serie: "EXF" } }))?.ultimulNumar).toBe(2);
+  });
+
+  // BUG-42 (FISA-SERVER cap. 10, pct. 53.2): randurile legate de alt rand din acelasi tabel primesc legatura printr-o
+  // a doua scriere; ea nu are voie sa mute „data ultimei modificari” la clipa restaurarii
+  it("BUG-42: contul legat de administratorul lui si oferta legata de alta oferta isi pastreaza updatedAt din export", async () => {
+    const conturi = await prismaRestore.utilizator.findMany({ where: { administratorId: { not: null } }, select: { id: true, updatedAt: true }, orderBy: { id: "asc" } });
+    expect(conturi.length).toBeGreaterThanOrEqual(1);
+    const conturiSursa = await prisma.utilizator.findMany({ where: { id: { in: conturi.map((c) => c.id) } }, select: { id: true, updatedAt: true }, orderBy: { id: "asc" } });
+    expect(conturi.map((c) => [c.id, c.updatedAt.toISOString()])).toEqual(conturiSursa.map((c) => [c.id, c.updatedAt.toISOString()]));
+    const oferte = await prismaRestore.oferta.findMany({ where: { OR: [{ completareLaId: { not: null } }, { preluataDinId: { not: null } }, { variantaDinId: { not: null } }] }, select: { id: true, updatedAt: true }, orderBy: { id: "asc" } });
+    expect(oferte.map((o) => o.id)).toEqual(expect.arrayContaining([ofertaA2, ofertaA2Varianta]));
+    const oferteSursa = await prisma.oferta.findMany({ where: { id: { in: oferte.map((o) => o.id) } }, select: { id: true, updatedAt: true }, orderBy: { id: "asc" } });
+    expect(oferte.map((o) => [o.id, o.updatedAt.toISOString()])).toEqual(oferteSursa.map((o) => [o.id, o.updatedAt.toISOString()]));
   });
 
   it("exportul de firma (Administrator): doar datele firmei lui, fara parole, fara propunerile de import; restaurarea il refuza", { timeout: 120_000 }, async () => {

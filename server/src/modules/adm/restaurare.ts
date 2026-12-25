@@ -108,8 +108,9 @@ export async function restaureaza(prisma: PrismaClient, caleZip: string, dateDir
         if (randuri.length === 0) continue;
 
         if (model === "Utilizator") {
-          // parola din _sistem, apoi legatura administrator -> subordonat (auto-referinta)
-          const legaturi = randuri.filter((r) => r.administratorId).map((r) => ({ id: r.id as string, administratorId: r.administratorId as string }));
+          // parola din _sistem, apoi legatura administrator -> subordonat (auto-referinta).
+          // BUG-42: a doua scriere poarta updatedAt din export - altfel Prisma l-ar pune la clipa restaurarii
+          const legaturi = randuri.filter((r) => r.administratorId).map((r) => ({ id: r.id as string, administratorId: r.administratorId as string, updatedAt: r.updatedAt }));
           randuri = randuri.map((r) => ({
             ...r,
             administratorId: null,
@@ -117,18 +118,18 @@ export async function restaureaza(prisma: PrismaClient, caleZip: string, dateDir
             parolaTrebuieSchimbata: parole.has(r.id as string) ? r.parolaTrebuieSchimbata : true,
           }));
           for (const lot of loturi(randuri)) await t.utilizator.createMany({ data: lot });
-          for (const l of legaturi) await t.utilizator.update({ where: { id: l.id }, data: { administratorId: l.administratorId } });
+          for (const l of legaturi) await t.utilizator.update({ where: { id: l.id }, data: { administratorId: l.administratorId, updatedAt: l.updatedAt } });
           continue;
         }
 
         if (model === "Oferta") {
           // legaturile ofertei catre ea insasi (completarea, preluarea preturilor; S33, migrarea 32: varianta din
-          // care a fost facuta) se pun dupa ce exista toate ofertele, ca la administrator -> subordonat
+          // care a fost facuta) se pun dupa ce exista toate ofertele, ca la administrator -> subordonat (si tot cu updatedAt din export: BUG-42)
           const legaturi = randuri
             .filter((r) => r.completareLaId || r.preluataDinId || r.variantaDinId)
-            .map((r) => ({ id: r.id as string, completareLaId: (r.completareLaId as string | null) ?? null, preluataDinId: (r.preluataDinId as string | null) ?? null, variantaDinId: (r.variantaDinId as string | null) ?? null }));
+            .map((r) => ({ id: r.id as string, completareLaId: (r.completareLaId as string | null) ?? null, preluataDinId: (r.preluataDinId as string | null) ?? null, variantaDinId: (r.variantaDinId as string | null) ?? null, updatedAt: r.updatedAt }));
           for (const lot of loturi(randuri.map((r) => ({ ...r, completareLaId: null, preluataDinId: null, variantaDinId: null })))) await t.oferta.createMany({ data: lot });
-          for (const l of legaturi) await t.oferta.update({ where: { id: l.id }, data: { completareLaId: l.completareLaId, preluataDinId: l.preluataDinId, variantaDinId: l.variantaDinId } });
+          for (const l of legaturi) await t.oferta.update({ where: { id: l.id }, data: { completareLaId: l.completareLaId, preluataDinId: l.preluataDinId, variantaDinId: l.variantaDinId, updatedAt: l.updatedAt } });
           continue;
         }
 
