@@ -289,7 +289,7 @@ construieste_imaginea_de_teste() {
   construieste --file "$folder/instalare/Dockerfile" --target teste --tag "ofertare-teste:$eticheta" "$folder"
 }
 
-# versiunile exacte ale programelor din imaginile care merg (compunerea cere „caddy:2”: aici se vede ce a venit)
+# versiunile exacte ale programelor din imaginile care merg (compunerea cere versiuni fixate; aici se vede ce merge de fapt)
 versiunile_imaginilor() {
   printf 'baza:             %s\n' "$(compunere exec -T baza postgres --version 2> /dev/null | tr -d '\r' | head -n 1 || true)"
   printf 'proxy:            %s\n' "$(compunere exec -T proxy caddy version 2> /dev/null | tr -d '\r' | head -n 1 || true)"

@@ -282,6 +282,8 @@ descrie("S34, oprirea 3 — imaginea, compunerea, proxy-ul (citite ca text)", ()
   it("compunerea, proxy-ul: singurul cu porturi publicate (80 și 443); jurnale cu mărime limitată la toate", () => {
     const p = serviciu("proxy");
     expect(p).toMatch(/image: caddy:2/);
+    // S35, oprirea 2, pasul 9: versiunea e fixata la cea vazuta mergand pe server, ca proxy-ul sa nu se schimbe singur la o construire viitoare
+    expect(p, "versiunea de Caddy nu e fixată").toMatch(/^\s+image: caddy:2\.\d+\.\d+$/m);
     expect(p).toMatch(/ports:\n\s+- "80:80"\n\s+- "443:443"\n/);
     expect(compunere().match(/ports:/g)).toHaveLength(1);
     for (const s of ["baza", "aplicatie", "proxy", "teste", "date-de-proba"]) expect(serviciu(s), s).toMatch(/logging: \*jurnale/);

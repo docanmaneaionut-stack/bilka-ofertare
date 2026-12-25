@@ -81,7 +81,7 @@ services:
 
   # Proxy-ul: singurul serviciu văzut din afară. 80 duce la 443; certificatul e luat și înnoit automat.
   proxy:
-    image: caddy:2
+    image: caddy:2.11.9
     restart: unless-stopped
     depends_on:
       - aplicatie
