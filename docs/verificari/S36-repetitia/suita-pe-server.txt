@@ -1,0 +1,79 @@
+=== operatia teste · inceputa la 2026-12-25T17:24:04+02:00
+ ✓ tests/imp-import.test.ts (12 tests) 8733ms
+ ✓ tests/adm-ordine-finisaj.test.ts (4 tests) 2214ms
+ ✓ tests/adm-s34a-azi.test.ts (8 tests) 1115ms
+ ✓ tests/adm-s34a.test.ts (51 tests | 2 skipped) 5409ms
+ ✓ tests/adm-s34b.test.ts (16 tests) 4495ms
+ ✓ tests/adm-s34c.test.ts (24 tests) 29573ms
+ ✓ tests/adm-s34d.test.ts (6 tests) 1431ms
+ ↓ tests/adm-s34e.test.ts (83 tests | 83 skipped)
+ ✓ tests/adm-s34f.test.ts (33 tests | 27 skipped) 279ms
+ ✓ tests/adm-s36a.test.ts (53 tests | 29 skipped) 36777ms
+ ✓ tests/auth.test.ts (3 tests) 1505ms
+ ✓ tests/cat-compartimente.test.ts (5 tests) 2390ms
+ ✓ tests/cat-produse.test.ts (7 tests) 2819ms
+ ✓ tests/cat-referinte.test.ts (3 tests) 1760ms
+ ✓ tests/codIntern.test.ts (4 tests) 7ms
+ ✓ tests/com-comenzi.test.ts (11 tests) 51641ms
+ ✓ tests/com-documente-aviz-fisa.test.ts (6 tests) 66659ms
+ ✓ tests/com-incasari.test.ts (9 tests) 40869ms
+ ✓ tests/com-retururi.test.ts (8 tests) 36600ms
+ ✓ tests/com-s28.test.ts (15 tests) 22517ms
+ ✓ tests/com-s30.test.ts (10 tests) 3898ms
+ ✓ tests/com-s31d.test.ts (23 tests) 22535ms
+ ✓ tests/com-s32a.test.ts (23 tests) 2855ms
+ ✓ tests/com-vanzari.test.ts (9 tests) 29438ms
+ ✓ tests/con-conturi.test.ts (11 tests) 10526ms
+ ✓ tests/curs-regula.test.ts (10 tests) 121ms
+ ✓ tests/curs-s36.test.ts (4 tests) 140ms
+ ✓ tests/export-restore.test.ts (6 tests) 10487ms
+ ✓ tests/imp-sincronizare-activ.test.ts (3 tests) 1063ms
+ ✓ tests/login.test.ts (7 tests) 2045ms
+ ✓ tests/migrari-aditive.test.ts (8 tests) 662ms
+ ✓ tests/mot-cantitati.test.ts (24 tests) 41ms
+ ✓ tests/mot-etalon-incarcare.test.ts (23 tests) 94ms
+ ✓ tests/mot-m1.test.ts (7 tests) 37ms
+ ✓ tests/mot-m2.test.ts (11 tests) 14ms
+ ✓ tests/mot-m3.test.ts (8 tests) 14ms
+ ✓ tests/mot-m4.test.ts (7 tests) 26ms
+ ✓ tests/mot-m9.test.ts (3 tests) 156ms
+ ✓ tests/mot-pachete.test.ts (10 tests) 28ms
+ ✓ tests/mot-preturi.test.ts (17 tests) 16ms
+ ✓ tests/mot-prezentare.test.ts (15 tests) 21ms
+ ✓ tests/mot-proba.test.ts (9 tests) 3695ms
+ ✓ tests/mot-s10.test.ts (14 tests) 224ms
+ ✓ tests/mot-zecimal.test.ts (16 tests) 14ms
+ ✓ tests/ofe-cautare-diacritice.test.ts (6 tests) 4385ms
+ ✓ tests/ofe-documente.test.ts (11 tests) 48651ms
+ ✓ tests/ofe-formular-bilka.test.ts (13 tests) 92464ms
+ ✓ tests/ofe-oferte.test.ts (18 tests) 12941ms
+ ✓ tests/ofe-preturi.test.ts (17 tests) 70898ms
+ ✓ tests/ofe-produse.test.ts (13 tests) 17883ms
+ ✓ tests/ofe-s26a.test.ts (9 tests) 32009ms
+ ✓ tests/ofe-s26b.test.ts (14 tests) 61559ms
+ ✓ tests/ofe-s27.test.ts (7 tests) 14439ms
+ ✓ tests/ofe-s27b.test.ts (10 tests) 5785ms
+ ✓ tests/ofe-s29.test.ts (7 tests) 19854ms
+ ✓ tests/ofe-s29b.test.ts (5 tests) 6246ms
+ ✓ tests/ofe-s30-m13.test.ts (15 tests) 12776ms
+ ✓ tests/ofe-s30.test.ts (6 tests) 7702ms
+ ✓ tests/ofe-s31a.test.ts (7 tests) 11107ms
+ ✓ tests/ofe-s31b.test.ts (8 tests) 20569ms
+ ✓ tests/ofe-s31c.test.ts (13 tests) 36683ms
+ ✓ tests/ofe-s32b.test.ts (25 tests) 33263ms
+ ✓ tests/ofe-s32c.test.ts (9 tests) 18256ms
+ ✓ tests/ofe-s33a.test.ts (31 tests) 65825ms
+ ✓ tests/ofe-s33b.test.ts (23 tests) 41872ms
+ ✓ tests/ofe-s33d.test.ts (10 tests) 9429ms
+ ✓ tests/ofe-s33e.test.ts (28 tests) 68740ms
+ ✓ tests/ofe-s36a.test.ts (8 tests) 20608ms
+ ✓ tests/ofe-s36b.test.ts (8 tests) 11526ms
+ ✓ tests/ofe-statusuri.test.ts (9 tests) 50555ms
+ Test Files  69 passed | 1 skipped (70)
+      Tests  828 passed | 141 skipped (969)
+   Duration  1242.31s (tests 97%, import 2%)
+ ✓ tests/etalon/etalon.test.ts (14 tests) 199ms
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Duration  562ms (tests 45%, transform 33%, import 22%, worker 1%)
+=== incheiat: 2026-12-25T17:44:51+02:00 · cod 0
