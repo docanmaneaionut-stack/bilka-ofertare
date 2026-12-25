@@ -12,7 +12,8 @@
 //     reale, inghetarea (ingheata.sh si pornire.cmd), intoarcerea.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import AdmZip from "adm-zip";
@@ -32,6 +33,11 @@ const INSTALARE = path.join(DEPOZIT, "instalare");
 const PE_SERVER = path.join(INSTALARE, "pe-server");
 const DE_LA_BIROU = path.join(INSTALARE, "de-la-birou");
 const LUCRU = path.join(SERVER, "data-test", "s36a");
+// Exporturile testului NU se scriu în folderul de date al testelor: exportul arhivează tot folderul de date și
+// s-ar citi pe sine la nesfârșit (la prima rulare a suitei întregi a ajuns la 14 GB). Stau în folderul temporar
+// al sistemului, ca la „Descarcă tot” și ca în export-restore.test.ts, și se șterg la sfârșit.
+const EXPORTURI = mkdtempSync(path.join(os.tmpdir(), "ofertare-s36a-"));
+afterAll(() => rmSync(EXPORTURI, { recursive: true, force: true }));
 
 function gasesteBash(): string {
   if (process.platform !== "win32") return "bash";
@@ -387,7 +393,7 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
 
 // ================================================================================================ exportul
 describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, până la dovezi", () => {
-  const zipComplet = path.join(LUCRU, "export-complet.zip");
+  const zipComplet = path.join(EXPORTURI, "export-complet.zip");
   const rezultat = path.join(LUCRU, "proba-de-restaurare.json");
   const nod = (script: string, args: string[], mediu: Record<string, string | undefined> = {}) => spawnSync(process.execPath, [...(script.endsWith(".ts") ? ["--import", "tsx"] : []), path.join(SERVER, "scripts", "mutare", script), ...args], { encoding: "utf8", cwd: SERVER, env: { ...process.env, ...mediu } });
   let firmaId: string;
@@ -414,7 +420,7 @@ describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, p�
     expect(e.fisiereSpuse).toBe(e.fisiere.length);
     expect(e.fisiere.some((f) => f.cale === "sigle/mutare-s36.png" && f.marime === 5)).toBe(true);
     // un export de firma: felul e spus, numele firmei nu iese din script
-    const zipFirma = path.join(LUCRU, "export-firma.zip");
+    const zipFirma = path.join(EXPORTURI, "export-firma.zip");
     await scrieExport(zipFirma, { firmaId });
     const f = citesteExportul(zipFirma);
     expect(f).toMatchObject({ complet: false, tip: "firmă" });
@@ -422,7 +428,7 @@ describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, p�
     // un ZIP oarecare nu e un export
     const oarecare = new AdmZip();
     oarecare.addFile("ceva.txt", Buffer.from("abc"));
-    const zipOarecare = path.join(LUCRU, "oarecare.zip");
+    const zipOarecare = path.join(EXPORTURI, "oarecare.zip");
     oarecare.writeZip(zipOarecare);
     expect(() => citesteExportul(zipOarecare)).toThrow(/nu e un export/);
     // linia de comanda: complet -> 0; de firma -> 2; felul cerut si nepotrivit -> 7
@@ -438,7 +444,7 @@ describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, p�
   it("un export în care toate firmele poartă semnul de probă e „de probă”; cerut ca export de date reale, e refuzat", () => {
     const zip = new AdmZip(zipComplet);
     zip.updateFile("date/firma.csv", Buffer.from(`id,denumire\r\nf1,"Demo Unu SRL ${SEMN_FIRMA_DE_PROBA}"\r\nf2,"Demo Doi SRL ${SEMN_FIRMA_DE_PROBA}"\r\n`));
-    const deProba = path.join(LUCRU, "export-de-proba.zip");
+    const deProba = path.join(EXPORTURI, "export-de-proba.zip");
     zip.writeZip(deProba);
     expect(citesteExportul(deProba)).toMatchObject({ complet: true, deProba: true, firme: 2, firmeDeProba: 2 });
     expect(nod("dovada.mjs", ["export", deProba, "--doar-de-proba"]).status).toBe(0);
@@ -448,7 +454,13 @@ describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, p�
   });
 
   it("export-de-proba refuză o bază în care vreo firmă nu e de probă — și nu scrie niciun fișier", { timeout: 120_000 }, () => {
-    const iesire = path.join(LUCRU, "nu-se-scrie.zip");
+    const iesire = path.join(EXPORTURI, "nu-se-scrie.zip");
+    // un fisier de iesire din folderul de date e refuzat inainte de orice: exportul s-ar arhiva pe sine
+    const inDate = path.join(path.resolve(env.dateDir), "s36a", "s-ar-citi-pe-sine.zip");
+    const refuz = nod("export-de-proba.ts", [inDate]);
+    expect(refuz.status).toBe(2);
+    expect(refuz.stderr).toMatch(/fișierul de ieșire e în folderul de date/);
+    expect(existsSync(inDate)).toBe(false);
     const r = nod("export-de-proba.ts", [iesire]);
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/Refuzat: \d+ din \d+ firme nu au semnul/);
@@ -506,7 +518,7 @@ describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, p�
   });
 
   it("motorul repetiției refuză un export de firmă și o schemă sau un folder rămase de la altă rulare — și nu șterge ce nu a făcut el", { timeout: 120_000 }, async () => {
-    const zipFirma = path.join(LUCRU, "export-firma.zip");
+    const zipFirma = path.join(EXPORTURI, "export-firma.zip");
     const mediu = { PROBA_BAZA_URL: process.env.DATABASE_URL, MUTARE_BAZA_DE_LUCRU_URL: process.env.DATABASE_URL, MUTARE_DATE_DE_LUCRU: path.resolve(env.dateDir) };
     let r = nod("proba-de-restaurare.mjs", ["--export", zipFirma, "--nume", "s36refuz", "--baza-de-lucru", "--rezultat", path.join(LUCRU, "refuz.json")], mediu);
     expect(r.status).toBe(1);

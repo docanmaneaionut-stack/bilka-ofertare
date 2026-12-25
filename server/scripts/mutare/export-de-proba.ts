@@ -6,12 +6,16 @@
 // Refuză dacă în bază e vreo firmă fără semnul „(firmă de probă)”: datele reale se exportă doar din ecran, de
 // Ionuț, cu contul lui.
 //
+// Refuză și un fișier de ieșire așezat în folderul de date: exportul arhivează tot folderul de date și s-ar citi
+// pe sine la nesfârșit (aceeași grijă ca la „Descarcă tot”, care scrie în folderul temporar al sistemului).
+//
 // Folosire, din server/ (adresa bazei și folderul de date: din mediul comenzii):
 //   npx tsx scripts/mutare/export-de-proba.ts <fișierul.zip>
 import "dotenv/config";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { prisma } from "../../src/db/prisma.js";
+import { env } from "../../src/env.js";
 import { scrieExport } from "../../src/modules/adm/exportDate.js";
 import { SEMN_FIRMA_DE_PROBA, esteFirmaDeProba } from "../proba/masoara-b.mjs";
 
@@ -22,6 +26,11 @@ async function principal(): Promise<number> {
     return 2;
   }
   const cale = path.resolve(iesire);
+  const inDate = path.relative(path.resolve(env.dateDir), cale);
+  if (inDate === "" || (!inDate.startsWith("..") && !path.isAbsolute(inDate))) {
+    console.error("Refuzat: fișierul de ieșire e în folderul de date — exportul s-ar arhiva pe sine. Alege un loc din afara lui.");
+    return 2;
+  }
   if (existsSync(cale)) {
     console.error("Refuzat: fișierul există deja; nu scriu peste el.");
     return 2;
