@@ -235,11 +235,15 @@ descrie("S34, oprirea 3 — imaginea, compunerea, proxy-ul (citite ca text)", ()
     const teste = d.slice(d.indexOf(" AS teste"));
     expect(d).toMatch(/^FROM aplicatie AS teste$/m);
     expect(teste).toContain("COPY server/tests ./tests");
-    // vitest își scrie o copie trecătoare a fișierului de setări LÂNGĂ el, în folderul serverului: în ținta de teste
-    // folderul (doar el, nu și ce e în el) e al utilizatorului fără drepturi — altfel suita nu pornește (văzut pe
-    // server, S35, oprirea 2). Imaginea de producție rămâne cu folderul al lui root.
-    expect(teste).toMatch(/^ && chown node:node \.$/m);
-    expect(aplicatie).not.toMatch(/chown node:node \.$/m);
+    // Uneltele de test își fac singure foldere de lucru: vitest își scrie o copie trecătoare a fișierului de setări
+    // LÂNGĂ el (în folderul serverului) și își ține ce a pregătit în node_modules/.vitest-cache, .vite, .vite-temp;
+    // prisma și jiti, în node_modules/.cache. În ținta de teste, cele două foldere — doar ele, nu și ce e în ele —
+    // sunt ale utilizatorului fără drepturi; altfel suita nu pornește (văzut pe server, de două ori, S35, oprirea 2).
+    // Imaginea de producție rămâne cu amândouă ale lui root.
+    expect(teste).toMatch(/^ && chown node:node \. node_modules$/m);
+    expect(aplicatie).not.toMatch(/chown node:node \./);
+    // folderele de lucru cunoscute azi sunt făcute dinainte, cu numele pe care le folosesc uneltele la birou
+    for (const folder of ["node_modules/.vitest-cache", "node_modules/.vite", "node_modules/.vite-temp", "node_modules/.cache"]) expect(teste, folder).toContain(` ${folder}`);
     expect(teste.trim().split("\n").filter((r) => r.startsWith("USER ")).pop()).toBe("USER node");
   });
 
