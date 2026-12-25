@@ -44,10 +44,12 @@ principal() {
       nume="$(basename "$2")"
       [[ "$nume" =~ ^[A-Za-z0-9._-]+\.zip$ ]] || opreste "numele exportului are semne neașteptate (litere, cifre, punct, liniuță; .zip)."
       [[ "$(cd "$(dirname "$2")" && pwd -P)" == "$(cd "$mutare" && pwd -P)" ]] || opreste "exportul repetiției se face în folderul mutării (în folderul de copii, „mutare”)."
+      local urme
       mkdir -p "$3"
+      urme="$(cd "$3" && pwd -P)"
       cere_legatura
       parola_de_masuratoare
-      (cd server && node scripts/mutare/repetitia.mjs birou-fa --export "$(pentru_node "$mutare/$nume")" --urme "$(pentru_node "$(cd "$3" && pwd -P)")")
+      (cd server && node scripts/mutare/repetitia.mjs birou-fa --export "$(pentru_node "$mutare/$nume")" --urme "$(pentru_node "$urme")")
       unset PROBA_PAROLA
       ;;
     trimite)
@@ -62,11 +64,12 @@ principal() {
       ;;
     server)
       [[ -n "${2:-}" && -d "${2:-}" ]] || opreste "folosire: repetitia.sh server <urme>"
-      local adresa
+      local adresa urme
+      urme="$(cd "$2" && pwd -P)"
       adresa="$(pe_server "$UNELTE_SERVER/pe-server/stare.sh adresa" | tr -d '\r\n ')"
       [[ -n "$adresa" ]] || opreste "serverul nu are pusă adresa aplicației."
       parola_de_masuratoare
-      (cd server && node scripts/mutare/repetitia.mjs server --adresa "https://$adresa" --urme "$(pentru_node "$(cd "$2" && pwd -P)")")
+      (cd server && node scripts/mutare/repetitia.mjs server --adresa "https://$adresa" --urme "$(pentru_node "$urme")")
       unset PROBA_PAROLA
       ;;
     birou-sterge)

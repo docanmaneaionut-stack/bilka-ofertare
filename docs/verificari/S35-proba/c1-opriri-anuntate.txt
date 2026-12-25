@@ -1,0 +1,4 @@
+Opririle anunțate ale aplicației de pe server, în fereastra celor 48 de ore (C1) — S36, oprirea 1
+(ora serverului = ora României; fiecare rând: început – sfârșit · de ce)
+
+2026-12-25 17:22:01 – 17:23:21 · instalarea versiunii c495759 (completările de la punctele 53, 54 și 57.4), cu copia dinaintea actualizării; aplicația a fost oprită doar la comutare (sub un minut)
