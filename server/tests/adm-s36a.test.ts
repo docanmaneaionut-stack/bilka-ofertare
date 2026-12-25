@@ -37,7 +37,13 @@ const LUCRU = path.join(SERVER, "data-test", "s36a");
 // s-ar citi pe sine la nesfârșit (la prima rulare a suitei întregi a ajuns la 14 GB). Stau în folderul temporar
 // al sistemului, ca la „Descarcă tot” și ca în export-restore.test.ts, și se șterg la sfârșit.
 const EXPORTURI = mkdtempSync(path.join(os.tmpdir(), "ofertare-s36a-"));
-afterAll(() => rmSync(EXPORTURI, { recursive: true, force: true }));
+// La sfârșit testul își șterge și folderul de lucru din data-test: ține exporturi false (fișiere .zip mici), iar
+// folderul de date al testelor e arhivat întreg de testele de export care rulează după el
+// (export-restore.test.ts cere ca un export să nu cuprindă niciun .zip).
+afterAll(() => {
+  rmSync(EXPORTURI, { recursive: true, force: true });
+  rmSync(LUCRU, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+});
 
 function gasesteBash(): string {
   if (process.platform !== "win32") return "bash";
