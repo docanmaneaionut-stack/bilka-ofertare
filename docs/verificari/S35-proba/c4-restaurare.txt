@@ -1,0 +1,11 @@
+=== operatia proba-c · inceputa la 2026-12-25T15:53:43+02:00
+Copia 2026-12-25_1553_noapte_1ca6328 e făcută și verificată (7.1M).
+1. Verific copia (sumele de control)
+2. Verific că baza și folderul de date sunt goale
+3. Restaurez baza
+4. Restaurez folderul de date
+5. Verific numărul de rânduri pe fiecare tabel
+6. Verific sumele de control ale fișierelor
+Restaurat și verificat: 48 tabele, 19 fișiere.
+Restaurarea de probă a reușit; baza și folderul de probă au fost șterse.
+=== incheiat: 2026-12-25T15:53:48+02:00 · cod 0
