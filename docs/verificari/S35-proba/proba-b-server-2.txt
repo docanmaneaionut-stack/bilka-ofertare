@@ -1,0 +1,28 @@
+=== operatia proba-b · inceputa la 2026-12-25T23:27:59+02:00
+Măsurătoarea B — server — 127.0.0.1:4000
+Firma contului: Acoperișuri Demo SRL (firmă de probă)
+Versiunea aplicației: 91473aa
+Oferta lungă de probă: DMG-0018, 68 linii
+  B1: median 967,1 ms, al 95-lea 1013,5 ms, maxim 1023,7 ms
+  B2: median 1079,6 ms, al 95-lea 1129,0 ms, maxim 1153,4 ms
+  B3, prima rulare: 1477,5 ms
+  B3: median 1132,0 ms, al 95-lea 1164,0 ms, maxim 1166,1 ms
+  B5: median 2707,0 ms, al 95-lea 2847,3 ms, maxim 2886,5 ms
+  B4: median 677,9 ms, al 95-lea 693,8 ms, maxim 743,1 ms
+
+    ce se măsoară                               median  al 95-lea     maxim   (ms; 20 rulări)
+B1  deschiderea ofertei                          967,1     1013,5    1023,7
+B2  salvarea produselor, cu tot calculul        1079,6     1129,0    1153,4
+B3  PDF-ul ofertei                              1132,0     1164,0    1166,1
+B4  formularul Bilka                             677,9      693,8     743,1
+B5  5 PDF-uri cerute deodată, pe 5 oferte       2707,0     2847,3    2886,5
+    B3, prima rulare (notată separat)           1477,5
+
+Toate valorile: /tmp/masuratoare-b-server.json
+citiri: 87
+memoria serverului: 7894 MB
+cel mai mic „disponibil”: 5827 MB — memoria ocupată a ajuns la 26.2 %
+vârful containerului aplicației: 1365 MB din limita de 3072 MB (44.5 %)
+vârful ținut de sistem (memory.peak, de la pornirea containerului): 1420 MB din limita de 3072 MB (46.3 %)
+Valorile brute: /srv/ofertare/proba/server.json; memoria: /srv/ofertare/proba/server-memorie.csv
+=== incheiat: 2026-12-25T23:30:55+02:00 · cod 0

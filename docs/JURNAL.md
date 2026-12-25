@@ -1770,3 +1770,24 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Pe server rămân:** sistemul pregătit; aplicația pornită pe o bază goală (fără date de probă încă); o copie dinaintea actualizării; citirea procesorului. Serverul rămâne pornit.
 
 **Următorul pas propus:** cu „da”-ul lui Ionuț (întrebarea din `S35-aplicatia.md`): trimiterea lui `8e4ee0a`, suita pe server și restul drumului de la punctul 56 — de la oprirea 2, pasul 4.
+
+## 2026-12-25 — S35 încheiată (opririle 2 și 3), completările, S36 oprirea 1: repetiția mutării pe server
+
+**Obiectivul:** restul drumului de la punctul 56 al fișei (`docs/FISA-SERVER.md` v1.12, cu regula opririi precizată la punctul 57), de la S35, oprirea 2, pasul 4.
+
+**Rezultatul:**
+- **S35, oprirea 2** (`docs/verificari/S35-aplicatia.md`): suita și etaloanele trecute pe server, datele de probă, PDF-urile și listele la fel ca la birou.
+- **S35, oprirea 3** (`docs/verificari/S35-proba.md`): copiile în două locuri, restaurarea de probă, revenirea singură a unei versiuni stricate, repornirea în 18 secunde. Măsurătoarea B, de două ori (15:53 și 23:28): pe server trec toate patru, deschiderea și salvarea chiar sub prag; de la birou, la a doua rulare, deschiderea, salvarea și formularul Bilka cad între praguri.
+- **Completările** de la punctele 53, 54 și 57.4 (`44a374e`), cu **BUG-42** (`dcc0045`) și **BUG-44** (`ec463a3`).
+- **Repetiția cu datele reale, din nou, la birou**: ce era așteptat și nimic altceva — 2 rânduri de jurnal ale exporturilor lăsate deoparte, 1 rând „gol / necompletat” îngăduit, 1 rând de curs rescris după export (urma lui BUG-44). Baza de lucru doar citită; nimic nu a plecat de pe calculator.
+- **S36, oprirea 1** (`docs/verificari/S36-repetitia.md`): R1–R7 trecute, cu dovezi egale la mutare, la întoarcere și la restaurarea copiei; serverul a rămas ca la început. Dovada „de după înghețare”, încercată fără înghețare: la fel.
+
+**Îndreptat pe drum:** data contorului de serie, luată drept „scris după export” (găsit de repetiție, `e4a644d`); exportul de probă luat drept „date reale”; măsurătoarea B scria peste cea dinainte (`4cc604a`); cauzele de la oprirea 2, în raportul ei.
+
+**De știut:** aplicația de pe server a stat oprită 5 ore și 23 de minute (17:47–23:10), fiindcă lucrul lui Code s-a întrerupt cu datele puse deoparte; cade în fereastra celor 48 de ore.
+
+**Verificări:** la birou, la sfârșit — 969 de teste, 70 de fișiere, toate verzi, și etaloanele 14 din 14; pe server (`c495759`) — 828 trecute, 141 sărite, etaloanele 14 din 14; instanța de lucru neoprită și nepornită; discul D: — 513 GB liberi. Niciun secret afișat sau scris în git.
+
+**Rămâne:** intrarea lui Ionuț (parola lui, cele zece minute de pe telefon, cele două capturi „Server și copii”); C1 și C2, pe 27.12.2026; hotărârile de la sfârșitul lui `S36-repetitia.md` și cifrele lui B; push-ul, al lui Ionuț.
+
+**Următorul pas propus:** intrarea lui Ionuț, apoi verificarea lui Claude chat. Mutarea datelor reale (S36, oprirea 2) nu se începe până atunci.

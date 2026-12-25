@@ -8,7 +8,7 @@
 - **Restaurarea de probă (C4)**: 48 de tabele și 19 fișiere, ieșite identic — trece.
 - **Repornirea intenționată (C3)**: aplicația a revenit singură în **18 secunde** (pragul: 2 minute) — trece.
 - **Revenirea singură a instalării**, cu o versiune stricată cu bună știință: instalarea a revenit singură la versiunea bună; din cea stricată nu a rămas nimic. **Regula „merge și fără legătură”** e dovedită pe server: legătura a fost închisă în timpul construirii, iar instalarea a mers până la capăt, cu jurnalul întreg. **Regula „o singură operație odată”**: a doua operație a fost refuzată și a spus care e în lucru.
-- **Măsurătoarea B**: măsurat pe server, toate patru trec, două dintre ele la limită (deschiderea și salvarea: de 1,46 și de 1,48 ori mai încet decât la birou, față de pragul de 1,5). Măsurat de la birou, prin internet: salvarea cade între praguri, iar formularul Bilka iese peste pragul de sus. **A doua rulare, la altă oră, se face mai târziu pe drum** (punctul 56.2) și se adaugă aici.
+- **Măsurătoarea B**: măsurat pe server, toate patru trec, două dintre ele la limită (deschiderea și salvarea: de 1,46 și de 1,48 ori mai încet decât la birou, față de pragul de 1,5). Măsurat de la birou, prin internet: salvarea cade între praguri, iar formularul Bilka iese peste pragul de sus. **A doua rulare, la 23:28, a ieșit la fel pe server**; de la birou, formularul Bilka a coborât între praguri, iar deschiderea a urcat puțin peste al ei (mai jos).
 - **Cele 48 de ore (C1) merg din 25.12.2026, 16:13** și se împlinesc pe **27.12.2026, la 16:13**. Citirea procesorului (C2) merge din 12:07.
 - **Două lucruri de spus cinstit**: dovada cu legătura închisă mi-a ieșit abia la a treia trimitere a versiunii stricate (primele două ori n-am oprit procesul potrivit) — aplicația a fost deci oprită de trei ori câte un minut și jumătate, nu o dată; iar restaurarea de probă a pornit abia la a treia comandă (primele două au căzut în același minut cu copia dinainte).
 
@@ -63,9 +63,24 @@ Ce arată aritmetica, fără judecată:
 
 - **Pe server** (regula analizei e scrisă pentru „pe server”): toate patru sub pragul de 1,5 ori. B1 și B2 sunt la 3 și la 7 milisecunde sub prag, la al 95-lea procent îl trec (1.002,5 și 1.115,2 ms).
 - **De la birou, prin internet** — adică ce simte omul: B1 e pe prag (989,9 ms față de 0,99 s); **B2 cade între praguri** (1.088,7 ms, peste 1,08 s cu 9 ms); B3 trece; **B4 iese peste pragul de sus** (1.109,5 ms față de 1,05 s). La B4 drumul adaugă 430 ms față de măsurătoarea de pe server, mult mai mult decât la celelalte (15–70 ms): cererea aduce cele 6 formulare, deci cel mai probabil e timpul descărcării lor — nu am cercetat mai departe. Analiza spune că la formular (făcut rar) „între 1,5 și 2 ori, aici trece”; peste 2 ori nu spune.
-- Cum cifrele sunt la limită și între praguri, **a doua rulare „la altă oră”** (planul, punctul 5) se face mai târziu pe drum și se trece aici, cu ora ei. Nu aleg eu cea mai bună.
+### A doua rulare, la altă oră (25.12.2026, 23:28–23:34)
 
-Valorile brute: `docs/verificari/S35-proba/proba-b-server.txt` (ce a spus scriptul pe server; toate rulările au rămas pe server, în `/srv/ofertare/proba/server.json`) și `b-de-la-birou.json`.
+Versiunea `91473aa`, aceleași date de probă (restaurate la repetiția S36), serverul liniștit. Mediane, în milisecunde.
+
+| | Pe server (23:28) | Raport | Față de prag | De la birou, prin internet (23:31) | Raport | Față de prag |
+|---|---:|---:|---|---:|---:|---|
+| B1 — deschiderea | 967,1 | 1,47 | **trece**, la limită | 995,0 | 1,51 | între praguri |
+| B2 — salvarea | 1.079,6 | 1,49 | **trece**, la 0,4 ms sub prag | 1.094,2 | 1,51 | între praguri |
+| B3 — PDF-ul | 1.132,0 | 1,33 | **trece** | 1.176,5 | 1,38 | **trece** |
+| B4 — formularul Bilka | 677,9 | 1,29 | **trece** | 997,4 | 1,90 | între praguri |
+| B5 — 5 PDF-uri deodată | 2.707,0 | 1,52 | fără eroare; memoria serverului 26,2 %, a aplicației 44,5 % | 2.778,3 | 1,56 | fără eroare |
+| B3, prima rulare | 1.477,5 | | | 1.258,8 | | |
+
+- **Pe server cifrele se repetă** (diferențe de cel mult 2,5 %): toate patru trec în amândouă rulările, B1 și B2 mereu chiar sub prag.
+- **De la birou**, nimic nu mai iese peste pragul de sus: B4 a fost 1.109,5 ms după-amiaza și 997,4 ms seara. Ce diferă e drumul prin internet, nu serverul.
+- Nu aleg eu rularea mai bună: hotărârea e a lui Claude chat și a lui Ionuț.
+
+Valorile brute: `docs/verificari/S35-proba/proba-b-server.txt` (ce a spus scriptul pe server; toate rulările au rămas pe server, în `/srv/ofertare/proba/`; cele ale primei rulări, cu clipa lor în nume) și `b-de-la-birou.json`; la a doua rulare, `proba-b-server-2.txt` și `b-de-la-birou-2.json`.
 
 **De știut despre B:** măsurătoarea face documente adevărate (PDF-uri și formulare Bilka), care rămân în folderul de date. După cele două rulări, copia serverului a crescut de la 7,1 MB la **714 MB**. Datele sunt de probă și se pun deoparte la repetiția mutării; până atunci fiecare copie are această mărime (pe disc: 15 GB din 96).
 
@@ -113,7 +128,7 @@ Uneltele de pe server au fost aduse la loc cu `trimite-versiunea.sh 1ca6328 --do
 
 - **C1**: tab-ul „C1 - urmarirea de 48 de ore” din panoul Terminal al aplicației Claude, pe calculatorul din birou; scrie în `docs/verificari/S35-proba/c1-urmarire.log` (neurmărit de git până la sfârșit), câte un rând pe minut. Primul rând al ferestrei: `2026-12-25T16:13:09`. Se oprește singură pe 27.12.2026, la 16:13. Ține cât e deschisă aplicația și cât calculatorul e treaz; golurile se raportează ca „calculatorul din birou oprit”.
 - **C2**: pornită la 12:07 pentru 96 de ore; a trecut peste repornirea serverului și și-a continuat numărătoarea (238 de minute la 16:05, 246 la 16:13). De știut: suita de teste a încărcat procesorul între 15:21 și 15:42, înaintea ferestrei.
-- **Opriri anunțate în fereastră**: până acum niciuna. Cele de la S36 (repetiția mutării, versiunile trimise) se notează în `docs/verificari/S35-proba/c1-opriri-anuntate.txt`.
+- **Opriri anunțate în fereastră**: cele de la S36, în `docs/verificari/S35-proba/c1-opriri-anuntate.txt`. Cea mai lungă: 5 ore și 23 de minute (25.12, 17:47–23:10), la repetiția mutării — lucrul lui Code s-a întrerupt cu datele puse deoparte. Dacă fereastra se lungește cu acest timp e de hotărât (`S36-repetitia.md`).
 - **Când se împlinesc**: `pe-server.sh proba-c rezumat`, apoi `pe-server.sh proba-c opreste`, și rândurile C1 și C2 din tabel se completează. Hotărârea asupra furnizorului: Claude chat și Ionuț, înaintea plății a doua (23.01.2027).
 
 ## Ce a rămas
@@ -124,6 +139,5 @@ Uneltele de pe server au fost aduse la loc cu `trimite-versiunea.sh 1ca6328 --do
 ## Ce rămâne
 
 - **Așteaptă intrarea lui Ionuț** (o singură dată, la sfârșitul drumului): parola lui, cele zece minute de pe telefon (D) și cele două capturi „Server și copii”.
-- A doua rulare a lui B, la altă oră — pe drum.
 - C1 și C2: se completează pe 27.12.2026, după 16:13.
 - De hotărât de Claude chat și Ionuț: cifrele lui B (mai ales B4 măsurat de la birou).
