@@ -87,7 +87,10 @@ COPY server/vitest.config.ts server/vitest.etalon.config.ts ./
 # fișiere din afara folderului server/ pe care le citesc testele softului (cazurile împărțite cu testul de ecran);
 # imaginea de producție rămâne fără teste și fără sursele interfeței
 COPY web/src/pages/oferta/s33-alta-culoare.cazuri.json ../web/src/pages/oferta/
+# vitest își scrie o copie trecătoare a fișierului de setări lângă el: folderul serverului (doar el, nu și ce e în
+# el) e, în ținta de teste, al utilizatorului fără drepturi. Imaginea de producție rămâne cu folderul al lui root.
 RUN mkdir -p data-test node_modules/.vite node_modules/.vitest \
- && chown -R node:node data-test node_modules/.vite node_modules/.vitest
+ && chown -R node:node data-test node_modules/.vite node_modules/.vitest \
+ && chown node:node .
 USER node
 CMD ["npm", "run", "test:toate"]

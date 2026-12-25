@@ -235,6 +235,11 @@ descrie("S34, oprirea 3 — imaginea, compunerea, proxy-ul (citite ca text)", ()
     const teste = d.slice(d.indexOf(" AS teste"));
     expect(d).toMatch(/^FROM aplicatie AS teste$/m);
     expect(teste).toContain("COPY server/tests ./tests");
+    // vitest își scrie o copie trecătoare a fișierului de setări LÂNGĂ el, în folderul serverului: în ținta de teste
+    // folderul (doar el, nu și ce e în el) e al utilizatorului fără drepturi — altfel suita nu pornește (văzut pe
+    // server, S35, oprirea 2). Imaginea de producție rămâne cu folderul al lui root.
+    expect(teste).toMatch(/^ && chown node:node \.$/m);
+    expect(aplicatie).not.toMatch(/chown node:node \.$/m);
     expect(teste.trim().split("\n").filter((r) => r.startsWith("USER ")).pop()).toBe("USER node");
   });
 
