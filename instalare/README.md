@@ -330,7 +330,7 @@ birou nu sunt atinse: exportul și dovada doar citesc. **Mutarea nu costă nimic
    dat cu hotărârea lui Claude chat, pe raportul repetiției cu datele reale.
 6. **După „Merge”**: `ingheata.sh acum <adresa> --la-cuvantul-merge` oprește instanța de lucru de la birou și pune
    semnul `INGHETAT.txt` (se comite); `pornire.cmd` nu mai pornește nimic. Imediat, prima copie a datelor reale:
-   `pe-server.sh copie actualizare`, apoi `trage-copia.sh`.
+   `pe-server.sh copie noapte`, apoi `trage-copia.sh`.
 
 **Ce nu trece prin export, cu bună știință**: sesiunile de intrare (fiecare intră din nou, cu parola lui), evidența
 migrărilor (se compară ca listă) și rândurile brute ale propunerilor de import (propunerile neconfirmate se pierd ca

@@ -2,10 +2,12 @@
 
 24 decembrie 2026, adus la zi la 25 decembrie 2026 · Scris de Claude Code, după `docs/FISA-SERVER.md` **v1.8** (capitolele 5, 6, 7, 8.1 și capitolul 10, punctele 37, 40 și **43–44**), `docs/ANALIZA-FURNIZOR-SERVER.md` v1.3 (capitolul 5) și `docs/PREGATIRE-FAZA-3.md` v2.11. Planul a fost verificat și aprobat (fișa, capitolul 10, punctul 42); aici e **adus la cele opt hotărâri de la punctul 43** — mai ales 5 (versiunea stricată cu bună știință) și 7 (oprirea 1 legată de oprirea 2) — și la precizarea despre măsurătoarea B. Ce s-a schimbat față de planul aprobat e adunat la sfârșit, în „Hotărârile”. **Planul S36 e alt document** (`docs/verificari/S36-plan.md`). **Doar plan — scris fără nicio legătură la server.**
 
+> **Adus a doua oară la zi pe 25 decembrie 2026, după `docs/FISA-SERVER.md` v1.9, capitolul 10, punctele 48 și 51.** Planul e aprobat. Trei lucruri s-au schimbat: (1) **da** la dovada regulii 44 a prin închiderea legăturii în timpul instalării versiunii stricate (punctul 13); (2) **ordonarea bazei e de acum o setare a serverului** (`BAZA_ORDONARE`, implicit `und`): la S35 rămâne `und`, iar ce se face cu diferențele din liste hotărăște Ionuț, pe exemple (punctul 8); (3) **ordinea**: oprirea 0 a lui S36 (BUG-39, BUG-41, scripturile mutării, punctul 50) s-a făcut **înaintea** lui S35, ca testele de pe server să ruleze pe versiunea care va purta datele reale — S36, oprirea 0 → verificarea ei → „Boot” → **S35** → S36, opririle 1–3.
+
 ## Pe scurt
 
 - **Trei opriri**, ca în capitolul 5 al fișei: (1) serverul gol; (2) aplicația cu date de probă; (3) copiile și proba. **Oprirea 1 se leagă de oprirea 2 dacă iese fără nicio abatere** (hotărârea 7; ce înseamnă „abatere” e scris la oprirea 1) — raportul ei se scrie și se comite oricum. **După oprirea 2 și după oprirea 3 mă opresc**: raport, commit, comanda de push pentru Ionuț, și aștept verificarea.
-- **„Oprirea 0” e făcută**: cele cinci unelte de verificare (versiunile imaginilor în `stare.sh`, capturile, PDF-urile pe perechi, listele ordonate, sarcina programată) au fost scrise cu testele lor ca a doua completare a lui S34 (fișa, punctul 44), împreună cu cele patru îndreptări găsite la verificare. La S35 nu se mai scrie cod înainte de „Boot”.
+- **„Oprirea 0” e făcută**: cele cinci unelte de verificare (versiunile imaginilor în `stare.sh`, capturile, PDF-urile pe perechi, listele ordonate, sarcina programată) au fost scrise cu testele lor ca a doua completare a lui S34 (fișa, punctul 44), împreună cu cele patru îndreptări găsite la verificare. La S35 nu se mai scrie cod înainte de „Boot”. *(Adus la zi: între timp s-a scris cod — oprirea 0 a lui S36, înaintea lui S35, punctul 51. Versiunea trimisă pe server la S35 e deci cea cu BUG-39, BUG-41, scripturile mutării, regula „o singură operație odată” și ordonarea ca setare.)*
 - **Cam o zi de lucru**, fără nicio așteptare: cele 48 de ore de urmărire pornesc la oprirea 3 și merg în fundal — S35 se închide fără ele (punctul 40). La sfârșit serverul rămâne pornit, cu datele de probă, până la S36. Ionuț are de făcut patru lucruri scurte (tabelul de la sfârșit).
 - **La S35, nimic din datele reale nu ajunge pe server.** Baza de lucru și instanța de lucru (4000 / 5173) rămân neatinse; după fiecare oprire întreb `/api/sanatate` al instanței de lucru.
 - **Trei lucruri pe care le spun de la început**, fiindcă schimbă felul în care se lucrează:
@@ -104,7 +106,7 @@ Raportul: `docs/verificari/S35-server-gol.md` — ce a pus `pregateste-sistemul`
 
 | # | Pasul | Comanda |
 |---|---|---|
-| 1 | Instalarea (construiește imaginea, baza cu ordonarea hotărâtă, migrările, pornirea) | `bash instalare/de-la-birou/trimite-versiunea.sh <commit>` |
+| 1 | Instalarea (construiește imaginea, baza cu ordonarea din setarea serverului — `BAZA_ORDONARE`, pusă pe `und` de `pregateste-sistemul` —, migrările, pornirea) | `bash instalare/de-la-birou/trimite-versiunea.sh <commit>` |
 | 2 | HTTPS, din afară | `curl -sS -o /dev/null -w '%{http_code} %{ssl_verify_result}\n' https://app.roofdata.ro/api/sanatate`; antetele: `curl -sSI https://app.roofdata.ro/` |
 | 3 | Starea, cu versiunile imaginilor | `bash instalare/de-la-birou/pe-server.sh stare` |
 | 4 | Suita și etaloanele, pe server | `bash instalare/de-la-birou/pe-server.sh teste` |
@@ -157,6 +159,7 @@ Raportul: `docs/verificari/S35-aplicatia.md` — ce s-a instalat (commitul), cer
   Perechile se salvează în `docs/verificari/S35-pdf/` (`…-birou.pdf`, `…-server.pdf`), cu `comparatie.txt` lângă ele. Comparate automat: numărul de pagini și textul, pagină cu pagină; fiecare rând diferit e arătat (și cele așteptate — numărul ofertei), nu ascuns. Restul îl compară Claude chat, din ochi.
 - **Listele.** Aceleași interogări, la birou (pe schema de test de mai sus) și pe server (`pe-server.sh liste-ordonate`, doar citire, din containerul aplicației): numele produselor, ale clienților și ale firmelor, ordonate de bază — plus o listă fixă de 51 de nume „cu probleme” (diacritice, cratimă, apostrof, cifre, litere mari și mici), ordonată de fiecare bază. Rezultatele, în `docs/verificari/S35-proba/liste-birou.txt` și `liste-server.txt`, cu `comparatie.txt`. Orice diferență se arată, cu locul ei și cu amândouă rândurile; ce se face cu ea hotărăsc Claude chat și Ionuț.
 - **De știut dinainte** (văzut la încercarea uneltei, la birou): baza de la birou ordonează după regulile Windows-ului pentru engleză (`English_United States.1252`), nu după ICU. Pe server ordonarea e cea hotărâtă în fișă. **Mă aștept deci la diferențe în liste** — de pildă la birou „Tigla” stă înaintea lui „țiglă”, iar numele cu cratimă și cu spațiu se așază altfel. Nu sunt o greșeală a serverului; le arăt pe toate, iar hotărârea e a lui Claude chat și a lui Ionuț.
+- **Hotărât (punctul 48 și 50 c):** `und` rămâne alegerea pentru S35, iar listele comparate arată diferențele. Regulile Windows-ului pentru engleză nu există pe Linux, deci „exact ca la birou” nu se poate cere bazei de pe server; ce se face cu diferențele hotărăște **Ionuț, pe exemple** (a cerut „alfabetul ca la birou”). De aceea ordonarea e de acum o setare: `pe-server.sh intretinere ordonarea` o arată (setarea și ce poartă baza), iar `pe-server.sh intretinere ordonarea <valoare>` o schimbă — baza o primește la următoarea ei facere din nou (`--pune-deoparte`), adică cel târziu la mutarea datelor reale, **fără reinstalarea serverului**. La S35 arăt în raport și rândul „Ordonarea bazei” din `stare`. Dacă Ionuț vrea să vadă listele și cu altă ordonare (de pildă `ro`), o pot arăta pe baza restaurării de probă, fără să ating baza aplicației.
 
 ## Oprirea 3 — copiile și proba (cam trei ore; cele 48 de ore pornesc la sfârșit și nu se așteaptă)
 
@@ -240,7 +243,7 @@ La oprirea 3, după măsurătoarea B și **înaintea pornirii celor 48 de ore**.
 - **Ce arată raportul (punctul 44 b):** versiunea care merge e tot cea bună; în `versiuni/` nu e folderul celei stricate; imaginea ei nu mai e; arhiva ei nu mai e; `versiuni-nepornite.txt` e gol; copia dinaintea actualizării a rămas (e una dintre cele 3 păstrate); spațiul de pe disc dinainte și de după. Dacă ceva din versiunea stricată a rămas, o spun și nu șterg nimic de mână.
 - **De ce pasul 7:** `trimite-versiunea` înlocuiește uneltele de pe server (`unelte/`) cu cele ale versiunii trimise înainte de a porni instalarea — după o instalare căzută, ele rămân ale versiunii stricate. Ramura de probă schimbă doar `Dockerfile`, deci scripturile sunt aceleași; pasul 7 le aduce oricum la commitul bun, ca pe server să nu rămână nimic din ramura de probă.
 - **Dacă versiunea dinainte NU mai răspunde după revenire:** mă opresc pe loc și spun. Nu șterg nimic (nici scriptul nu șterge în acest caz), nu trimit nimic din nou; `pe-server.sh stare` și jurnalul aplicației în raport.
-- **În plus față de hotărârea 5 — propunerea mea, pe care o scot dacă Claude chat nu o vrea:** la pasul 5 închid cu bună știință legătura de la birou în timpul construirii imaginii (opresc comanda pornită de mine), apoi citesc `pe-server.sh intretinere ultima-operatie`. Așa se dovedește pe serverul adevărat și regula 44 a: instalarea merge până la capăt fără legătură, iar jurnalul ei e întreg. E momentul cel mai ieftin pentru această dovadă — o versiune de aruncat, pe date de probă, înaintea celor reale. Dacă operația s-ar dovedi că moare odată cu legătura, mă opresc și spun: e o îndreptare de făcut înaintea mutării.
+- **În plus față de hotărârea 5 — hotărât: da (punctul 48).** la pasul 5 închid cu bună știință legătura de la birou în timpul construirii imaginii (opresc comanda pornită de mine), apoi citesc `pe-server.sh intretinere ultima-operatie`. Așa se dovedește pe serverul adevărat și regula 44 a: instalarea merge până la capăt fără legătură, iar jurnalul ei e întreg. E momentul cel mai ieftin pentru această dovadă — o versiune de aruncat, pe date de probă, înaintea celor reale. Dacă operația s-ar dovedi că moare odată cu legătura, mă opresc și spun: e o îndreptare de făcut înaintea mutării. Tot aici se vede și regula nouă „o singură operație odată” (punctul 50 b): cât merge instalarea rămasă fără legătură, o a doua operație pornită de la birou e refuzată și spune care e în lucru; o arăt o dată, cu `pe-server.sh copie actualizare`, care trebuie să fie refuzată.
 - Depozitul: schimbarea de ramură atinge doar `instalare/Dockerfile`; instanța de lucru de la birou nu vede nimic (urmărește `server/src`). `/api/sanatate` al ei, întrebat după.
 
 ## 10. Ce se comite și când
@@ -290,7 +293,8 @@ Lista e în `instalare/README.md` (ultimul capitol). Pe scurt, unde cade fiecare
 | Migrările și datele de probă în imagine | oprirea 2, pașii 1 și 5 |
 | Chrome pe Linux, PDF-urile la fel | oprirea 2, pasul 6 |
 | Suita și etaloanele pe Linux | oprirea 2, pasul 4 |
-| Ordonarea bazei | oprirea 2, pasul 7 |
+| Ordonarea bazei; facerea unei baze goale cu ordonarea din setare; `intretinere ordonarea` | oprirea 2, pașii 1 și 7; restaurarea de probă — oprirea 3 |
+| O singură operație odată (recunoașterea operației în lucru, pe Linux); așteptarea copiei de noapte | oprirea 3, pasul 8 (punctul 13) |
 | Certificatul, antetele, jurnalul proxy-ului | oprirea 2, pasul 2 |
 | `pregateste-sistemul` de la un capăt la altul | oprirea 1 |
 | Instalarea; păstrarea ultimelor 3 versiuni | oprirea 2 (două instalări: pașii 1 și 9) |
@@ -320,4 +324,4 @@ Lista e în `instalare/README.md` (ultimul capitol). Pe scurt, unde cade fiecare
 
 **Cele două precizări:** măsurătoarea B se face la rând, cu serverul liniștit, fără să aștepte orele 10–17, cu ora notată; o cifră între praguri cere a doua rulare, la altă oră (punctul 5).
 
-**De hotărât a rămas un singur lucru, nou:** dovada regulii 44 a pe serverul adevărat, prin închiderea legăturii în timpul instalării versiunii stricate (punctul 13, ultima propunere) — da sau nu.
+**Singurul lucru rămas de hotărât a fost hotărât (punctul 48): da** — regula 44 a se dovedește pe serverul adevărat, prin închiderea legăturii în timpul instalării versiunii stricate (punctul 13). **Nu mai e nimic de hotărât înaintea lui S35.** Ce ține de mutarea datelor (scripturile ei, repetiția de pe server) e în planul S36 și vine după S35 (punctul 51).
