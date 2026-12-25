@@ -57,7 +57,9 @@ function argumente(argv) {
 // rulează o comandă din server/ și îi întoarce ieșirea; pentru Windows, npx trece prin interpretorul de comenzi
 function ruleaza(comanda, args, mediu) {
   return new Promise((gata, pica) => {
-    const copil = spawn(comanda, args, { cwd: SERVER, env: mediu, stdio: ["ignore", "pipe", "pipe"], shell: process.platform === "win32" && comanda === "npx" });
+    // pe Windows npx e un fișier de comenzi: trece prin interpretorul de comenzi, ca un singur rând (argumentele sunt fixe)
+    const prinInterpretor = process.platform === "win32" && comanda === "npx";
+    const copil = prinInterpretor ? spawn([comanda, ...args].join(" "), { cwd: SERVER, env: mediu, stdio: ["ignore", "pipe", "pipe"], shell: true }) : spawn(comanda, args, { cwd: SERVER, env: mediu, stdio: ["ignore", "pipe", "pipe"] });
     let iesire = "";
     copil.stdout.on("data", (d) => (iesire += d.toString("utf8")));
     copil.stderr.on("data", (d) => (iesire += d.toString("utf8")));
@@ -100,8 +102,9 @@ async function diferenteInDetaliu(client, schemaA, schemaB, tabel, dupa) {
   const rand = afara.length > 0 ? `(to_jsonb(t) - ARRAY[${afara.map((c) => `'${c}'`).join(", ")}]::text[])` : "to_jsonb(t)";
   const pk = `concat_ws(chr(30), ${cheie.map((c) => `t.${q(c)}::text`).join(", ")})`;
   const din = (schema) => `SELECT ${pk} AS pk, ${rand} AS j FROM ${q(schema)}.${q(tabel)} t`;
-  // clipa ultimei scrieri a rândului din A, dacă tabelul o ține
-  const clipa = coloane.includes("updatedAt") ? `(a.j ->> 'updatedAt')::timestamp` : coloane.includes("createdAt") ? `(a.j ->> 'createdAt')::timestamp` : null;
+  // clipa ultimei scrieri a rândului din A, dacă tabelul o ține (jurnalul o ține în „moment”)
+  const coloanaClipei = ["updatedAt", "createdAt", "moment"].find((c) => coloane.includes(c)) ?? null;
+  const clipa = coloanaClipei ? `(a.j ->> '${coloanaClipei}')::timestamp` : null;
   const dupaExport = (conditie) => (clipa ? `count(*) FILTER (WHERE ${conditie} AND ${clipa} > $1::timestamp)::int` : "NULL::int");
   const total = (
     await client.query(
@@ -124,7 +127,7 @@ async function diferenteInDetaliu(client, schemaA, schemaB, tabel, dupa) {
     )
   ).rows;
   return {
-    clipaRandului: coloane.includes("updatedAt") ? "updatedAt" : coloane.includes("createdAt") ? "createdAt" : null,
+    clipaRandului: coloanaClipei,
     doarInA: total.doar_in_a,
     doarInADupaExport: total.doar_in_a_dupa,
     doarInB: total.doar_in_b,
@@ -232,8 +235,11 @@ async function principal() {
     spune("6. Compararea");
     const numeB = o.bazaDeLucru ? "restaurat" : "restaurat la birou";
     const c = comparaDovezi(dovadaA, dovadaB, { numeA, numeB });
+    // codurile seriilor sunt valori din date: aici se spune doar câte sunt și câte nu se potrivesc
+    const seriiDiferite = c.baze.contoare.filter((x) => x.a !== x.b).length;
+    c.raport = c.raport.replace(/^Contoarele seriilor.*$/m, `Contoarele seriilor: ${c.baze.contoare.length} serii — ${seriiDiferite === 0 ? "ultimul număr dat e același la toate" : `ultimul număr dat DIFERĂ la ${seriiDiferite}`}.`);
     spune(c.raport.replace(/^/gm, "   "));
-    rezultat.comparare = { lafel: c.lafel, doarGolNecompletat: c.doarGolNecompletat, raport: c.raport, tabeleCareDifera: c.baze.tabele, migrari: c.baze.migrari, contoareLaFel: c.baze.contoareLaFel, fisiere: c.fisiere };
+    rezultat.comparare = { lafel: c.lafel, doarGolNecompletat: c.doarGolNecompletat, raport: c.raport, tabeleCareDifera: c.baze.tabele, migrari: c.baze.migrari, contoareLaFel: c.baze.contoareLaFel, serii: c.baze.contoare.length, seriiDiferite, fisiere: c.fisiere };
     rezultat.sisteme = { [numeA]: dovadaA.baza.sistem, [numeB]: dovadaB.baza.sistem };
     rezultat.numite = { [numeA]: dovadaA.numite, [numeB]: dovadaB.numite };
     rezultat.nuTrec = { [numeA]: dovadaA.baza.nuTrec, motive: NU_TREC_PRIN_EXPORT, coloane: COLOANE_IN_AFARA_SUMEI };
