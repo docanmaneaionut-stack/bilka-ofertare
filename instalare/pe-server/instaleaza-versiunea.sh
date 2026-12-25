@@ -86,11 +86,29 @@ sterge_versiunile_vechi() {
 # instalare reușită, pentru cele care n-au putut fi șterse atunci (prima instalare; revenirea care n-a reușit) —
 # acelea rămân între timp pe disc, de cercetat, ținute minte în versiuni-nepornite.txt.
 # Nu se atinge niciodată versiunea care merge și nici una care a mai fost instalată cu bine (e a regulii de mai sus).
+# La fel versiunea a cărei imagine NU S-A CONSTRUIT (FISA-SERVER, cap. 10, pct. 57.4): instalarea se oprește înainte
+# de a atinge ceva, versiunea care mergea merge mai departe, iar cea nouă e ținută minte ca „nepornită” — folderul și
+# arhiva ei se șterg la următoarea instalare reușită. Tot atunci se șterg folderele de versiuni neconstruite rămase
+# dinaintea acestei reguli (fără imagine, niciodată instalate, neținute minte nicăieri).
 tine_minte_nepornita() {
   local eticheta="$1"
   if [[ -f "$FISIER_VERSIUNI_INSTALATE" ]] && grep -q -x "$eticheta" "$FISIER_VERSIUNI_INSTALATE"; then return 0; fi
   if [[ -f "$FISIER_VERSIUNI_NEPORNITE" ]] && grep -q -x "$eticheta" "$FISIER_VERSIUNI_NEPORNITE"; then return 0; fi
   printf '%s\n' "$eticheta" >> "$FISIER_VERSIUNI_NEPORNITE"
+}
+
+# folderele de versiuni rămase fără imagine și fără să fi fost vreodată instalate: sunt ale unor construiri căzute
+tine_minte_neconstruitele() {
+  local folder eticheta
+  for folder in "$VERSIUNI"/*/; do
+    [[ -d "$folder" ]] || continue
+    eticheta="$(basename "$folder")"
+    [[ "$eticheta" =~ ^[0-9a-f]{7,40}$ ]] || continue
+    [[ "$eticheta" != "$(versiunea_curenta)" ]] || continue
+    if [[ -f "$FISIER_VERSIUNI_INSTALATE" ]] && grep -q -x "$eticheta" "$FISIER_VERSIUNI_INSTALATE"; then continue; fi
+    if docker image inspect "ofertare-aplicatie:$eticheta" > /dev/null 2>&1; then continue; fi
+    tine_minte_nepornita "$eticheta"
+  done
 }
 
 sterge_versiunile_nepornite() {
@@ -146,7 +164,11 @@ principal() {
   despacheteaza "$arhiva" "$folder"
 
   spune "2. Construiesc imaginea (versiunea veche merge în continuare)"
-  construieste_imaginea "$folder" "$eticheta"
+  if ! construieste_imaginea "$folder" "$eticheta"; then
+    # pct. 57.4: versiunea neconstruită e ținută minte ca „nepornită”; nimic altceva nu a fost atins
+    tine_minte_nepornita "$eticheta"
+    opreste "imaginea versiunii $eticheta nu s-a construit: $(if [[ -n "$veche_eticheta" ]]; then printf 'versiunea care mergea (%s) merge în continuare, neatinsă' "$veche_eticheta"; else printf 'nu s-a instalat nimic'; fi). Ce a rămas pe disc din versiunea nouă (folderul și arhiva ei) se șterge la următoarea instalare reușită."
+  fi
 
   local versiune_noua
   versiune_noua="$(mktemp "$SETARI/versiune-noua.XXXXXX")"
@@ -201,6 +223,7 @@ principal() {
   printf '%s\n' "$eticheta" >> "$FISIER_VERSIUNI_INSTALATE"
   spune "7. Păstrez ultimele $VERSIUNI_PASTRATE versiuni"
   sterge_versiunile_vechi
+  tine_minte_neconstruitele
   sterge_versiunile_nepornite
   spune "Gata: merge versiunea $eticheta."
   sanatate_din_interior || true

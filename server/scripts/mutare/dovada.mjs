@@ -19,11 +19,19 @@
 //
 // Folosire, din server/ (adresa bazei: DATABASE_URL din mediul comenzii; folderul de date: DATE_DIR sau --date):
 //   node scripts/mutare/dovada.mjs baza [--date <folder>] [--export <zip>] --iesire <fișier>
-//   node scripts/mutare/dovada.mjs compara <dovada-A> <dovada-B> [--ingaduie-gol-necompletat]
+//   node scripts/mutare/dovada.mjs compara <dovada-A> <dovada-B> [--ingaduie-gol-necompletat <tabel.coloană[,…]>]
 //   node scripts/mutare/dovada.mjs export <zip> [--doar-de-proba | --doar-reale]
 // „baza” iese cu 5 dacă migrările bazei nu sunt cele ale versiunii și cu 6 dacă exportul dat nu mai e la zi.
 // „compara” iese cu 0 dacă dovezile sunt la fel, cu 3 dacă diferă și cu 4 dacă singura diferență e „gol” devenit
-// „necompletat” și îngăduința nu a fost dată.
+// „necompletat” și îngăduința nu a fost dată pentru toate coloanele în care apare.
+//
+// Cu exportul dat (--export), dovada bazei ține seama de CLIPA EXPORTULUI — rândul „Data” din exportul însuși
+// (FISA-SERVER, cap. 10, pct. 53.1 și 54.5):
+//   - rândurile de jurnal ale exporturilor (jurnal_intrare, entitatea „Export”) scrise la sau după acea clipă sunt
+//     LĂSATE DEOPARTE: softul scrie rândul de jurnal al unui export după ce exportul și-a citit datele, deci rândul
+//     nu e niciodată în export. Nu intră în numărători și în sume, dar sunt numite și numărate;
+//   - orice alt rând scris sau schimbat după acea clipă rămâne în sume (deci oprește mutarea) și e numărat aparte,
+//     pe tabele („scrise după export”) — așa se vede, de pildă, cursul luat singur de soft.
 
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -58,6 +66,22 @@ export const FISIERE_NUMITE = [
   { tabel: "firma", coloana: "logo" },
   { tabel: "firma", coloana: "sablonBilka" },
 ];
+
+// Rândurile lăsate deoparte când dovada primește exportul (pct. 53.1): condiția e scrisă pentru rândul „t”, iar $1 e
+// clipa exportului. Coloanele softului sunt „fără fus”, scrise în UTC; sesiunea lucrează cu fusul UTC.
+export const LASATE_DEOPARTE = {
+  jurnal_intrare: {
+    coloane: ["entitate", "moment"],
+    conditie: `(t.entitate = 'Export' AND t.moment >= ($1::timestamptz AT TIME ZONE 'UTC'))`,
+    ce: ["rând de jurnal al exporturilor (entitatea „Export”), scris", "rânduri de jurnal ale exporturilor (entitatea „Export”), scrise"],
+    motiv: "softul scrie rândul de jurnal al unui export după ce exportul și-a citit datele: rândul nu e niciodată în export",
+  },
+};
+// Coloanele în care softul își ține clipa scrierii unui rând: după ele se numără ce s-a scris după export.
+export const CLIPELE_SCRIERII = ["createdAt", "updatedAt", "moment", "preluatLa", "statusLa", "generatLa"];
+// îngăduința „gol / necompletat” se dă pe coloane numite: tabel.coloană
+export const COLOANA_NUMITA = /^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/;
+const ESTE_CLIPA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
 const NUME_BUN = /^[A-Za-z0-9_]+$/;
 const q = (nume) => {
@@ -96,10 +120,14 @@ const INGADUITOR = `(SELECT coalesce(jsonb_object_agg(e.key, CASE WHEN e.value =
 const md5 = (expresie) => `md5(convert_to(${expresie}, 'UTF8'))`;
 const adunate = (expresie) => `md5(coalesce(string_agg(${expresie}, '' ORDER BY ${expresie} COLLATE "C"), ''))`;
 
-async function dovadaTabelului(client, schema, tabel, { cuRanduri }) {
+async function dovadaTabelului(client, schema, tabel, { cuRanduri, clipaExportului = null }) {
   const afara = Object.keys(COLOANE_IN_AFARA_SUMEI[tabel] ?? {});
   const tinta = `${q(schema)}.${q(tabel)}`;
   const coloane = (await client.query("SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position", [schema, tabel])).rows.map((r) => r.column_name);
+  // cu clipa exportului dată: rândurile lăsate deoparte (pct. 53.1) nu intră în nicio numărătoare și în nicio sumă
+  const regula = clipaExportului && LASATE_DEOPARTE[tabel]?.coloane.every((c) => coloane.includes(c)) ? LASATE_DEOPARTE[tabel] : null;
+  const pastrate = regula ? ` WHERE NOT ${regula.conditie}` : "";
+  const valori = regula ? [clipaExportului] : [];
   const cheie = (
     await client.query(
       `SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
@@ -109,19 +137,20 @@ async function dovadaTabelului(client, schema, tabel, { cuRanduri }) {
   ).rows.map((r) => r.attname);
   // cheia rândului: valorile cheii primare; un tabel fără cheie primară își folosește rândul întreg
   const pk = cheie.length > 0 ? `concat_ws(chr(30), ${cheie.map((c) => `t.${q(c)}::text`).join(", ")})` : `${rand(afara)}::text`;
-  const baza = `SELECT ${pk} AS pk, ${rand(afara)} AS j FROM ${tinta} t`;
+  const baza = `SELECT ${pk} AS pk, ${rand(afara)} AS j FROM ${tinta} t${pastrate}`;
 
   const total = (
     await client.query(
       `WITH r AS (${baza}), h AS (SELECT ${md5("r.j::text")} AS strict, ${md5(`${INGADUITOR}::text`)} AS ingaduitor FROM r)
        SELECT count(*)::int AS n, ${adunate("strict")} AS suma, ${adunate("ingaduitor")} AS suma_i FROM h`,
+      valori,
     )
   ).rows[0];
 
   const valoare = "pk || chr(31) || e.value::text";
   const valoareIngaduitoare = `pk || chr(31) || (CASE WHEN e.value = '""'::jsonb THEN 'null' ELSE e.value::text END)`;
   const peColoane = (
-    await client.query(`WITH r AS (${baza}) SELECT e.key AS coloana, ${adunate(md5(valoare))} AS suma, ${adunate(md5(valoareIngaduitoare))} AS suma_i FROM r, jsonb_each(r.j) e GROUP BY e.key`)
+    await client.query(`WITH r AS (${baza}) SELECT e.key AS coloana, ${adunate(md5(valoare))} AS suma, ${adunate(md5(valoareIngaduitoare))} AS suma_i FROM r, jsonb_each(r.j) e GROUP BY e.key`, valori)
   ).rows;
   const sumeColoane = {};
   for (const c of coloane) if (!afara.includes(c)) sumeColoane[c] = [GOL, GOL];
@@ -129,10 +158,18 @@ async function dovadaTabelului(client, schema, tabel, { cuRanduri }) {
 
   const dovada = { randuri: total.n, suma: total.suma, sumaIngaduitoare: total.suma_i, coloane: sumeColoane, faraCheie: cheie.length === 0 };
   if (afara.length > 0) dovada.inAfaraSumei = COLOANE_IN_AFARA_SUMEI[tabel];
+  if (regula) dovada.lasateDeoparte = { randuri: (await client.query(`SELECT count(*)::int AS n FROM ${tinta} t WHERE ${regula.conditie}`, valori)).rows[0].n, deLa: clipaExportului, motiv: regula.motiv };
+  if (clipaExportului) {
+    // câte dintre rândurile din sumă au fost scrise sau schimbate la sau după clipa exportului (după coloanele în
+    // care softul își ține clipa scrierii)
+    const deTimp = (await client.query("SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 AND data_type = 'timestamp without time zone'", [schema, tabel])).rows.map((r) => r.column_name);
+    const clipe = CLIPELE_SCRIERII.filter((c) => deTimp.includes(c));
+    dovada.scriseDupaExport = clipe.length === 0 ? 0 : (await client.query(`SELECT count(*)::int AS n FROM ${tinta} t WHERE (${clipe.map((c) => `t.${q(c)} >= ($1::timestamptz AT TIME ZONE 'UTC')`).join(" OR ")})${regula ? ` AND NOT ${regula.conditie}` : ""}`, [clipaExportului])).rows[0].n;
+  }
   if (cuRanduri) {
     // pentru fiecare rând: suma cheii lui și suma conținutului (strictă și îngăduitoare) — ca la o nepotrivire să
     // se poată spune câte rânduri diferă, fără niciun conținut
-    const randuri = (await client.query(`WITH r AS (${baza}) SELECT ${md5("r.pk")} AS k, ${md5("r.j::text")} AS s, ${md5(`${INGADUITOR}::text`)} AS i FROM r`)).rows;
+    const randuri = (await client.query(`WITH r AS (${baza}) SELECT ${md5("r.pk")} AS k, ${md5("r.j::text")} AS s, ${md5(`${INGADUITOR}::text`)} AS i FROM r`, valori)).rows;
     dovada.peRand = Object.fromEntries(randuri.map((r) => [scurt(r.k), scurt(r.s) + scurt(r.i)]));
   }
   return dovada;
@@ -160,7 +197,8 @@ export function migrarileVersiunii(folderMigrari = MIGRARI) {
     .sort();
 }
 
-export async function dovadaBazei(client, schema, { cuRanduri = true, folderMigrari = MIGRARI } = {}) {
+export async function dovadaBazei(client, schema, { cuRanduri = true, folderMigrari = MIGRARI, clipaExportului = null } = {}) {
+  if (clipaExportului !== null && !ESTE_CLIPA.test(clipaExportului)) throw new Error("Clipa exportului nu e scrisă cum o scrie exportul (ISO, în UTC).");
   const are = async (tabel) => (await client.query("SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = $2", [schema, tabel])).rowCount > 0;
   const proprietati = (await client.query("SELECT to_jsonb(d) AS d FROM pg_database d WHERE datname = current_database()")).rows[0].d;
   const sistem = {
@@ -175,7 +213,16 @@ export async function dovadaBazei(client, schema, { cuRanduri = true, folderMigr
   const nuTrec = {};
   for (const tabel of toate) {
     if (tabel in NU_TREC_PRIN_EXPORT) nuTrec[tabel] = { randuri: (await client.query(`SELECT count(*)::int AS n FROM ${q(schema)}.${q(tabel)}`)).rows[0].n, motiv: NU_TREC_PRIN_EXPORT[tabel] };
-    else tabele[tabel] = await dovadaTabelului(client, schema, tabel, { cuRanduri });
+    else tabele[tabel] = await dovadaTabelului(client, schema, tabel, { cuRanduri, clipaExportului });
+  }
+  // ce s-a scris în bază după export, pe tabele (doar cele cu măcar un rând); numărătorile pe tabel se mută aici
+  let dupaExport = null;
+  if (clipaExportului) {
+    dupaExport = { deLa: clipaExportului, tabele: {} };
+    for (const [tabel, t] of Object.entries(tabele)) {
+      if (t.scriseDupaExport > 0) dupaExport.tabele[tabel] = t.scriseDupaExport;
+      delete t.scriseDupaExport;
+    }
   }
 
   const migrari = (await are("_prisma_migrations"))
@@ -186,7 +233,7 @@ export async function dovadaBazei(client, schema, { cuRanduri = true, folderMigr
   // propunerile de import, pe stări: cele neconfirmate nu mai pot fi confirmate după mutare (decizia 50 d)
   const propuneri = (await are("import_propunere")) ? Object.fromEntries((await client.query(`SELECT status::text AS stare, count(*)::int AS n FROM ${q(schema)}.import_propunere GROUP BY status ORDER BY 1`)).rows.map((r) => [r.stare, r.n])) : {};
 
-  return { sistem, tabele, nuTrec, migrari, migrarileVersiunii: migrarileVersiunii(folderMigrari), contoare, propuneri };
+  return { sistem, tabele, nuTrec, migrari, migrarileVersiunii: migrarileVersiunii(folderMigrari), contoare, propuneri, ...(dupaExport ? { dupaExport } : {}) };
 }
 
 // locurile fișierelor numite în bază (rămân în memoria scriptului; în dovadă ajung doar numărători)
@@ -261,7 +308,8 @@ export function citesteExportul(caleZip) {
   let firmeDeProba = null;
   const csvFirme = zip.getEntry("date/firma.csv");
   if (csvFirme) {
-    const randuri = citesteCsv(csvFirme.getData().toString("utf8").replace(/^\uFEFF/, ""), { columns: true, skip_empty_lines: true, relax_column_count: true });
+    // fișierele exportului sunt scrise de soft cu „;” între coloane și cu semnul de început UTF-8 (exportDate.ts)
+    const randuri = citesteCsv(csvFirme.getData(), { bom: true, delimiter: ";", columns: true, skip_empty_lines: true, relax_column_count: true });
     firme = randuri.length;
     firmeDeProba = randuri.filter((r) => typeof r.denumire === "string" && r.denumire.includes(SEMN_FIRMA_DE_PROBA)).length;
   }
@@ -350,7 +398,11 @@ export function verificaNumite(locuri, listaFisierelor) {
 // ---------------------------------------------------------------- dovada întreagă
 
 export async function faDovada({ adresaBazei, folderDate, export: caleExport = null, cuRanduri = true, folderMigrari = MIGRARI }) {
-  const { baza, locuri } = await cuBazaDoarCitire(adresaBazei, async (client, schema) => ({ baza: await dovadaBazei(client, schema, { cuRanduri, folderMigrari }), locuri: await locurileNumite(client, schema) }));
+  // exportul se citește întâi: clipa lui hotărăște ce rânduri de jurnal sunt lăsate deoparte (pct. 53.1); un export
+  // care nu-și spune clipa nu lasă nimic deoparte
+  const e = caleExport ? citesteExportul(caleExport) : null;
+  const clipaExportului = e && ESTE_CLIPA.test(e.facutLa) ? e.facutLa : null;
+  const { baza, locuri } = await cuBazaDoarCitire(adresaBazei, async (client, schema) => ({ baza: await dovadaBazei(client, schema, { cuRanduri, folderMigrari, clipaExportului }), locuri: await locurileNumite(client, schema) }));
   const lista = await fisiereleFolderului(folderDate);
   const dovada = {
     fel: "dovada-mutare",
@@ -363,8 +415,7 @@ export async function faDovada({ adresaBazei, folderDate, export: caleExport = n
     numite: verificaNumite(locuri, lista),
   };
   delete dovada.fisiereDeLucru.intrari;
-  if (caleExport) {
-    const e = citesteExportul(caleExport);
+  if (e) {
     dovada.export = { complet: e.complet, tip: e.tip, deProba: e.deProba, firme: e.firme, format: e.format, versiuneaSoftului: e.versiuneaSoftului, facutLa: e.facutLa, areParole: e.areParole, numaratori: e.numaratori, fisiereSpuse: e.fisiereSpuse, fisiere: rezumaFisierele(e.fisiere) };
   }
   return dovada;
@@ -431,10 +482,24 @@ export function comparaBazele(a, b) {
 
 const cate = (n, unul, multe) => (n === 1 ? `1 ${unul}` : n % 100 >= 1 && n % 100 <= 19 ? `${n} ${multe}` : `${n} de ${multe}`);
 
+// ce spune o dovadă despre rândurile lăsate deoparte și despre ce s-a scris după export (pct. 53.1): rânduri de text
+export function spuneLasateDeoparte(baza, unde) {
+  const randuri = [];
+  for (const [tabel, t] of Object.entries(baza.tabele)) {
+    if (!t.lasateDeoparte) continue;
+    const ce = LASATE_DEOPARTE[tabel]?.ce ?? ["rând, scris", "rânduri, scrise"];
+    randuri.push(`${tabel}${unde ? `: lăsate deoparte ${unde}` : " —"} ${t.lasateDeoparte.randuri === 1 ? `1 ${ce[0]}` : `${t.lasateDeoparte.randuri} ${ce[1]}`} la sau după clipa exportului (${t.lasateDeoparte.deLa})`);
+  }
+  return randuri;
+}
+export const spuneScriseDupaExport = (baza) => (baza.dupaExport ? Object.entries(baza.dupaExport.tabele).map(([t, n]) => `${t}: ${n}`).join("; ") || "nimic" : null);
+
 // Mutarea: dovada de la birou (cu exportul ei) față de dovada serverului de după restaurare. Trece doar dacă
-// tabelele, migrările, contoarele și fișierele sunt întocmai la fel — sau, cu îngăduința dată anume, dacă singura
-// diferență e „gol / necompletat”. Orice altceva oprește mutarea.
-export function comparaDovezi(a, b, { numeA = "A", numeB = "B", ingaduieGolNecompletat = false } = {}) {
+// tabelele, migrările, contoarele și fișierele sunt întocmai la fel — sau dacă singura diferență e „gol /
+// necompletat” și îngăduința a fost dată anume pentru FIECARE coloană în care apare (pct. 53.3: listă de
+// „tabel.coloană”, nu „da” general). Orice altceva oprește mutarea.
+export function comparaDovezi(a, b, { numeA = "A", numeB = "B", ingaduieGolNecompletat = [] } = {}) {
+  if (!Array.isArray(ingaduieGolNecompletat) || ingaduieGolNecompletat.some((c) => typeof c !== "string" || !COLOANA_NUMITA.test(c))) throw new Error("Îngăduința „gol / necompletat” se dă ca listă de coloane numite: tabel.coloană.");
   const baze = comparaBazele(a.baza, b.baza);
   // fișierele: cele din export (dacă dovada A poartă unul) față de folderul de date al lui B; altfel folder cu folder
   const dinExport = Boolean(a.export);
@@ -470,6 +535,15 @@ export function comparaDovezi(a, b, { numeA = "A", numeB = "B", ingaduieGolNecom
   spune("Ce nu trece prin export:");
   for (const t of nuTrec) spune(`   ${t}: ${numeA} ${a.baza.nuTrec[t]?.randuri ?? "—"} rânduri, ${numeB} ${b.baza.nuTrec[t]?.randuri ?? "—"} — ${NU_TREC_PRIN_EXPORT[t]}.`);
   for (const [tabel, coloane] of Object.entries(COLOANE_IN_AFARA_SUMEI)) for (const [coloana, motiv] of Object.entries(coloane)) spune(`   coloana ${tabel}.${coloana} (${a.baza.tabele[tabel]?.randuri ?? 0} rânduri la ${numeA}): ${motiv}.`);
+  // rândurile de jurnal ale exporturilor, lăsate deoparte (pct. 53.1): numite și numărate, la fiecare parte care le are
+  for (const [parte, d] of [
+    [numeA, a],
+    [numeB, b],
+  ]) {
+    for (const rand of spuneLasateDeoparte(d.baza, `la ${parte}`)) spune(`   ${rand} — nu intră în numărători și în sume.`);
+    const scrise = spuneScriseDupaExport(d.baza);
+    if (scrise !== null) spune(`Scrise sau schimbate la ${parte} după clipa exportului: ${scrise}.`);
+  }
 
   const sursa = dinExport ? `exportul (${a.export.fisiere.fisiere} fișiere, ${a.export.fisiere.octeti} octeți)` : `${numeA} (${a.fisiere.fisiere} fișiere, ${a.fisiere.octeti} octeți)`;
   spune(`Fișierele: ${sursa} față de ${numeB} (${b.fisiere.fisiere} fișiere, ${b.fisiere.octeti} octeți) — ${fisiere.lafel ? "aceleași, cu aceleași sume" : "DIFERĂ"}.`);
@@ -496,22 +570,30 @@ export function comparaDovezi(a, b, { numeA = "A", numeB = "B", ingaduieGolNecom
   const restul = baze.migrari.lafel && baze.contoareLaFel && fisiere.lafel && b.numite.negasite === 0;
   const lafel = baze.lafel && restul;
   const doarGol = !baze.lafel && baze.doarGolNecompletat && restul;
-  const trece = lafel || (doarGol && ingaduieGolNecompletat);
+  // coloanele în care apare „gol / necompletat” și cele pentru care îngăduința nu a fost dată
+  const coloaneGol = doarGol ? baze.tabele.flatMap((t) => t.coloaneDoarGol.map((c) => `${t.tabel}.${c}`)).sort() : [];
+  const neingaduite = coloaneGol.filter((c) => !ingaduieGolNecompletat.includes(c));
+  const trece = lafel || (doarGol && neingaduite.length === 0);
   if (lafel) spune("REZULTAT: la fel — tot ce e în prima dovadă e și în a doua.");
-  else if (doarGol) spune(`REZULTAT: singura diferență e „gol” devenit „necompletat” — ${ingaduieGolNecompletat ? "îngăduită anume: trece" : "NU trece fără îngăduința dată anume (--ingaduie-gol-necompletat)"}.`);
+  else if (doarGol) spune(`REZULTAT: singura diferență e „gol” devenit „necompletat” (${coloaneGol.join(", ")}) — ${trece ? "îngăduită anume: trece" : `NU trece fără îngăduința dată anume pentru: ${neingaduite.join(", ")} (--ingaduie-gol-necompletat <tabel.coloană,…>, doar cu hotărârea lui Claude chat)`}.`);
   else spune("REZULTAT: DIFERĂ — mutarea nu trece.");
-  return { lafel, doarGolNecompletat: doarGol, trece, baze, fisiere, raport: randuri.join("\n") };
+  return { lafel, doarGolNecompletat: doarGol, golNecompletat: { coloane: coloaneGol, neingaduite }, trece, baze, fisiere, raport: randuri.join("\n") };
 }
 
 // ---------------------------------------------------------------- linia de comandă
 
 function argumente(argv) {
-  const o = { pozitionale: [], date: null, export: null, iesire: null, ingaduie: false, fel: null };
+  const o = { pozitionale: [], date: null, export: null, iesire: null, ingaduie: [], fel: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--date") o.date = argv[++i];
     else if (argv[i] === "--export") o.export = argv[++i];
     else if (argv[i] === "--iesire") o.iesire = argv[++i];
-    else if (argv[i] === "--ingaduie-gol-necompletat") o.ingaduie = true;
+    else if (argv[i] === "--ingaduie-gol-necompletat") {
+      // pct. 53.3: lista coloanelor numite (tabel.coloană, despărțite prin virgulă) — niciodată un „da” general
+      const lista = (argv[++i] ?? "").split(",");
+      if (lista.some((c) => !COLOANA_NUMITA.test(c))) throw new Error("Folosire: --ingaduie-gol-necompletat <tabel.coloană[,tabel.coloană…]> — îngăduința se dă pe coloane numite.");
+      o.ingaduie.push(...lista);
+    }
     else if (argv[i] === "--doar-de-proba") o.fel = "de-proba";
     else if (argv[i] === "--doar-reale") o.fel = "reale";
     else if (argv[i].startsWith("--")) throw new Error(`Argument necunoscut: ${argv[i]}`);
@@ -532,6 +614,12 @@ async function principal() {
     writeFileSync(path.resolve(o.iesire), JSON.stringify(dovada));
     const randuri = Object.values(dovada.baza.tabele).reduce((s, t) => s + t.randuri, 0);
     console.log(`Dovada (${dovada.sistemul}): ${Object.keys(dovada.baza.tabele).length} tabele, ${randuri} rânduri, ${dovada.baza.migrari.length} migrări, ${dovada.fisiere.fisiere} fișiere (${dovada.fisiere.octeti} octeți); numite în bază și negăsite: ${dovada.numite.negasite}.`);
+    // pct. 53.1: rândurile de jurnal ale exporturilor, lăsate deoparte — numite și numărate; și ce s-a scris după export
+    for (const rand of spuneLasateDeoparte(dovada.baza, "")) console.log(`Lăsate deoparte (în afara numărătorilor și a sumelor): ${rand}.`);
+    const scriseDupa = spuneScriseDupaExport(dovada.baza);
+    if (scriseDupa !== null) console.log(`Scrise sau schimbate în bază după clipa exportului: ${scriseDupa}.`);
+    // pct. 54.5: cursul zilei, luat singur de soft între export și dovadă
+    if (dovada.baza.dupaExport?.tabele.curs_valutar) console.log("   Softul a luat singur cursul zilei după export (curs_valutar): fă un export nou — două minute — și trimite-l pe acela.");
     const neconfirmate = Object.entries(dovada.baza.propuneri).filter(([stare]) => stare !== "CONFIRMATA" && stare !== "ANULATA");
     console.log(`Propunerile de import, pe stări: ${Object.entries(dovada.baza.propuneri).map(([s, n]) => `${s}: ${n}`).join("; ") || "niciuna"}.`);
     // decizia 50 d: numărul propunerilor neconfirmate se arată înaintea mutării — după ea nu mai pot fi confirmate
@@ -556,7 +644,8 @@ async function principal() {
       const altele = Object.entries(dovada.export.numaratori).filter(([tabel, n]) => (dovada.baza.tabele[tabel]?.randuri ?? null) !== n).map(([tabel]) => tabel);
       const fisiereLaFel = comparaFisierele(dovada.fisiere, dovada.export.fisiere);
       console.log(`Exportul față de bază: ${altele.length === 0 ? "aceleași numărători, la toate tabelele" : `numărători diferite la ${altele.join(", ")}`}; fișierele: ${fisiereLaFel.lafel ? "aceleași" : `doar în folder ${fisiereLaFel.doarInA}, doar în export ${fisiereLaFel.doarInB}, cu alt conținut ${fisiereLaFel.diferite}`}.`);
-      if (altele.length > 0 || !fisiereLaFel.lafel) {
+      const scrise = Object.keys(dovada.baza.dupaExport?.tabele ?? {}).length > 0;
+      if (altele.length > 0 || !fisiereLaFel.lafel || scrise) {
         console.log("EXPORTUL NU mai e la zi: baza sau folderul de date s-au schimbat de la export încoace.");
         cod = cod || 6;
       }
@@ -564,7 +653,7 @@ async function principal() {
     return cod;
   }
   if (comanda === "compara") {
-    if (o.pozitionale.length !== 2) throw new Error("Folosire: dovada.mjs compara <dovada-A> <dovada-B> [--ingaduie-gol-necompletat]");
+    if (o.pozitionale.length !== 2) throw new Error("Folosire: dovada.mjs compara <dovada-A> <dovada-B> [--ingaduie-gol-necompletat <tabel.coloană,…>]");
     const [a, b] = o.pozitionale.map((f) => JSON.parse(readFileSync(path.resolve(f), "utf8")));
     for (const d of [a, b]) if (d.fel !== "dovada-mutare" || d.format !== FORMAT_DOVADA) throw new Error("Unul dintre fișiere nu e o dovadă făcută de acest script.");
     const r = comparaDovezi(a, b, { numeA: process.env.DOVADA_NUME_A ?? "birou", numeB: process.env.DOVADA_NUME_B ?? "server", ingaduieGolNecompletat: o.ingaduie });

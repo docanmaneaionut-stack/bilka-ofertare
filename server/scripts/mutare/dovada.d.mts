@@ -6,6 +6,9 @@ export const SEMN_FIRMA_DE_PROBA: string;
 export const NU_TREC_PRIN_EXPORT: Record<string, string>;
 export const COLOANE_IN_AFARA_SUMEI: Record<string, Record<string, string>>;
 export const FISIERE_NUMITE: { tabel: string; coloana: string }[];
+export const LASATE_DEOPARTE: Record<string, { coloane: string[]; conditie: string; ce: [string, string]; motiv: string }>;
+export const CLIPELE_SCRIERII: string[];
+export const COLOANA_NUMITA: RegExp;
 
 export interface DovadaTabel {
   randuri: number;
@@ -15,6 +18,8 @@ export interface DovadaTabel {
   faraCheie: boolean;
   inAfaraSumei?: Record<string, string>;
   peRand?: Record<string, string>;
+  // randurile lasate deoparte cand dovada a primit exportul (pct. 53.1): numarate, in afara sumelor
+  lasateDeoparte?: { randuri: number; deLa: string; motiv: string };
 }
 export interface Migrare {
   nume: string;
@@ -29,6 +34,8 @@ export interface DovadaBaza {
   migrarileVersiunii: string[];
   contoare: { serie: string; ultimul: number }[];
   propuneri: Record<string, number>;
+  // cu exportul dat: cate randuri din sume au fost scrise sau schimbate la sau dupa clipa lui, pe tabele
+  dupaExport?: { deLa: string; tabele: Record<string, number> };
 }
 export interface Fisier {
   cale: string;
@@ -105,6 +112,8 @@ export interface ComparareFisiere {
 export interface Comparare {
   lafel: boolean;
   doarGolNecompletat: boolean;
+  // coloanele (tabel.coloana) in care apare „gol / necompletat” si cele pentru care ingaduinta nu a fost data
+  golNecompletat: { coloane: string[]; neingaduite: string[] };
   trece: boolean;
   baze: ComparareBaze;
   fisiere: ComparareFisiere;
@@ -114,7 +123,7 @@ export interface Comparare {
 export function cuBazaDoarCitire<T>(adresa: string, lucru: (client: pg.Client, schema: string) => Promise<T>): Promise<T>;
 export function felulMigrarii(nume: string, suma: string, folderMigrari?: string): Migrare["fel"];
 export function migrarileVersiunii(folderMigrari?: string): string[];
-export function dovadaBazei(client: pg.Client, schema: string, optiuni?: { cuRanduri?: boolean; folderMigrari?: string }): Promise<DovadaBaza>;
+export function dovadaBazei(client: pg.Client, schema: string, optiuni?: { cuRanduri?: boolean; folderMigrari?: string; clipaExportului?: string | null }): Promise<DovadaBaza>;
 export function locurileNumite(client: pg.Client, schema: string): Promise<{ unde: string; loc: string }[]>;
 export function fisiereleFolderului(folder: string): Promise<Fisier[]>;
 export function eDeLucru(cale: string): boolean;
@@ -124,4 +133,6 @@ export function comparaFisierele(a: Pick<RezumatFisiere, "intrari">, b: Pick<Rez
 export function verificaNumite(locuri: { unde: string; loc: string }[], listaFisierelor: Fisier[]): Numite;
 export function faDovada(optiuni: { adresaBazei: string; folderDate: string; export?: string | null; cuRanduri?: boolean; folderMigrari?: string }): Promise<Dovada>;
 export function comparaBazele(a: DovadaBaza, b: DovadaBaza): ComparareBaze;
-export function comparaDovezi(a: Dovada, b: Dovada, optiuni?: { numeA?: string; numeB?: string; ingaduieGolNecompletat?: boolean }): Comparare;
+export function comparaDovezi(a: Dovada, b: Dovada, optiuni?: { numeA?: string; numeB?: string; ingaduieGolNecompletat?: string[] }): Comparare;
+export function spuneLasateDeoparte(baza: DovadaBaza, unde: string): string[];
+export function spuneScriseDupaExport(baza: DovadaBaza): string | null;

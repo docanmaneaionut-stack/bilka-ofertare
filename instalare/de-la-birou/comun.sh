@@ -69,6 +69,54 @@ folderul_mutarii() {
   printf '%s' "$folder"
 }
 
+# o valoare din server/.env, fără a o afișa
+din_env() {
+  local nume="$1" rand
+  rand="$(grep -m1 -E "^${nume}=" "$2" | tr -d '\r')" || return 1
+  rand="${rand#*=}"
+  rand="${rand#\"}"
+  rand="${rand%\"}"
+  printf '%s' "$rand"
+}
+
+# calea, scrisă pentru programele de Windows (în bash-ul venit cu Git); altundeva rămâne cum e
+pentru_node() { cygpath -m "$1" 2> /dev/null || printf '%s' "$1"; }
+
+# Îngăduința „gol / necompletat” se dă pe coloane numite (FISA-SERVER, cap. 10, pct. 53.3): tabel.coloană, câte una
+# la fiecare „--ingaduie-gol-necompletat” — niciodată ca „da” general.
+coloana_numita() {
+  [[ "${1:-}" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]] || opreste "îngăduința se dă pe coloane numite: --ingaduie-gol-necompletat <tabel.coloană> (câte una la fiecare „--ingaduie-gol-necompletat”)."
+}
+
+# Un export din folderul mutării: scriptul primește doar fișiere de acolo, cu nume fără semne neașteptate. Dă calea
+# lui întreagă.
+exportul_din_folderul_mutarii() {
+  local fisier="$1" mutare nume
+  mutare="$(folderul_mutarii)"
+  [[ -f "$fisier" ]] || opreste "nu găsesc fișierul."
+  nume="$(basename "$fisier")"
+  [[ "$nume" =~ ^[A-Za-z0-9._-]+\.zip$ ]] || opreste "numele fișierului are semne neașteptate (litere, cifre, punct, liniuță; .zip)."
+  [[ "$(cd "$(dirname "$fisier")" && pwd -P)" == "$(cd "$mutare" && pwd -P)" ]] || opreste "scriptul primește doar fișiere din folderul mutării (în folderul de copii, „mutare”)."
+  printf '%s' "$(cd "$mutare" && pwd -P)/$nume"
+}
+
+# Baza din care se scoate dovada de la birou: cea de lucru (din server/.env, doar citită) sau, la repetiție, baza de
+# test dată în mediul comenzii. Pune DATABASE_URL (de exportat doar pentru comanda dovezii) și FOLDER_DATE.
+baza_dovezii() {
+  local repetitie="$1"
+  if [[ "$repetitie" == "1" ]]; then
+    [[ -n "${MUTARE_BAZA_URL:-}" && -n "${MUTARE_DATE_DIR:-}" ]] || opreste "la repetiție, baza de test și folderul ei de date se dau în mediul comenzii (MUTARE_BAZA_URL, MUTARE_DATE_DIR)."
+    [[ "$MUTARE_BAZA_URL" =~ [?\&]schema=[A-Za-z0-9_]*test[A-Za-z0-9_]* ]] || opreste "la repetiție, schema bazei trebuie să aibă „test” în nume."
+    DATABASE_URL="$MUTARE_BAZA_URL"
+    FOLDER_DATE="$MUTARE_DATE_DIR"
+  else
+    [[ -z "${MUTARE_BAZA_URL:-}" && -z "${MUTARE_DATE_DIR:-}" ]] || opreste "la mutarea adevărată, baza e cea de lucru: MUTARE_BAZA_URL și MUTARE_DATE_DIR nu se dau."
+    DATABASE_URL="$(din_env DATABASE_URL server/.env)" || opreste "nu găsesc adresa bazei de lucru (server/.env)."
+    FOLDER_DATE="$(din_env DATE_DIR server/.env || true)"
+    [[ -n "$FOLDER_DATE" ]] || FOLDER_DATE="data"
+  fi
+}
+
 # adresa serverului, din fișierul de legătură
 adresa_serverului() {
   cere_legatura

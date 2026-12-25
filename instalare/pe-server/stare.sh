@@ -8,6 +8,8 @@ set -euo pipefail
 #   stare.sh date      doar felul datelor: „reale” sau „de-proba” (îl întreabă trimite-versiunea.sh)
 #   stare.sh mutare    ce trebuie să știe trimite-exportul.sh înainte de a trimite ceva: versiunea, felul datelor,
 #                      dacă aplicația merge, câte rânduri are baza și câte fișiere are folderul de date
+#   stare.sh exporturi doar dacă în folderul mutării a rămas vreun export (câte și de când, fără nume) — un export
+#                      poartă parolele criptate ale conturilor și nu are ce căuta pe server după mutare (pct. 54.2)
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
@@ -35,6 +37,21 @@ inaintea_mutarii() {
   if operatie="$(operatia_in_lucru)"; then printf 'operatie=%s\n' "${operatie%.jurnal}"; else printf 'operatie=niciuna\n'; fi
 }
 
+# Un export rămas în folderul mutării după o mutare întreruptă (serverul repornit, scriptul oprit la mijloc) poartă
+# parolele criptate ale conturilor: se spune câte sunt și de când e cel mai vechi — fără nume (pct. 54.2).
+exporturi_ramase() {
+  local cate=0 vechi=""
+  if [[ -d "$MUTARE" ]]; then
+    cate="$(find "$MUTARE" -type f -name '*.zip' | wc -l | tr -d ' ')"
+    vechi="$(find "$MUTARE" -type f -name '*.zip' -printf '%TY-%Tm-%Td %TH:%TM\n' | sort | head -n 1)"
+  fi
+  if [[ "$cate" == "0" ]]; then
+    spune "Exporturi rămase în folderul mutării: niciunul."
+  else
+    spune "ATENȚIE: în folderul mutării $(if [[ "$cate" == "1" ]]; then printf 'a rămas 1 export'; else printf 'au rămas %s exporturi' "$cate"; fi) (cel mai vechi: din $vechi). Poartă parolele criptate ale conturilor: intretinere.sh scoate-exporturile (README, „un export rămas pe server”)."
+  fi
+}
+
 principal() {
   cere_root
   if [[ "${1:-}" == "adresa" ]]; then
@@ -49,6 +66,10 @@ principal() {
   fi
   if [[ "${1:-}" == "mutare" ]]; then
     inaintea_mutarii
+    return 0
+  fi
+  if [[ "${1:-}" == "exporturi" ]]; then
+    exporturi_ramase
     return 0
   fi
   spune "Versiunea care merge: $(versiunea_curenta) (din $(setare DATA "$FISIER_VERSIUNE" 2> /dev/null || printf '?'))"
@@ -98,6 +119,8 @@ principal() {
     if [[ -n "$deoparte" ]]; then printf '%s\n' "$deoparte" | sed 's/^/   /'; else spune "   nimic"; fi
     spune ""
   fi
+  exporturi_ramase
+  spune ""
   spune "Ultima operație:"
   local ultimul
   ultimul="$(jurnalele 1)"

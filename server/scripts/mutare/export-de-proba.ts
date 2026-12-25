@@ -3,6 +3,11 @@
 // se repetă mutarea pe server, înainte de ziua ei (FISA-SERVER, cap. 10, pct. 49.3: exportul repetiției vine de la
 // birou).
 //
+// Lasă ACELAȘI RÂND DE JURNAL ca butonul din ecran (adm/routes.ts: entitatea „Export”, scris după ce exportul și-a
+// citit datele), ca repetiția să treacă prin aceeași regulă ca mutarea: dovada lasă deoparte rândurile de jurnal ale
+// exporturilor scrise la sau după clipa exportului (FISA-SERVER, cap. 10, pct. 53.1). Rândul nu poartă niciun cont:
+// exportul e pornit din linia de comandă.
+//
 // Refuză dacă în bază e vreo firmă fără semnul „(firmă de probă)”: datele reale se exportă doar din ecran, de
 // Ionuț, cu contul lui.
 //
@@ -44,6 +49,15 @@ async function principal(): Promise<number> {
   }
   const { numaratori, fisiere } = await scrieExport(cale);
   const randuri = Object.values(numaratori).reduce((s, n) => s + n, 0);
+  await prisma.jurnalIntrare.create({
+    data: {
+      numeUtilizatorLaMoment: "export-de-proba (linia de comandă)",
+      entitate: "Export",
+      entitateId: path.basename(cale),
+      actiune: "export_descarca_tot",
+      valoareDupa: `${randuri} rânduri, ${fisiere} fișiere`,
+    },
+  });
   console.log(`Export de probă: ${Object.keys(numaratori).length} tabele, ${randuri} rânduri, ${fisiere} fișiere → ${path.basename(cale)}`);
   return 0;
 }

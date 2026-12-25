@@ -5,9 +5,12 @@ set -euo pipefail
 # e și pe server”. Abia apoi pornește aplicația.
 #   muta-datele.sh <export.zip>                                mutarea adevărată: la reușită scrie semnul „date reale”
 #   muta-datele.sh <export.zip> --repetitie                    repetiția, cu un export de probă: fără semn
-#   muta-datele.sh <export.zip> --ingaduie-gol-necompletat     trece și dacă SINGURA diferență e „gol” devenit
-#                                                              „necompletat” (îngăduința o dă Claude chat, dinainte,
-#                                                              pe raportul repetiției cu datele reale — pct. 49.5)
+#   muta-datele.sh <export.zip> --ingaduie-gol-necompletat <tabel.coloană>
+#                                                              trece și dacă SINGURA diferență e „gol” devenit
+#                                                              „necompletat”, iar acesta apare DOAR în coloanele
+#                                                              numite (câte una la fiecare „--ingaduie-…”; pct. 53.3:
+#                                                              îngăduința e o listă de coloane, dată de Claude chat,
+#                                                              nu un „da” general — altă coloană oprește mutarea)
 # Exportul și dovada de la birou stau în folderul mutării (citibil doar de root); exportul poartă parolele criptate
 # ale conturilor și se ȘTERGE LA SFÂRȘIT, reușit sau nu.
 #
@@ -19,6 +22,9 @@ set -euo pipefail
 # Dacă verificarea nu iese: aplicația NU pornește, semnul NU se scrie, iar ce a restaurat scriptul se golește la loc
 # (baza și folderul de date erau goale la început) — serverul rămâne fără datele din export (cap. 8.4). Datele de la
 # birou n-au fost atinse: mutarea nu costă nimic dacă nu reușește.
+# Dacă verificarea a ieșit, aplicația a fost pornită și NU răspunde la /api/sanatate în termen (pct. 54.1): întâi e
+# oprită aplicația, abia apoi se golește ce s-a restaurat (baza nu se lasă ștearsă cu aplicația legată la ea); semnul
+# nu se scrie. Un singur fel de eșec: serverul gol și oprit.
 # În ieșire și în jurnal nu ajunge niciun conținut: doar numărători, sume de control și nume de tabele și coloane.
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,6 +35,7 @@ DOVADA_SERVER="dovada-server.json"
 PENTRU_CONTAINER=""
 EXPORT=""
 AM_RESTAURAT=0
+AM_PORNIT=0      # aplicația a fost pornită de acest script (pasul 7)
 REUSIT=0
 TERMEN_SANATATE="${OFERTARE_TERMEN_SANATATE:-120}"
 
@@ -63,8 +70,19 @@ goleste_ce_am_restaurat() {
 la_iesire() {
   local cod=$?
   trap - EXIT
+  local golit=1 oprita=1
+  if [[ "$REUSIT" != "1" && "$AM_PORNIT" == "1" ]]; then
+    # pct. 54.1: aplicația pornită care nu a răspuns e întâi oprită — baza nu se poate șterge cu ea legată
+    spune "Opresc aplicația (a fost pornită și nu a răspuns):"
+    compunere stop aplicatie || oprita=0
+    [[ -z "$(compunere ps --quiet --status running aplicatie 2> /dev/null)" ]] || oprita=0
+    if [[ "$oprita" == "1" ]]; then spune "   aplicația e oprită."; else spune "ATENȚIE: aplicația NU a putut fi oprită (intretinere.sh jurnal aplicatie; stare.sh)."; fi
+  fi
   if [[ "$REUSIT" != "1" && "$AM_RESTAURAT" == "1" ]]; then
-    goleste_ce_am_restaurat || spune "ATENȚIE: nu am putut goli tot ce am restaurat — baza sau folderul de date mai țin date din export. Aplicația e oprită; nu o porni."
+    goleste_ce_am_restaurat || {
+      golit=0
+      spune "ATENȚIE: nu am putut goli tot ce am restaurat — baza sau folderul de date mai țin date din export. Nu porni aplicația."
+    }
   fi
   # exportul poartă parolele criptate ale conturilor: nu rămâne pe server
   if [[ -n "$EXPORT" ]]; then
@@ -79,7 +97,15 @@ la_iesire() {
     fi
     if [[ -e "$MUTARE/$EXPORT" || -e "$PENTRU_CONTAINER/$EXPORT" ]]; then spune "ATENȚIE: exportul NU a putut fi șters de pe server."; else spune "Exportul a fost șters de pe server."; fi
   fi
-  if [[ "$REUSIT" != "1" ]]; then spune "MUTAREA NU A REUȘIT: aplicația nu a fost pornită, serverul nu poartă semnul „date reale”. Datele de la birou nu au fost atinse."; fi
+  if [[ "$REUSIT" != "1" && "$AM_PORNIT" == "1" ]]; then
+    if [[ "$oprita" == "1" && "$golit" == "1" ]]; then
+      spune "MUTAREA NU A REUȘIT: aplicația a fost pornită, nu a răspuns la /api/sanatate în $TERMEN_SANATATE secunde și a fost oprită; ce s-a restaurat a fost golit. Serverul e gol și oprit; semnul „date reale” nu a fost scris. Datele de la birou nu au fost atinse."
+    else
+      spune "MUTAREA NU A REUȘIT: aplicația a fost pornită și nu a răspuns la /api/sanatate în $TERMEN_SANATATE secunde; oprirea ei sau golirea NU au reușit (vezi mai sus) — rulează stare.sh. Semnul „date reale” nu a fost scris. Datele de la birou nu au fost atinse."
+    fi
+  elif [[ "$REUSIT" != "1" ]]; then
+    spune "MUTAREA NU A REUȘIT: aplicația nu a fost pornită, serverul nu poartă semnul „date reale”. Datele de la birou nu au fost atinse."
+  fi
   exit "$cod"
 }
 
@@ -87,11 +113,18 @@ principal() {
   cere_root
   ca_operatie muta-datele "$@"
   umask 077
-  local repetitie=0 ingaduie=() argument
+  local repetitie=0 ingaduie=() argument astept_coloana=0
   for argument in "$@"; do
+    if [[ "$astept_coloana" == "1" ]]; then
+      # pct. 53.3: îngăduința se dă pe coloane numite, niciodată ca „da” general
+      [[ "$argument" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]] || opreste "îngăduința se dă pe coloane numite: --ingaduie-gol-necompletat <tabel.coloană> (câte una la fiecare „--ingaduie-gol-necompletat”)."
+      ingaduie+=(--ingaduie-gol-necompletat "$argument")
+      astept_coloana=0
+      continue
+    fi
     case "$argument" in
       --repetitie) repetitie=1 ;;
-      --ingaduie-gol-necompletat) ingaduie=(--ingaduie-gol-necompletat) ;;
+      --ingaduie-gol-necompletat) astept_coloana=1 ;;
       --*) opreste "argument necunoscut: $argument" ;;
       *)
         [[ -z "$EXPORT" ]] || opreste "un singur export."
@@ -100,7 +133,8 @@ principal() {
         ;;
     esac
   done
-  [[ -n "$EXPORT" ]] || opreste "folosire: muta-datele.sh <export.zip> [--repetitie] [--ingaduie-gol-necompletat]"
+  [[ "$astept_coloana" == "0" ]] || opreste "îngăduința se dă pe coloane numite: --ingaduie-gol-necompletat <tabel.coloană> (câte una la fiecare „--ingaduie-gol-necompletat”)."
+  [[ -n "$EXPORT" ]] || opreste "folosire: muta-datele.sh <export.zip> [--repetitie] [--ingaduie-gol-necompletat <tabel.coloană>]…"
   [[ -f "$MUTARE/$EXPORT" ]] || {
     EXPORT=""
     opreste "nu găsesc exportul în folderul mutării (îl aduce trimite-exportul.sh)."
@@ -153,14 +187,15 @@ principal() {
   spune "6. Compararea: tot ce e la birou e și pe server?"
   local cod=0
   in_aplicatie ro node scripts/mutare/dovada.mjs compara "/mutare/$DOVADA_BIROU" "/mutare/$DOVADA_SERVER" "${ingaduie[@]}" || cod=$?
-  if [[ "$cod" == "4" ]]; then opreste "singura diferență e „gol” devenit „necompletat”, iar îngăduința nu a fost dată (--ingaduie-gol-necompletat, doar cu hotărârea lui Claude chat)."; fi
+  if [[ "$cod" == "4" ]]; then opreste "singura diferență e „gol” devenit „necompletat”, iar îngăduința nu a fost dată pentru toate coloanele în care apare (vezi mai sus care; --ingaduie-gol-necompletat <tabel.coloană>, doar cu hotărârea lui Claude chat)."; fi
   [[ "$cod" == "0" ]] || opreste "verificarea NU a ieșit: serverul nu are întocmai ce e la birou (vezi mai sus ce diferă)."
 
   spune "7. Pornesc aplicația"
+  AM_PORNIT=1
   compunere up --detach --no-build
   local asteptat=0
   until sanatate_din_interior > /dev/null 2>&1; do
-    ((asteptat < TERMEN_SANATATE)) || opreste "aplicația nu răspunde la /api/sanatate după $TERMEN_SANATATE secunde (intretinere.sh jurnal aplicatie)."
+    ((asteptat < TERMEN_SANATATE)) || opreste "aplicația nu răspunde la /api/sanatate după $TERMEN_SANATATE secunde (ce a spus: intretinere.sh jurnal aplicatie). O opresc și golesc ce s-a restaurat."
     sleep 2
     asteptat=$((asteptat + 2))
   done

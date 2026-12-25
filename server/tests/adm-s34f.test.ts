@@ -385,10 +385,12 @@ esac
     expect(r.out).toMatch(/Construirea imaginii a picat/);
     expect(r.out).toMatch(/npm error rândul de probă al construirii/);
     expect(r.out).toMatch(/ERROR: failed to build/);
-    // nimic comutat, nimic ținut minte: nu există versiune curentă și nici imagine
+    // nimic comutat: nu există versiune curentă și nici imagine; versiunea neconstruită e ținută minte ca
+    // „nepornită” (FISA-SERVER, cap. 10, pct. 57.4), ca folderul ei să nu rămână pe disc la nesfârșit
     expect(are(s, "setari", "versiune.env")).toBe(false);
     expect(imagine(s, "ccc0000")).toBe(false);
-    expect(randuri(s, "versiuni-nepornite.txt")).toEqual([]);
+    expect(randuri(s, "versiuni-nepornite.txt")).toEqual(["ccc0000"]);
+    expect(r.out).toMatch(/se șterge la următoarea instalare reușită/);
     // construirea e cerută cu ieșirea întreagă, rând cu rând — nu „pe tăcute”
     const cereri = readFileSync(path.join(s.urme, "docker.log"), "utf8");
     expect(cereri).toMatch(/^build --progress=plain /m);
@@ -400,6 +402,50 @@ esac
     expect(r2.cod, r2.err + r2.out).toBe(0);
     expect(r2.out).toMatch(/Gata: merge versiunea ccc0000\./);
     expect(r2.out).not.toMatch(/Construirea imaginii a picat/);
+    // aceeași versiune, construită a doua oară cu bine: nu mai e „nepornită” și nu e ștearsă
+    expect(randuri(s, "versiuni-nepornite.txt")).toEqual([]);
+    expect(are(s, "versiuni", "ccc0000")).toBe(true);
+    expect(imagine(s, "ccc0000")).toBe(true);
+  });
+
+  it("57.4 — o versiune a cărei imagine nu se construiește, peste una care merge: e ținută minte ca „nepornită” și curățată la următoarea instalare reușită — ca și folderele neconstruite rămase dinaintea regulii", () => {
+    const s = pregateste("neconstruita");
+    sanatoasa(s, "eee1111");
+    expect(ruleaza(s, "instaleaza-versiunea.sh", `"${arhiva(s, "eee1111")}"`).cod).toBe(0);
+    // un folder de versiune rămas dinaintea regulii: despachetat, neconstruit, neținut minte nicăieri
+    mkdirSync(path.join(s.radacina, "versiuni", "fff2222", "instalare"), { recursive: true });
+    writeFileSync(path.join(s.radacina, "arhive", "ofertare-fff2222.tar.gz"), "arhiva veche");
+    // construirea versiunii noi pică: cea veche merge mai departe, neatinsă
+    writeFileSync(path.join(s.urme, "construirea-pica"), "");
+    const r = ruleaza(s, "instaleaza-versiunea.sh", `"${arhiva(s, "abc3333")}"`);
+    expect(r.cod).toBe(1);
+    expect(r.out).toMatch(/Construirea imaginii a picat/);
+    expect(r.out + r.err).toMatch(/imaginea versiunii abc3333 nu s-a construit: versiunea care mergea \(eee1111\) merge în continuare, neatinsă/);
+    expect(setare(s, "versiune.env", "ETICHETA")).toBe("eee1111");
+    expect(randuri(s, "versiuni-nepornite.txt")).toEqual(["abc3333"]);
+    // rămâne pe disc până la următoarea instalare reușită (de cercetat)
+    expect(are(s, "versiuni", "abc3333")).toBe(true);
+    expect(are(s, "versiuni", "fff2222")).toBe(true);
+    // nicio copie și nicio migrare: instalarea s-a oprit înainte de a atinge ceva
+    const cereri = readFileSync(path.join(s.urme, "docker.log"), "utf8").split("\n");
+    const deLaConstruire = cereri.slice(cereri.map((x) => x.startsWith("build ")).lastIndexOf(true));
+    expect(deLaConstruire.some((x) => x.includes("prisma migrate deploy") || x.includes("pg_dump"))).toBe(false);
+    // următoarea instalare reușită le curăță pe amândouă: cea ținută minte și cea rămasă dinaintea regulii
+    rmSync(path.join(s.urme, "construirea-pica"));
+    sanatoasa(s, "eee1111", "ddd5555");
+    const r2 = ruleaza(s, "instaleaza-versiunea.sh", `"${arhiva(s, "ddd5555")}"`);
+    expect(r2.cod, r2.err + r2.out).toBe(0);
+    expect(r2.out).toMatch(/am șters versiunea abc3333, care n-a pornit/);
+    expect(r2.out).toMatch(/am șters versiunea fff2222, care n-a pornit/);
+    for (const v of ["abc3333", "fff2222"]) {
+      expect(are(s, "versiuni", v), v).toBe(false);
+      expect(are(s, "arhive", `ofertare-${v}.tar.gz`), v).toBe(false);
+    }
+    expect(randuri(s, "versiuni-nepornite.txt")).toEqual([]);
+    // versiunile instalate cu bine nu sunt atinse
+    expect(are(s, "versiuni", "eee1111")).toBe(true);
+    expect(are(s, "versiuni", "ddd5555")).toBe(true);
+    expect(randuri(s, "versiuni-instalate.txt")).toEqual(["eee1111", "ddd5555"]);
   });
 
   it("(b) prima instalare care nu pornește: aplicația rămâne pornită, ca să i se citească jurnalul, iar versiunea e ținută minte ca nepornită", () => {

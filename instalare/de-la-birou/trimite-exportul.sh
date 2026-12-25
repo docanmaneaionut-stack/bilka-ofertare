@@ -7,6 +7,18 @@ set -euo pipefail
 #   trimite-exportul.sh <fișier.zip> --repetitie   repetiția, cu un export de probă: dovada se scoate din baza de
 #                                                  test dată în mediul comenzii (MUTARE_BAZA_URL, cu „test” în numele
 #                                                  schemei, și MUTARE_DATE_DIR)
+#   … --doar-proba                                 aceiași pași, FĂRĂ server: exportul, dovada bazei, proba de la
+#                                                  birou — nimic întrebat, nimic trimis (repetiția cu datele reale,
+#                                                  cap. 10, pct. 53.5)
+#   … --ingaduie-gol-necompletat <tabel.coloană>   îngăduința „gol / necompletat”, pe coloane numite (câte una la
+#                                                  fiecare „--ingaduie-…”; pct. 53.3): ajunge la proba de la birou și
+#                                                  în comanda care urmează pe server
+# PROBA DE LA BIROU (pct. 53.4): înainte de a trimite ceva, exportul e restaurat de probă pe calculatorul din birou —
+# într-o schemă de test făcută pentru asta, ștearsă la sfârșit — și comparat cu dovada bazei de la birou, cu aceeași
+# regulă ca pe server (rândurile de jurnal ale exporturilor lăsate deoparte; îngăduința doar pe coloanele numite).
+# Trece → ACEEAȘI dovadă pleacă pe server, odată cu exportul: baza de la birou e citită o singură dată. Nu trece →
+# mutarea se oprește aici, cu serverul neatins. Dovada trimisă se păstrează și la birou, în folderul mutării (poartă
+# doar numărători și sume): după înghețare, „ingheata.sh dovada” o compară cu una nouă (pct. 54.3).
 # Se rulează din depozit. Nu trimite nimic înainte ca TOATE verificările să fi trecut. Refuză:
 #   - un fișier din afara folderului hotărât; un fișier care nu e un export complet; un export de probă la mutare
 #     și unul cu date reale la repetiție;
@@ -24,20 +36,26 @@ source "$AICI/comun.sh"
 
 FOLDER_DE_LUCRU=""
 
-# o valoare din server/.env, fără a o afișa
-din_env() {
-  local nume="$1" rand
-  rand="$(grep -m1 -E "^${nume}=" "$2" | tr -d '\r')" || return 1
-  rand="${rand#*=}"
-  rand="${rand#\"}"
-  rand="${rand%\"}"
-  printf '%s' "$rand"
-}
-
 principal() {
-  local fisier="${1:-}" fel="${2:-}"
-  [[ -n "$fisier" ]] || opreste "folosire: trimite-exportul.sh <fișier.zip> [--repetitie]"
-  [[ -z "$fel" || "$fel" == "--repetitie" ]] || opreste "argument necunoscut: $fel"
+  local fisier="${1:-}"
+  [[ -n "$fisier" && "$fisier" != --* ]] || opreste "folosire: trimite-exportul.sh <fișier.zip> [--repetitie] [--doar-proba] [--ingaduie-gol-necompletat <tabel.coloană>]…"
+  shift
+  local fel="" doar_proba=0 ingaduie=() argument astept_coloana=0
+  for argument in "$@"; do
+    if [[ "$astept_coloana" == "1" ]]; then
+      coloana_numita "$argument"
+      ingaduie+=(--ingaduie-gol-necompletat "$argument")
+      astept_coloana=0
+      continue
+    fi
+    case "$argument" in
+      --repetitie) fel="--repetitie" ;;
+      --doar-proba) doar_proba=1 ;;
+      --ingaduie-gol-necompletat) astept_coloana=1 ;;
+      *) opreste "argument necunoscut: $argument" ;;
+    esac
+  done
+  [[ "$astept_coloana" == "0" ]] || coloana_numita ""
 
   local depozit
   depozit="$(git rev-parse --show-toplevel 2> /dev/null)" || opreste "scriptul se rulează din depozitul softului."
@@ -45,11 +63,8 @@ principal() {
   # 1. fișierul: doar din folderul de copii, din „mutare”
   local mutare nume
   mutare="$(folderul_mutarii)"
-  [[ -f "$fisier" ]] || opreste "nu găsesc fișierul."
+  fisier="$(exportul_din_folderul_mutarii "$fisier")"
   nume="$(basename "$fisier")"
-  [[ "$nume" =~ ^[A-Za-z0-9._-]+\.zip$ ]] || opreste "numele fișierului are semne neașteptate (litere, cifre, punct, liniuță; .zip)."
-  [[ "$(cd "$(dirname "$fisier")" && pwd -P)" == "$(cd "$mutare" && pwd -P)" ]] || opreste "scriptul primește doar fișiere din folderul mutării (în folderul de copii, „mutare”)."
-  fisier="$(cd "$mutare" && pwd -P)/$nume"
 
   cd "$depozit"
   [[ -z "$(git status --porcelain)" ]] || opreste "sunt modificări necomise în depozit: softul de la birou trebuie să fie exact un commit."
@@ -63,6 +78,9 @@ principal() {
     (cd server && node scripts/mutare/dovada.mjs export "$(cygpath -m "$fisier" 2> /dev/null || printf '%s' "$fisier")" --doar-reale) || opreste "fișierul nu e bun pentru mutare (trebuie un export complet, făcut din ecran cu „Descarcă tot”)."
   fi
 
+  if [[ "$doar_proba" == "1" ]]; then
+    spune "2. Serverul — sărit: --doar-proba (nimic nu se întreabă și nimic nu se trimite)"
+  else
   spune "2. Serverul"
   cere_legatura
   local raspuns
@@ -81,42 +99,54 @@ principal() {
   [[ "$randuri" == "0" ]] || opreste "baza de pe server nu e goală ($randuri rânduri): întâi pe-server.sh restaureaza --pune-deoparte."
   [[ "$fisiere" == "0" ]] || opreste "folderul de date de pe server nu e gol ($fisiere): întâi pe-server.sh restaureaza --pune-deoparte."
   [[ "$operatie" == "niciuna" ]] || opreste "pe server e o operație în lucru ($operatie): pe-server.sh intretinere ultima-operatie."
-
-  spune "3. Dovada bazei de la birou (doar citire)"
-  local folder_date
-  export DATABASE_URL
-  if [[ "$fel" == "--repetitie" ]]; then
-    [[ -n "${MUTARE_BAZA_URL:-}" && -n "${MUTARE_DATE_DIR:-}" ]] || opreste "la repetiție, baza de test și folderul ei de date se dau în mediul comenzii (MUTARE_BAZA_URL, MUTARE_DATE_DIR)."
-    [[ "$MUTARE_BAZA_URL" =~ [?\&]schema=[A-Za-z0-9_]*test[A-Za-z0-9_]* ]] || opreste "la repetiție, schema bazei trebuie să aibă „test” în nume."
-    DATABASE_URL="$MUTARE_BAZA_URL"
-    folder_date="$MUTARE_DATE_DIR"
-  else
-    [[ -z "${MUTARE_BAZA_URL:-}" && -z "${MUTARE_DATE_DIR:-}" ]] || opreste "la mutarea adevărată, baza e cea de lucru: MUTARE_BAZA_URL și MUTARE_DATE_DIR nu se dau."
-    DATABASE_URL="$(din_env DATABASE_URL server/.env)" || opreste "nu găsesc adresa bazei de lucru (server/.env)."
-    folder_date="$(din_env DATE_DIR server/.env || true)"
-    [[ -n "$folder_date" ]] || folder_date="data"
   fi
+
+  spune "3. Dovada bazei de la birou (doar citire — o singură dată)"
+  local FOLDER_DATE=""
+  if [[ "$fel" == "--repetitie" ]]; then baza_dovezii 1; else baza_dovezii 0; fi
+  export DATABASE_URL
   FOLDER_DE_LUCRU="$(mktemp -d)"
   trap 'rm -rf "$FOLDER_DE_LUCRU"' EXIT
-  local dovada="$FOLDER_DE_LUCRU/dovada-birou.json" cod=0
-  (cd server && node scripts/mutare/dovada.mjs baza --date "$folder_date" --export "$(cygpath -m "$fisier" 2> /dev/null || printf '%s' "$fisier")" --iesire "$(cygpath -m "$dovada" 2> /dev/null || printf '%s' "$dovada")") || cod=$?
+  local dovada="$FOLDER_DE_LUCRU/dovada-birou.json" cod=0 nu_e_la_zi=0
+  (cd server && node scripts/mutare/dovada.mjs baza --date "$FOLDER_DATE" --export "$(pentru_node "$fisier")" --iesire "$(pentru_node "$dovada")") || cod=$?
   unset DATABASE_URL
   [[ "$cod" != "5" ]] || opreste "migrările bazei de la birou nu sunt cele ale versiunii $scurt (vezi mai sus)."
-  [[ "$cod" != "6" ]] || opreste "exportul nu mai e la zi: fă unul nou, cu nimeni lucrând în soft, și trimite-l pe acela."
+  if [[ "$cod" == "6" && "$doar_proba" == "1" ]]; then
+    # la --doar-proba nu se trimite nimic: proba se face oricum, ca să se vadă tot ce diferă
+    spune "   Exportul nu mai e la zi (vezi mai sus). Merg mai departe doar pentru că e --doar-proba: rezultatul rămâne „nu trece”."
+    nu_e_la_zi=1
+    cod=0
+  fi
+  [[ "$cod" != "6" ]] || opreste "exportul nu mai e la zi (vezi mai sus ce s-a scris după el): fă unul nou, cu nimeni lucrând în soft — nici măcar o intrare în cont —, și trimite-l pe acela."
   [[ "$cod" == "0" ]] || opreste "dovada bazei de la birou nu a ieșit (cod $cod)."
 
-  spune "4. Trimit exportul și dovada pe server"
+  spune "4. Proba de la birou: exportul, restaurat pe o schemă de test și comparat cu dovada de mai sus"
+  local rezultat_proba="$mutare/proba-de-la-birou-${nume%.zip}.json" de_proba=()
+  if [[ "$fel" == "--repetitie" ]]; then de_proba=(--doar-de-proba); fi
+  cod=0
+  (cd server && node scripts/mutare/proba-de-restaurare.mjs --export "$(pentru_node "$fisier")" --nume birou --dovada "$(pentru_node "$dovada")" --numele-dovezii birou --rezultat "$(pentru_node "$rezultat_proba")" "${de_proba[@]}" "${ingaduie[@]}") || cod=$?
+  [[ "$cod" == "0" ]] || opreste "proba de la birou NU a trecut: exportul restaurat nu e întocmai baza de la birou (vezi mai sus tabelul, coloanele și numărul de rânduri; rezultatul întreg: $(basename "$rezultat_proba"), în folderul mutării). Nu s-a trimis nimic: serverul e neatins."
+  [[ "$nu_e_la_zi" == "0" ]] || opreste "exportul nu mai e la zi (vezi pasul 3): proba a trecut, dar acest export nu se trimite. Nu s-a trimis nimic: serverul e neatins."
+  if [[ "$doar_proba" == "1" ]]; then
+    spune "Proba de la birou a trecut. Nu s-a trimis nimic (--doar-proba): serverul nu a fost întrebat și nu a fost atins."
+    return 0
+  fi
+
+  spune "5. Trimit exportul și dovada pe server"
+  # aceeași dovadă se păstrează și la birou, pentru compararea de după înghețare (pct. 54.3)
+  local pastrata="$mutare/dovada-birou-${nume%.zip}.json"
+  cp -f "$dovada" "$pastrata"
   local suma
   suma="$(sha256sum "$fisier" | cut -d' ' -f1)"
   pe_server "install -d -m 700 '$MUTARE_SERVER' && rm -f '$MUTARE_SERVER/$nume' '$MUTARE_SERVER/dovada-birou.json'"
   scp -q -F "$CONFIG_SSH" "$fisier" "$dovada" "$GAZDA:$MUTARE_SERVER/"
   [[ "$(pe_server "chmod 600 '$MUTARE_SERVER/$nume' '$MUTARE_SERVER/dovada-birou.json' && sha256sum '$MUTARE_SERVER/$nume'" | cut -d' ' -f1 | tr -d '\r\n')" == "$suma" ]] || opreste "exportul ajuns pe server nu e întocmai cel trimis (suma de control diferă)."
   spune "   exportul ($(du -h "$fisier" | cut -f1)) și dovada sunt pe server, într-un folder citibil doar de root."
-  if [[ "$fel" == "--repetitie" ]]; then
-    spune "Urmează: pe-server.sh muta-datele $nume --repetitie"
-  else
-    spune "Urmează: pe-server.sh muta-datele $nume"
-  fi
+  spune "   Dovada trimisă e păstrată și la birou, în folderul mutării ($(basename "$pastrata")): după înghețare, ingheata.sh dovada o compară cu una nouă."
+  local urmeaza="pe-server.sh muta-datele $nume"
+  if [[ "$fel" == "--repetitie" ]]; then urmeaza+=" --repetitie"; fi
+  if ((${#ingaduie[@]} > 0)); then urmeaza+=" ${ingaduie[*]}"; fi
+  spune "Urmează: $urmeaza"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then principal "$@"; fi

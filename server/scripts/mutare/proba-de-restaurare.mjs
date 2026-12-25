@@ -3,7 +3,13 @@
 // DE PROBĂ A UNUI EXPORT, LA BIROU: un export complet e restaurat într-o schemă de test făcută pentru asta, cu
 // folderul ei de date; dovada schemei restaurate (dovada.mjs) e comparată cu
 //   --baza-de-lucru     dovada bazei de lucru și a folderului ei de date (repetiția cu datele reale, pct. 50 a), sau
-//   --dovada <fișier>   o dovadă adusă de pe server (întoarcerea la birou, cap. 8.5).
+//   --dovada <fișier>   o dovadă făcută dinainte: cea adusă de pe server (întoarcerea la birou, cap. 8.5) sau cea a
+//                       bazei de lucru, scoasă de trimite-exportul.sh (proba de la birou din ziua mutării, pct.
+//                       53.4: o singură citire a bazei — aceeași dovadă pleacă apoi pe server). Numele ei din
+//                       raport: --numele-dovezii <nume> (altfel „server”).
+// Regula comparării e cea de pe server: rândurile de jurnal ale exporturilor, lăsate deoparte de dovada care a
+// primit exportul (pct. 53.1); „gol” devenit „necompletat” trece doar pe coloanele numite cu
+// --ingaduie-gol-necompletat <tabel.coloană[,…]> (pct. 53.3). Iese cu 0 dacă trece, cu 3 dacă nu.
 // La sfârșit — orice s-ar întâmpla — schema și folderul repetiției se șterg, iar rezultatul o arată.
 //
 // Ce NU face: nu scrie nimic în baza de lucru (legătura spre ea e „doar citire”, pe o fotografie a bazei); nu
@@ -11,7 +17,7 @@
 // control și nume de tabele și de coloane — niciun conținut.
 //
 // Folosire, din server/:
-//   node scripts/mutare/proba-de-restaurare.mjs --export <zip> --nume <nume> (--baza-de-lucru | --dovada <fișier>) --rezultat <fișier.json> [--doar-de-proba]
+//   node scripts/mutare/proba-de-restaurare.mjs --export <zip> --nume <nume> (--baza-de-lucru | --dovada <fișier> [--numele-dovezii <nume>]) --rezultat <fișier.json> [--doar-de-proba] [--ingaduie-gol-necompletat <tabel.coloană,…>]
 // Adresele bazelor: doar rândurile DATABASE_URL (baza de lucru — doar citire) și DATABASE_URL_TEST (pentru schema de
 // test) din server/.env; sau, la teste, din mediul comenzii (MUTARE_BAZA_DE_LUCRU_URL, MUTARE_DATE_DE_LUCRU,
 // PROBA_BAZA_URL).
@@ -22,7 +28,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { COLOANE_IN_AFARA_SUMEI, NU_TREC_PRIN_EXPORT, citesteExportul, comparaDovezi, cuBazaDoarCitire, faDovada } from "./dovada.mjs";
+import { COLOANA_NUMITA, COLOANE_IN_AFARA_SUMEI, NU_TREC_PRIN_EXPORT, citesteExportul, comparaDovezi, cuBazaDoarCitire, faDovada } from "./dovada.mjs";
 
 const SERVER = fileURLToPath(new URL("../../", import.meta.url));
 const NUME_BUN = /^[A-Za-z0-9_]+$/;
@@ -39,7 +45,7 @@ function dinEnv(nume) {
 }
 
 function argumente(argv) {
-  const o = { export: null, nume: null, bazaDeLucru: false, dovada: null, rezultat: null, doarDeProba: false };
+  const o = { export: null, nume: null, bazaDeLucru: false, dovada: null, numeleDovezii: "server", rezultat: null, doarDeProba: false, ingaduie: [] };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--export") o.export = argv[++i];
     else if (argv[i] === "--nume") o.nume = argv[++i];
@@ -47,10 +53,17 @@ function argumente(argv) {
     else if (argv[i] === "--dovada") o.dovada = argv[++i];
     else if (argv[i] === "--rezultat") o.rezultat = argv[++i];
     else if (argv[i] === "--doar-de-proba") o.doarDeProba = true;
+    else if (argv[i] === "--numele-dovezii") o.numeleDovezii = argv[++i];
+    else if (argv[i] === "--ingaduie-gol-necompletat") {
+      const lista = (argv[++i] ?? "").split(",");
+      if (lista.some((c) => !COLOANA_NUMITA.test(c))) throw new Error("Folosire: --ingaduie-gol-necompletat <tabel.coloană[,tabel.coloană…]> — îngăduința se dă pe coloane numite.");
+      o.ingaduie.push(...lista);
+    }
     else throw new Error(`Argument necunoscut: ${argv[i]}`);
   }
   if (!o.export || !o.nume || !o.rezultat || o.bazaDeLucru === Boolean(o.dovada)) throw new Error("Folosire: proba-de-restaurare.mjs --export <zip> --nume <nume> (--baza-de-lucru | --dovada <fișier>) --rezultat <fișier.json>");
   if (!/^[a-z0-9_]+$/.test(o.nume)) throw new Error("Numele repetiției: doar litere mici, cifre și „_”.");
+  if (!/^[a-z ]{1,30}$/.test(o.numeleDovezii ?? "")) throw new Error("Numele dovezii: doar litere mici și spații.");
   return o;
 }
 
@@ -178,10 +191,10 @@ async function principal() {
     rezultat.pasi.dovadaBazeiDeLucruSecunde = Math.round((Date.now() - t0) / 1000);
     numeA = "baza de lucru";
   } else {
-    spune("2. Dovada adusă de pe server");
+    spune(`2. Dovada dată (${o.numeleDovezii})`);
     dovadaA = JSON.parse(readFileSync(path.resolve(o.dovada), "utf8"));
     if (dovadaA.fel !== "dovada-mutare") throw new Error("Fișierul dat nu e o dovadă făcută de dovada.mjs.");
-    numeA = "server";
+    numeA = o.numeleDovezii;
   }
   spune(`   ${Object.keys(dovadaA.baza.tabele).length} tabele, ${Object.values(dovadaA.baza.tabele).reduce((s, t) => s + t.randuri, 0)} rânduri, ${dovadaA.fisiere.fisiere} fișiere.`);
 
@@ -234,15 +247,18 @@ async function principal() {
 
     spune("6. Compararea");
     const numeB = o.bazaDeLucru ? "restaurat" : "restaurat la birou";
-    const c = comparaDovezi(dovadaA, dovadaB, { numeA, numeB });
+    const c = comparaDovezi(dovadaA, dovadaB, { numeA, numeB, ingaduieGolNecompletat: o.ingaduie });
     // codurile seriilor sunt valori din date: aici se spune doar câte sunt și câte nu se potrivesc
     const seriiDiferite = c.baze.contoare.filter((x) => x.a !== x.b).length;
     c.raport = c.raport.replace(/^Contoarele seriilor.*$/m, `Contoarele seriilor: ${c.baze.contoare.length} serii — ${seriiDiferite === 0 ? "ultimul număr dat e același la toate" : `ultimul număr dat DIFERĂ la ${seriiDiferite}`}.`);
     spune(c.raport.replace(/^/gm, "   "));
-    rezultat.comparare = { lafel: c.lafel, doarGolNecompletat: c.doarGolNecompletat, raport: c.raport, tabeleCareDifera: c.baze.tabele, migrari: c.baze.migrari, contoareLaFel: c.baze.contoareLaFel, serii: c.baze.contoare.length, seriiDiferite, fisiere: c.fisiere };
+    rezultat.comparare = { lafel: c.lafel, trece: c.trece, doarGolNecompletat: c.doarGolNecompletat, golNecompletat: c.golNecompletat, ingaduite: o.ingaduie, raport: c.raport, tabeleCareDifera: c.baze.tabele, migrari: c.baze.migrari, contoareLaFel: c.baze.contoareLaFel, serii: c.baze.contoare.length, seriiDiferite, fisiere: c.fisiere };
     rezultat.sisteme = { [numeA]: dovadaA.baza.sistem, [numeB]: dovadaB.baza.sistem };
     rezultat.numite = { [numeA]: dovadaA.numite, [numeB]: dovadaB.numite };
     rezultat.nuTrec = { [numeA]: dovadaA.baza.nuTrec, motive: NU_TREC_PRIN_EXPORT, coloane: COLOANE_IN_AFARA_SUMEI };
+    // pct. 53.1: rândurile de jurnal ale exporturilor, lăsate deoparte, și ce s-a scris în bază după export
+    rezultat.lasateDeoparte = Object.fromEntries(Object.entries(dovadaA.baza.tabele).filter(([, t]) => t.lasateDeoparte).map(([tabel, t]) => [tabel, t.lasateDeoparte]));
+    rezultat.dupaExport = dovadaA.baza.dupaExport ?? null;
     rezultat.propuneri = dovadaA.baza.propuneri;
     rezultat.fisiere = { [numeA]: { fisiere: dovadaA.fisiere.fisiere, octeti: dovadaA.fisiere.octeti, peFoldere: dovadaA.fisiere.peFoldere, deLucru: dovadaA.fisiereDeLucru }, [numeB]: { fisiere: dovadaB.fisiere.fisiere, octeti: dovadaB.fisiere.octeti, peFoldere: dovadaB.fisiere.peFoldere } };
     // numărătorile spuse de export față de cele restaurate
@@ -269,8 +285,8 @@ async function principal() {
         return detalii;
       });
     }
-    rezultat.rezultat = c.lafel ? "la fel" : c.doarGolNecompletat ? "doar gol / necompletat" : "diferă";
-    cod = c.lafel ? 0 : 3;
+    rezultat.rezultat = c.lafel ? "la fel" : c.trece ? "doar gol / necompletat — îngăduit pe coloanele numite" : c.doarGolNecompletat ? "doar gol / necompletat" : "diferă";
+    cod = c.trece ? 0 : 3;
   } finally {
     // curățenia: doar ce s-a făcut aici
     if (facute) {

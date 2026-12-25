@@ -31,9 +31,11 @@ Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din bi
 | `da-copia.sh` | Singura comandă îngăduită cheii care trage copiile: `care`, `da <nume>`, `confirma <nume> <sumă>`. Nu se rulează de mână. |
 | `locul-2.sh cheie-criptare \| cheie-tragere` | Primește părțile publice ale celor două chei ale copiilor și le pune la locul lor. |
 | `restaureaza.sh [--de-proba] <copie>` · `--pune-deoparte` | Restaurarea, doar într-o bază goală și un folder de date gol; restaurarea de probă; pregătirea unei restaurări pe un server cu date (baza și fișierele de acum sunt puse deoparte — totul sau nimic). |
-| `stare.sh [adresa \| date \| mutare]` | Starea serverului: felul datelor (de probă sau REALE, cu data mutării), ordonarea bazei (setarea și ce poartă baza), versiunea, containerele, sănătatea, versiunile exacte ale imaginilor care merg (PostgreSQL, Caddy, Node), discul, copiile, ce e pus deoparte (baze și volume), ultima operație, dacă sistemul cere o repornire. `date` răspunde doar „reale” sau „de-proba”; `mutare` — ce întreabă `trimite-exportul.sh` înainte de a trimite ceva. Nu schimbă nimic. |
-| `intretinere.sh jurnal \| reporneste \| reporneste-serverul \| ultima-operatie \| operatii \| ordonarea [valoare] \| spatiu \| curata-docker` | Jurnalul unui serviciu, repornirea lui, repornirea serverului întreg (când sistemul o cere), jurnalul ultimei operații și lista celor din urmă, ordonarea bazei (o arată; cu o valoare, schimbă setarea), ce ocupă discul, curățarea resturilor de construire. Nu atinge datele. |
-| `muta-datele.sh <export.zip> [--repetitie] [--ingaduie-gol-necompletat]` | **Mutarea datelor**: restaurează exportul adus de `trimite-exportul.sh` pe o bază și un folder de date goale, scoate dovada serverului, o compară cu cea de la birou și abia apoi pornește aplicația. La reușită scrie semnul „date reale” (nu și la `--repetitie`). Șterge exportul de pe server la sfârșit, reușit sau nu. |
+| `stare.sh [adresa \| date \| mutare \| exporturi]` | Starea serverului: felul datelor (de probă sau REALE, cu data mutării), ordonarea bazei (setarea și ce poartă baza), versiunea, containerele, sănătatea, versiunile exacte ale imaginilor care merg (PostgreSQL, Caddy, Node), discul, copiile, ce e pus deoparte (baze și volume), ultima operație, dacă sistemul cere o repornire. `date` răspunde doar „reale” sau „de-proba”; `mutare` — ce întreabă `trimite-exportul.sh` înainte de a trimite ceva. Nu schimbă nimic. |
+| `intretinere.sh jurnal \| reporneste \| reporneste-serverul \| ultima-operatie \| operatii \| ordonarea [valoare] \| spatiu \| curata-docker \| scoate-exporturile` | Jurnalul unui serviciu, repornirea lui, repornirea serverului întreg (când sistemul o cere), jurnalul ultimei operații și lista celor din urmă, ordonarea bazei (o arată; cu o valoare, schimbă setarea), ce ocupă discul, curățarea resturilor de construire. Nu atinge datele. |
+| `muta-datele.sh <export.zip> [--repetitie] [--ingaduie-gol-necompletat <tabel.coloană>]…` | **Mutarea datelor**: restaurează exportul adus de `trimite-exportul.sh` pe o bază și un folder de date goale, scoate dovada serverului, o compară cu cea de la birou și abia apoi pornește aplicația. La reușită scrie semnul „date reale” (nu și la `--repetitie`). Șterge exportul de pe server la sfârșit, reușit sau nu. Un singur fel de eșec: serverul gol și oprit — și când aplicația a fost pornită și nu a răspuns (întâi e oprită, apoi se golește ce s-a restaurat). |
+| `dovada.sh fa <nume> \| compara <a> <b>` | Dovada datelor **de probă** cu care merge aplicația, la cerere (repetiția mutării): numărători și sume de control, ținute minte în folderul mutării, în `dovezi`; compararea a două dovezi. Doar citește. Refuzat pe un server cu date reale. |
+| `export-de-proba.sh fa \| sterge` | Încercarea drumului de întoarcere, partea de pe server: un export complet al datelor **de probă** (același cod ca „Descarcă tot”) și dovada serverului, în folderul mutării, în `intoarcere`; `sterge` le scoate. Refuzat pe un server cu date reale. |
 | `date-de-proba.sh [parola]` | Datele de probă, din containerul de teste; parola de început se arată o singură dată, în afara jurnalului. Refuzat pe un server cu date reale (ca și `proba-b.sh`). |
 | `liste-ordonate.sh` | Proba: produsele, clienții, firmele și o listă fixă de nume „cu probleme”, în ordinea dată de bază. Doar citește. |
 | `teste.sh [comandă]` | Suita de teste și etaloanele, într-un container, pe o bază cu „test” în nume. |
@@ -47,9 +49,11 @@ Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din bi
 | `leaga-serverul.sh <adresa-serverului>` | Scrie fișierul de legătură (`config_roofdata_app`, în `.ssh`): singurul loc în care stă adresa serverului. |
 | `pune-cheia.cmd` (+ `pune-cheia.sh`) | Prima intrare pe un server nou, când furnizorul nu pune singur cheia. **Îl rulează Ionuț, cu dublu clic — niciodată Code.** |
 | `trimite-versiunea.sh <commit> [--doar-uneltele]` | Face arhiva unui commit, o trimite, pornește instalarea, arată rezultatul și sănătatea. Refuză cu modificări necomise. **După mutare** (serverul poartă date reale) refuză un commit care nu e pe `origin/main`. |
-| `trimite-exportul.sh <fișier.zip> [--repetitie]` | **Mutarea datelor**: verifică exportul (doar din folderul de copii, din `mutare`), întreabă serverul dacă e pregătit, scoate dovada bazei de la birou (doar citire), arată propunerile de import neconfirmate, apoi trimite exportul și dovada. Nu trimite nimic înainte ca toate verificările să fi trecut. |
-| `intoarcerea.sh <export.zip> <dovada-de-pe-server.json> <rezultat.json>` | Încercarea drumului de întoarcere: un export de probă făcut pe server e restaurat la birou pe o schemă de test, comparat cu dovada serverului, apoi schema și folderul încercării se șterg. |
-| `ingheata.sh stare \| acum <adresa-aplicației> --la-cuvantul-merge` | Înghețarea softului de la birou, după mutare: oprește instanța de lucru (4000 și 5173), arată că nu mai răspund și pune semnul `INGHETAT.txt`. Doar la cuvântul „Merge” al lui Ionuț. |
+| `trimite-exportul.sh <fișier.zip> [--repetitie] [--doar-proba] [--ingaduie-gol-necompletat <tabel.coloană>]…` | **Mutarea datelor**: verifică exportul (doar din folderul de copii, din `mutare`), întreabă serverul dacă e pregătit, scoate dovada bazei de la birou (doar citire, o singură dată), arată propunerile de import neconfirmate, face **proba de la birou** (exportul restaurat pe o schemă de test și comparat cu dovada), apoi trimite exportul și aceeași dovadă — pe care o păstrează și la birou, în folderul mutării. Nu trimite nimic înainte ca toate verificările să fi trecut. Cu `--doar-proba`: aceiași pași, fără server — nimic întrebat, nimic trimis. |
+| `adu-intoarcerea.sh <folder>` | Încercarea drumului de întoarcere: aduce de pe server exportul de probă și dovada făcute de `export-de-proba.sh` și le verifică sumele de control. Refuză de pe un server cu date reale; nu scrie peste fișiere aduse deja. |
+| `intoarcerea.sh <export.zip> <dovada-de-pe-server.json> <rezultat.json> [--ingaduie-gol-necompletat <tabel.coloană>]…` | Încercarea drumului de întoarcere: un export de probă făcut pe server e restaurat la birou pe o schemă de test, comparat cu dovada serverului, apoi schema și folderul încercării se șterg. |
+| `ingheata.sh stare \| acum <adresa-aplicației> --la-cuvantul-merge \| dovada <fișier.zip>` | Înghețarea softului de la birou, după mutare: oprește instanța de lucru (4000 și 5173), arată că nu mai răspund și pune semnul `INGHETAT.txt`. Doar la cuvântul „Merge” al lui Ionuț. Imediat după: `ingheata.sh dovada` scoate din nou dovada bazei de la birou și o compară cu cea păstrată la trimitere. |
+| `repetitia.sh birou-fa \| trimite \| server \| dovada \| birou-sterge` | **Repetiția mutării**, cu date de probă: instanța de test de la birou (portul 4010) cu documente făcute prin aplicație și exportul ei; trimiterea cu baza de test a repetiției; verificarea pe server (fișierele făcute la birou se descarcă întocmai, cele noi se scriu); curățenia. Parola contului de măsurătoare e citită de pe server direct în mediul comenzii. |
 | `pe-server.sh <script> [argumente]` | Rulează unul dintre scripturile de pe server. |
 | `cheia-copiilor.sh <folderul-de-copii>` | Face cheile copiilor și le trimite serverului părțile publice. |
 | `trage-copia.sh` | Trage copia cea nouă, îi verifică suma de control, o confirmă serverului, curăță copiile vechi. |
@@ -254,8 +258,10 @@ bază și într-un folder de probă, pe care le șterge la sfârșit, fără a a
 Dacă versiunea nouă nu pornește, `instaleaza-versiunea.sh` revine singură și, odată ce versiunea dinainte răspunde
 din nou sănătos, șterge ce a rămas din cea nouă: folderul, imaginea și arhiva ei. Când nu poate șterge pe loc (prima
 instalare, la care aplicația rămâne pornită ca să i se citească jurnalul; sau revenirea care n-a reușit), versiunea
-e ținută minte în `versiuni-nepornite.txt` și e ștearsă la următoarea instalare reușită. O versiune care a mai mers
-cândva nu e ștearsă așa: rămâne a regulii „ultimele 3”. De știut: după o instalare căzută, uneltele de pe server
+e ținută minte în `versiuni-nepornite.txt` și e ștearsă la următoarea instalare reușită. La fel o versiune a cărei
+imagine nu s-a construit (versiunea care mergea rămâne neatinsă): folderul și arhiva ei sunt ținute minte ca
+„nepornite” și curățate la următoarea instalare reușită — ca și folderele de versiuni rămase fără imagine de la
+instalări mai vechi. O versiune care a mai mers cândva nu e ștearsă așa: rămâne a regulii „ultimele 3”. De știut: după o instalare căzută, uneltele de pe server
 (`unelte/`) rămân cele ale versiunii trimise — se aduc la loc cu `trimite-versiunea.sh <commitul-bun> --doar-uneltele`.
 
 Dacă pornește, dar e greșită:
@@ -309,28 +315,51 @@ restaurarea de probă și la baza de test. O bază care există o păstrează pe
 Datele pleacă de la birou o singură dată, ca export complet făcut de Ionuț din ecran („Descarcă tot”). Datele de la
 birou nu sunt atinse: exportul și dovada doar citesc. **Mutarea nu costă nimic dacă nu reușește.**
 
-1. **Exportul**: Ionuț îl face din ecran și îi spune lui Code numele fișierului; Code îl copiază în folderul de
-   copii, în `mutare` (singurul fișier pe care îl atinge în Descărcări). `trimite-exportul.sh` primește doar
-   fișiere de acolo.
+1. **Exportul**: Ionuț îl face din ecran, **o singură dată**, și îi spune lui Code numele fișierului; Code îl
+   copiază în folderul de copii, în `mutare` (singurul fișier pe care îl atinge în Descărcări).
+   `trimite-exportul.sh` primește doar fișiere de acolo. **După descărcare nimeni nu mai face nimic în softul de
+   la birou — nici măcar o intrare în cont — până la cuvântul „Merge”**: orice rând scris după export oprește
+   mutarea. Singurul rând îngăduit e cel pe care softul îl scrie în jurnal despre exportul însuși (e scris după ce
+   exportul și-a citit datele, deci nu e niciodată în export): dovada îl lasă deoparte, numit și numărat. Dacă între
+   export și dovadă softul a luat singur cursul zilei, scriptul o spune limpede și se face un export nou: două
+   minute.
 2. **Pe server**: `pe-server.sh restaureaza --pune-deoparte` — datele de probă sunt puse deoparte (nu șterse),
    aplicația e oprită, baza și folderul de date rămân goale. Baza goală poartă ordonarea din setare.
 3. **De la birou**: `trimite-exportul.sh <fișier.zip>` — softul de la birou și cel de pe server trebuie să fie la
-   același commit; migrările bazei de la birou trebuie să fie cele ale versiunii; exportul trebuie să fie la zi (aceleași
-   numărători ca baza). Arată numărul **propunerilor de import neconfirmate**: după mutare nu mai pot fi confirmate.
+   același commit; migrările bazei de la birou trebuie să fie cele ale versiunii; exportul trebuie să fie la zi
+   (aceleași numărători ca baza și nimic scris după el). Arată numărul **propunerilor de import neconfirmate**: după
+   mutare nu mai pot fi confirmate. Apoi **proba de la birou**: exportul e restaurat pe o schemă de test făcută
+   pentru asta (ștearsă la sfârșit) și comparat cu dovada bazei de la birou, cu aceeași regulă ca pe server. Trece →
+   aceeași dovadă pleacă pe server odată cu exportul (baza de la birou e citită o singură dată) și rămâne păstrată
+   în folderul mutării. Nu trece → mutarea se oprește aici, **cu serverul neatins**; scriptul spune tabelul, coloana
+   și numărul de rânduri.
 4. **Pe server**: `pe-server.sh muta-datele <fișier.zip>` — migrările, restaurarea (`npm run restore`, din
    imaginea aplicației), **dovada** serverului și compararea ei cu dovada de la birou: pentru fiecare tabel numărul
    de rânduri și suma de control a conținutului (calculate de PostgreSQL, la fel pe Windows și pe Linux), lista
    migrărilor, contoarele seriilor, fișierele (lista și sumele celor din export față de folderul de date al
    serverului) și fiecare fișier numit în bază, căutat pe disc cum îl caută softul. Abia apoi pornește aplicația și
    se scrie semnul „date reale”.
-5. **Dacă verificarea nu iese**: aplicația nu pornește, semnul nu se scrie, ce s-a restaurat se golește la loc,
-   exportul se șterge de pe server, iar lucrul continuă la birou. Ce diferă e spus cu tabelul, coloana și numărul de
-   rânduri — niciodată cu conținut. „Gol” devenit „necompletat” (un text gol dintr-o coloană care poate rămâne
-   necompletată se întoarce din export ca necompletat) e prins și numit; trece doar cu `--ingaduie-gol-necompletat`,
-   dat cu hotărârea lui Claude chat, pe raportul repetiției cu datele reale.
+5. **Dacă mutarea nu iese** — verificarea nu trece sau aplicația pornită nu răspunde la `/api/sanatate`: un
+   singur fel de eșec, **serverul gol și oprit**. Aplicația e oprită (dacă a apucat să pornească), ce s-a restaurat
+   se golește la loc, semnul nu se scrie, exportul se șterge de pe server, iar lucrul continuă la birou. Ce diferă e
+   spus cu tabelul, coloana și numărul de rânduri — niciodată cu conținut. „Gol” devenit „necompletat” (un text gol
+   dintr-o coloană care poate rămâne necompletată se întoarce din export ca necompletat) e prins și numit; trece
+   doar cu îngăduința dată **pe coloane numite** — `--ingaduie-gol-necompletat <tabel.coloană>`, câte una la
+   fiecare `--ingaduie-…`, la `trimite-exportul.sh` și la `muta-datele` —, cu hotărârea lui Claude chat, pe
+   raportul repetiției cu datele reale. Un „da” general nu există: aceeași diferență în altă coloană oprește mutarea.
 6. **După „Merge”**: `ingheata.sh acum <adresa> --la-cuvantul-merge` oprește instanța de lucru de la birou și pune
-   semnul `INGHETAT.txt` (se comite); `pornire.cmd` nu mai pornește nimic. Imediat, prima copie a datelor reale:
-   `pe-server.sh copie noapte`, apoi `trage-copia.sh`.
+   semnul `INGHETAT.txt` (se comite); `pornire.cmd` nu mai pornește nimic. Imediat după:
+   `ingheata.sh dovada <fișier.zip>` scoate din nou dovada bazei de la birou — același export, aceeași regulă — și o
+   compară cu cea păstrată la trimitere. La fel → se trece în JURNAL. Altfel → tabelele și numărul de rânduri ajung
+   la Ionuț, care hotărăște (ce s-a scris la birou între dovadă și înghețare se trece de mână pe server); un curs nou
+   luat singur de soft se spune, dar nu cere nimic. Apoi prima copie a datelor reale: `pe-server.sh copie noapte`,
+   apoi `trage-copia.sh`.
+
+**Ce se face cu un export rămas pe server**: `muta-datele` șterge exportul la sfârșit, reușit sau nu; unul trimis și nefolosit
+(mutarea amânată după `trimite-exportul.sh`) rămâne în folderul mutării, citibil doar de root — și poartă parolele
+criptate ale conturilor. `pe-server.sh stare` (sau `pe-server.sh stare exporturi`) spune câte au rămas și de
+când, fără nume; `pe-server.sh intretinere scoate-exporturile` le scoate (dovezile, care poartă doar numărători și
+sume, rămân). Nu merge cât e o operație în lucru.
 
 **Ce nu trece prin export, cu bună știință**: sesiunile de intrare (fiecare intră din nou, cu parola lui), evidența
 migrărilor (se compară ca listă) și rândurile brute ale propunerilor de import (propunerile neconfirmate se pierd ca
@@ -339,9 +368,11 @@ propuneri: fișierele lor se reîncarcă).
 **Repetiția** (înaintea zilei mutării): același drum, cu un export de probă făcut la birou
 (`npx tsx scripts/mutare/export-de-proba.ts` — refuză o bază cu vreo firmă care nu e de probă) și cu
 `--repetitie` la amândouă scripturile; semnul „date reale” nu se scrie. **Repetiția cu datele reale, la birou**
-(fără server): `node scripts/mutare/proba-de-restaurare.mjs --export <zip> --nume reale --baza-de-lucru --rezultat <fișier>`
-— exportul e restaurat într-o schemă de test făcută pentru asta, dovada ei e comparată cu a bazei de lucru (doar
-citită), apoi schema și folderul repetiției se șterg.
+(fără server), cu aceeași comandă care rulează în ziua mutării: `trimite-exportul.sh <fișier.zip> --doar-proba
+[--ingaduie-gol-necompletat <tabel.coloană>]` — dovada bazei de lucru (doar citită), apoi exportul restaurat într-o
+schemă de test făcută pentru asta și comparat cu ea; schema și folderul repetiției se șterg. Serverul nu e întrebat
+și nu primește nimic. **Întoarcerea** (de pe server la birou, cu date de probă): `pe-server.sh export-de-proba fa`,
+`adu-intoarcerea.sh <folder>`, `intoarcerea.sh …`, `pe-server.sh export-de-proba sterge`.
 
 **După mutare**: datele de probă și măsurătoarea B sunt refuzate; `trimite-versiunea.sh` trimite doar commituri de
 pe `origin/main` (dacă GitHub nu răspunde, refuză). Ce e pus deoparte pe server rămâne până hotărăște Ionuț.

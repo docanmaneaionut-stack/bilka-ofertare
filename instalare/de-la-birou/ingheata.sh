@@ -6,6 +6,15 @@ set -euo pipefail
 #   ingheata.sh acum <adresa-aplicației> --la-cuvantul-merge       oprește instanța de lucru (serverul de pe 4000 și
 #                                                                  interfața de pe 5173, cu ferestrele lor), arată că
 #                                                                  nu mai răspund și pune semnul INGHETAT.txt
+#   ingheata.sh dovada <fișier.zip> [--repetitie]                  IMEDIAT DUPĂ ÎNGHEȚARE (cap. 10, pct. 54.3): scoate
+#                                                                  din nou dovada bazei de la birou — cu același
+#                                                                  export și aceeași regulă — și o compară cu cea
+#                                                                  păstrată de trimite-exportul.sh în folderul mutării.
+#                                                                  Între dovada trimisă și „Merge” softul de la birou
+#                                                                  încă mergea: ce s-ar fi scris atunci ar rămâne doar
+#                                                                  la birou. La fel → se trece în JURNAL; altfel →
+#                                                                  tabelele și numărul de rânduri ajung la Ionuț.
+#                                                                  Baza e doar citită.
 # Ce NU atinge: baza de date (rămâne întreagă, cu PostgreSQL pornit — dezvoltarea merge mai departe pe baza de
 # test), folderul de date, nimic altceva de pe calculator. Oprește doar programele care ascultă pe cele două
 # porturi și programele care le-au pornit (fereastra lor), ca supraveghetorul să nu le pornească la loc.
@@ -92,7 +101,39 @@ principal() {
       printf 'Softul s-a mutat la https://%s, la %s.\r\nPe acest calculator nu se mai lucreaza: datele de aici sunt cele din ziua mutarii.\r\nDezghetarea se face doar la intoarcerea la birou (instalare/README.md).\r\n' "$adresa" "$(date +%d.%m.%Y)" > "$depozit/$SEMN"
       spune "Semnul de înghețare e pus ($SEMN, la rădăcina depozitului): pornire.cmd nu mai pornește nimic. Comite-l."
       ;;
-    *) opreste "folosire: ingheata.sh stare | acum <adresa-aplicației> --la-cuvantul-merge" ;;
+    dovada)
+      local fisier="${2:-}" repetitie=0
+      [[ -n "$fisier" ]] || opreste "folosire: ingheata.sh dovada <fișier.zip> [--repetitie]"
+      [[ -z "${3:-}" || "${3:-}" == "--repetitie" ]] || opreste "argument necunoscut: ${3:-}"
+      if [[ "${3:-}" == "--repetitie" ]]; then repetitie=1; fi
+      local mutare nume pastrata noua
+      mutare="$(folderul_mutarii)"
+      fisier="$(exportul_din_folderul_mutarii "$fisier")"
+      nume="$(basename "$fisier")"
+      pastrata="$mutare/dovada-birou-${nume%.zip}.json"
+      noua="$mutare/dovada-dupa-inghetare-${nume%.zip}.json"
+      [[ -f "$pastrata" ]] || opreste "nu găsesc dovada păstrată la trimitere (în folderul mutării, $(basename "$pastrata")): o lasă trimite-exportul.sh."
+      cd "$depozit"
+      if [[ "$repetitie" == "0" ]]; then stare "$depozit"; fi
+      spune "1. Dovada bazei de la birou, din nou (doar citire), cu același export"
+      local FOLDER_DATE="" cod=0
+      baza_dovezii "$repetitie"
+      export DATABASE_URL
+      (cd server && node scripts/mutare/dovada.mjs baza --date "$FOLDER_DATE" --export "$(pentru_node "$fisier")" --iesire "$(pentru_node "$noua")") || cod=$?
+      unset DATABASE_URL
+      # „exportul nu mai e la zi” (6) nu oprește aici: tocmai asta se caută; compararea spune ce s-a scris
+      [[ "$cod" == "0" || "$cod" == "6" ]] || opreste "dovada bazei de la birou nu a ieșit (cod $cod)."
+      spune "2. Compararea cu dovada păstrată la trimitere"
+      cod=0
+      (cd server && DOVADA_NUME_A="trimitere" DOVADA_NUME_B="înghețare" node scripts/mutare/dovada.mjs compara "$(pentru_node "$pastrata")" "$(pentru_node "$noua")") || cod=$?
+      if [[ "$cod" == "0" ]]; then
+        spune "LA FEL: între dovada trimisă și înghețare nu s-a scris nimic în baza de la birou. Se trece în JURNAL."
+      else
+        spune "DIFERĂ: tabelele și numărul de rânduri de mai sus ajung la Ionuț, care hotărăște (se trec de mână pe server). Un curs nou luat singur de soft se spune, dar nu cere nimic."
+        exit 3
+      fi
+      ;;
+    *) opreste "folosire: ingheata.sh stare | acum <adresa-aplicației> --la-cuvantul-merge | dovada <fișier.zip> [--repetitie]" ;;
   esac
 }
 

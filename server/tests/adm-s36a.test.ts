@@ -12,7 +12,7 @@
 //     reale, inghetarea (ingheata.sh si pornire.cmd), intoarcerea.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -144,7 +144,28 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
     await fa(A);
     await fa(B);
   }
-  const compara = async (optiuni: { ingaduieGolNecompletat?: boolean } = {}) => comparaDovezi(await dovada(A), await dovada(B), { numeA: "birou", numeB: "server", ...optiuni });
+  const compara = async (optiuni: { ingaduieGolNecompletat?: string[] } = {}) => comparaDovezi(await dovada(A), await dovada(B), { numeA: "birou", numeB: "server", ...optiuni });
+  // un export mic, cat sa-si spuna clipa, numaratorile si fisierele (cele ale folderului de date al schemei)
+  function exportMic(schema: string, facutLa: string, numaratori: Record<string, number> = {}) {
+    const zip = new AdmZip();
+    const radacina = folder(schema);
+    const fisiere = (readdirSync(radacina, { recursive: true }) as string[]).filter((r) => statSync(path.join(radacina, r)).isFile());
+    for (const r of fisiere) zip.addFile(`fisiere/${r.split(path.sep).join("/")}`, readFileSync(path.join(radacina, r)));
+    zip.addFile("README.md", Buffer.from(["# Export", "", `Data: ${facutLa}`, "Format export: 2", "Versiune soft: test", "Tip export: complet", "", "## Numărători", "", ...Object.entries(numaratori).map(([t, n]) => `- ${t}: ${n}`), `- fișiere: ${fisiere.length}`, ""].join("\n")));
+    const cale = path.join(LUCRU, `export-mic-${schema}.zip`);
+    zip.writeZip(cale);
+    return cale;
+  }
+  // jurnalul si cursul, cum le tine softul (doar coloanele care conteaza aici), la fel in amandoua schemele
+  async function cuJurnalSiCurs() {
+    for (const s of [A, B]) {
+      await sql(`CREATE TABLE "${s}".jurnal_intrare (id text PRIMARY KEY, moment timestamp(3) NOT NULL, entitate text NOT NULL, actiune text NOT NULL)`);
+      await sql(`CREATE TABLE "${s}".curs_valutar (id text PRIMARY KEY, curs numeric(10,4) NOT NULL, "preluatLa" timestamp(3) NOT NULL)`);
+      await sql(`INSERT INTO "${s}".jurnal_intrare VALUES ('j1', '2026-12-20 08:00:00', 'Oferta', 'creare'), ('j2', '2026-12-23 09:00:00', 'Export', 'export_descarca_tot')`);
+      await sql(`INSERT INTO "${s}".curs_valutar VALUES ('k1', 5.0912, '2026-12-23 13:05:00')`);
+    }
+  }
+  const CLIPA = "2026-12-24T10:00:00.000Z";
 
   beforeAll(async () => {
     scrie(path.join(migrari, "20260101000000_prima", "migration.sql"), MIGRARE);
@@ -254,13 +275,23 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
     expect(r.trece).toBe(false);
     expect(r.baze.tabele.find((t) => t.tabel === "client")).toMatchObject({ coloane: ["observatii"], coloaneDoarGol: ["observatii"], randuriDiferite: 2, randuriDiferiteDoarGol: 2, doarGolNecompletat: true });
     expect(r.raport).toMatch(/singura diferență e „gol” \/ „necompletat”, în 1 coloană: observatii\./);
-    expect(r.raport).toMatch(/REZULTAT: singura diferență e „gol” devenit „necompletat” — NU trece fără îngăduința dată anume/);
-    r = await compara({ ingaduieGolNecompletat: true });
+    expect(r.raport).toMatch(/REZULTAT: singura diferență e „gol” devenit „necompletat” \(client\.observatii, import_propunere\.raport\) — NU trece fără îngăduința dată anume pentru: client\.observatii, import_propunere\.raport/);
+    // 53.3: ingaduinta se da pe coloane numite (tabel.coloana), nu ca „da” general — o coloana neingaduita opreste
+    r = await compara({ ingaduieGolNecompletat: ["client.observatii"] });
+    expect(r.doarGolNecompletat).toBe(true);
+    expect(r.trece).toBe(false);
+    expect(r.golNecompletat).toEqual({ coloane: ["client.observatii", "import_propunere.raport"], neingaduite: ["import_propunere.raport"] });
+    expect(r.raport).toMatch(/REZULTAT: singura diferență e „gol” devenit „necompletat” \(client\.observatii, import_propunere\.raport\) — NU trece fără îngăduința dată anume pentru: import_propunere\.raport/);
+    // numele altui tabel cu aceeasi coloana nu ajunge
+    r = await compara({ ingaduieGolNecompletat: ["client.observatii", "firma.raport"] });
+    expect(r.trece).toBe(false);
+    r = await compara({ ingaduieGolNecompletat: ["import_propunere.raport", "client.observatii"] });
     expect(r.trece).toBe(true);
     expect(r.lafel).toBe(false);
+    expect(r.raport).toMatch(/REZULTAT: singura diferență e „gol” devenit „necompletat” \(client\.observatii, import_propunere\.raport\) — îngăduită anume: trece/);
     // cu inca o diferenta, de alt fel, ingaduinta nu mai ajuta
     await sql(`UPDATE "${B}".client SET nume = 'Altul' WHERE id = 'c3'`);
-    r = await compara({ ingaduieGolNecompletat: true });
+    r = await compara({ ingaduieGolNecompletat: ["import_propunere.raport", "client.observatii"] });
     expect(r.doarGolNecompletat).toBe(false);
     expect(r.trece).toBe(false);
   });
@@ -366,12 +397,19 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
     await sql(`UPDATE "${A}".client SET observatii = '' WHERE id = 'c3'`);
     await scrieDovezile();
     expect(ruleaza().status).toBe(4);
-    const cu = ruleaza("--ingaduie-gol-necompletat");
+    const cu = ruleaza("--ingaduie-gol-necompletat", "client.observatii");
     expect(cu.status).toBe(0);
     expect(cu.stdout).toMatch(/îngăduită anume: trece/);
+    // 53.3: alta coloana decat cea ingaduita -> tot 4; fara lista sau cu altceva decat tabel.coloana -> refuz (1)
+    const alta = ruleaza("--ingaduie-gol-necompletat", "client.nume,firma.logo");
+    expect(alta.status).toBe(4);
+    expect(alta.stdout).toMatch(/NU trece fără îngăduința dată anume pentru: client\.observatii/);
+    expect(ruleaza("--ingaduie-gol-necompletat").status).toBe(1);
+    expect(ruleaza("--ingaduie-gol-necompletat", "da").status).toBe(1);
+    expect(ruleaza("--ingaduie-gol-necompletat", "client.observatii; DROP").status).toBe(1);
     await sql(`DELETE FROM "${B}".oferta_atasament`);
     await scrieDovezile();
-    expect(ruleaza("--ingaduie-gol-necompletat").status).toBe(3);
+    expect(ruleaza("--ingaduie-gol-necompletat", "client.observatii").status).toBe(3);
     // un fisier care nu e o dovada e refuzat
     writeFileSync(fb1, "{}");
     expect(ruleaza().status).toBe(1);
@@ -390,6 +428,74 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
     expect(Boolean(parolaBazei) && (r.stdout + r.stderr).includes(parolaBazei)).toBe(false);
     expect((r.stdout + r.stderr).includes("postgresql://")).toBe(false);
     expect(JSON.parse(text(iesire)).fel).toBe("dovada-mutare");
+  });
+
+  it("53.1 — rândurile de jurnal ale exporturilor, scrise la sau după clipa exportului, sunt lăsate deoparte: numite și numărate, în afara numărătorilor și a sumelor; orice alt rând scris după export e prins", async () => {
+    await perechea();
+    await cuJurnalSiCurs();
+    // la birou, dupa ce exportul si-a citit datele: randul lui de jurnal (chiar in clipa exportului) si inca un export, de firma
+    await sql(`INSERT INTO "${A}".jurnal_intrare VALUES ('j3', '2026-12-24 10:00:00.000', 'Export', 'export_descarca_tot'), ('j4', '2026-12-24 10:07:00', 'Export', 'export_firma')`);
+    const zip = exportMic(A, CLIPA);
+    const cuExport = () => faDovada({ adresaBazei: adresa(A), folderDate: folder(A), folderMigrari: migrari, export: zip });
+    let a = await cuExport();
+    const b = await dovada(B);
+    expect(a.baza.tabele.jurnal_intrare.randuri).toBe(2);
+    expect(a.baza.tabele.jurnal_intrare.lasateDeoparte).toMatchObject({ randuri: 2, deLa: CLIPA });
+    expect(a.baza.dupaExport).toEqual({ deLa: CLIPA, tabele: {} });
+    expect(b.baza.tabele.jurnal_intrare.lasateDeoparte).toBeUndefined();
+    let r = comparaDovezi(a, b, { numeA: "birou", numeB: "server" });
+    expect(r.lafel, r.raport).toBe(true);
+    expect(r.raport).toMatch(/jurnal_intrare: lăsate deoparte la birou 2 rânduri de jurnal ale exporturilor \(entitatea „Export”\), scrise la sau după clipa exportului \(2026-12-24T10:00:00\.000Z\)/);
+    expect(r.raport).toMatch(/Scrise sau schimbate la birou după clipa exportului: nimic\./);
+    // fara export dat, nimic nu e lasat deoparte: randurile sunt in suma si diferenta se vede
+    const fara = await dovada(A);
+    expect(fara.baza.tabele.jurnal_intrare.randuri).toBe(4);
+    expect(fara.baza.dupaExport).toBeUndefined();
+    expect(comparaDovezi(fara, b).lafel).toBe(false);
+    // un rand de jurnal al unui export scris INAINTEA clipei exportului nu e lasat deoparte
+    await sql(`INSERT INTO "${A}".jurnal_intrare VALUES ('j5', '2026-12-24 09:59:59.999', 'Export', 'export_firma')`);
+    a = await cuExport();
+    expect(a.baza.tabele.jurnal_intrare.randuri).toBe(3);
+    expect(a.baza.tabele.jurnal_intrare.lasateDeoparte?.randuri).toBe(2);
+    expect(comparaDovezi(a, b).lafel).toBe(false);
+    await sql(`DELETE FROM "${A}".jurnal_intrare WHERE id = 'j5'`);
+    // orice alt rand scris dupa export e prins — si aratat ca „scris dupa export”: o intrare in cont, cursul luat singur de soft
+    await sql(`INSERT INTO "${A}".jurnal_intrare VALUES ('j6', '2026-12-24 10:02:00', 'Autentificare', 'intrare')`);
+    await sql(`UPDATE "${A}".curs_valutar SET "preluatLa" = '2026-12-24 13:10:00' WHERE id = 'k1'`);
+    a = await cuExport();
+    expect(a.baza.tabele.jurnal_intrare.lasateDeoparte?.randuri).toBe(2);
+    expect(a.baza.dupaExport?.tabele).toEqual({ curs_valutar: 1, jurnal_intrare: 1 });
+    r = comparaDovezi(a, b, { numeA: "birou", numeB: "server" });
+    expect(r.trece).toBe(false);
+    expect(r.baze.tabele.map((t) => t.tabel).sort()).toEqual(["curs_valutar", "jurnal_intrare"]);
+    expect(r.raport).toMatch(/Scrise sau schimbate la birou după clipa exportului: curs_valutar: 1; jurnal_intrare: 1\./);
+    // un export care nu-si spune clipa nu lasa nimic deoparte
+    const faraClipa = await faDovada({ adresaBazei: adresa(A), folderDate: folder(A), folderMigrari: migrari, export: exportMic(A, "cândva") });
+    expect(faraClipa.baza.tabele.jurnal_intrare.lasateDeoparte).toBeUndefined();
+    expect(faraClipa.baza.tabele.jurnal_intrare.randuri).toBe(5);
+  });
+
+  it("53.1 și 54.5, linia de comandă: „baza --export” numește și numără rândurile lăsate deoparte și exportul rămâne „la zi”; cursul luat singur de soft după export e spus limpede, iar exportul nu mai e „la zi”", async () => {
+    await perechea();
+    await cuJurnalSiCurs();
+    await sql(`INSERT INTO "${A}".jurnal_intrare VALUES ('j3', '2026-12-24 10:00:00.250', 'Export', 'export_descarca_tot')`);
+    const zip = exportMic(A, CLIPA, { client: 3, jurnal_intrare: 2, curs_valutar: 1 });
+    const iesire = path.join(LUCRU, "dovada-cli-export.json");
+    const ruleaza = () => spawnSync(process.execPath, [path.join(SERVER, "scripts", "mutare", "dovada.mjs"), "baza", "--date", folder(A), "--export", zip, "--iesire", iesire], { encoding: "utf8", cwd: SERVER, env: { ...process.env, DATABASE_URL: adresa(A) } });
+    let r = ruleaza();
+    expect(r.stdout).toMatch(/Lăsate deoparte \(în afara numărătorilor și a sumelor\): jurnal_intrare — 1 rând de jurnal al exporturilor \(entitatea „Export”\), scris la sau după clipa exportului \(2026-12-24T10:00:00\.000Z\)\./);
+    expect(r.stdout).toMatch(/Scrise sau schimbate în bază după clipa exportului: nimic\./);
+    expect(r.stdout).toMatch(/Exportul față de bază: aceleași numărători, la toate tabelele; fișierele: aceleași\./);
+    expect(r.stdout).not.toMatch(/EXPORTUL NU mai e la zi/);
+    expect(JSON.parse(text(iesire)).baza.tabele.jurnal_intrare.lasateDeoparte.randuri).toBe(1);
+    // softul isi ia singur cursul zilei dupa export: acelasi numar de randuri, alt continut — se spune si exportul nu mai e la zi
+    await sql(`UPDATE "${A}".curs_valutar SET "preluatLa" = '2026-12-24 13:10:00' WHERE id = 'k1'`);
+    r = ruleaza();
+    expect(r.stdout).toMatch(/Scrise sau schimbate în bază după clipa exportului: curs_valutar: 1\./);
+    expect(r.stdout).toMatch(/Softul a luat singur cursul zilei după export \(curs_valutar\): fă un export nou/);
+    expect(r.stdout).toMatch(/EXPORTUL NU mai e la zi/);
+    // (schema de proba are o migrare care nu e a versiunii softului: codul ramane 5; codul 6 e incercat la trimite-exportul)
+    expect(r.status).toBe(5);
   });
 
   it("semnul firmelor de probă e același în dovadă și în datele de probă", () => {
@@ -449,7 +555,8 @@ describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, p�
 
   it("un export în care toate firmele poartă semnul de probă e „de probă”; cerut ca export de date reale, e refuzat", () => {
     const zip = new AdmZip(zipComplet);
-    zip.updateFile("date/firma.csv", Buffer.from(`id,denumire\r\nf1,"Demo Unu SRL ${SEMN_FIRMA_DE_PROBA}"\r\nf2,"Demo Doi SRL ${SEMN_FIRMA_DE_PROBA}"\r\n`));
+    // (scris cum scrie softul exportul: „;” intre coloane, cu semnul de inceput UTF-8)
+    zip.updateFile("date/firma.csv", Buffer.from(`\uFEFFid;denumire\r\nf1;"Demo Unu SRL ${SEMN_FIRMA_DE_PROBA}"\r\nf2;"Demo Doi; SRL ${SEMN_FIRMA_DE_PROBA}"\r\n`));
     const deProba = path.join(EXPORTURI, "export-de-proba.zip");
     zip.writeZip(deProba);
     expect(citesteExportul(deProba)).toMatchObject({ complet: true, deProba: true, firme: 2, firmeDeProba: 2 });
@@ -521,6 +628,77 @@ describe("S36 — exportul: forma lui, exportul de probă și drumul întreg, p�
     expect((spus + text(rezultat)).includes("postgresql://")).toBe(false);
     // baza din care s-a citit nu a fost atinsa: firma si clientul sunt tot acolo
     expect(await prisma.firma.count({ where: { id: firmaId } })).toBe(1);
+  });
+
+  it("53.1, 53.3 și 53.4 — pe o bază doar cu date de probă: export-de-proba lasă rândul de jurnal al butonului din ecran; dovada îl lasă deoparte și exportul rămâne „la zi”; proba de restaurare cu dovada dată trece doar cu îngăduința pe coloana numită", { timeout: 900_000 }, async () => {
+    const schema = "test_s36a_proba";
+    const u = new URL(process.env.DATABASE_URL as string);
+    u.searchParams.set("schema", schema);
+    const date = path.join(LUCRU, "date-proba");
+    mkdirSync(date, { recursive: true });
+    // setarile comenzilor pornite de aici vin doar din mediul comenzii (ca la proba de restaurare); citirea lui .env e oprita
+    const mediu = {
+      ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(DATABASE_URL|DATABASE_URL_TEST|SHADOW_DATABASE_URL|PROBA_|MUTARE_|SESSION_SECRET|DATE_DIR|STARE_DIR|WEB_DIST|NODE_ENV|PORT|ADMIN_)/.test(k))),
+      DOTENV_CONFIG_PATH: path.join(LUCRU, "fara-env"),
+      DATABASE_URL: u.toString(),
+      SESSION_SECRET: "s".repeat(64),
+      DATE_DIR: date,
+    };
+    const script = (nume: string) => path.join(SERVER, "scripts", "mutare", nume);
+    const faraSchema = new URL(process.env.DATABASE_URL as string);
+    faraSchema.searchParams.delete("schema");
+    const c = new pg.Client({ connectionString: faraSchema.toString() });
+    await c.connect();
+    try {
+      await c.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+      const migrari = spawnSync("npx prisma migrate deploy", { shell: true, cwd: SERVER, env: mediu, encoding: "utf8" });
+      expect(migrari.status, (migrari.stdout + migrari.stderr).replace(/postgresql:\/\/\S+/g, "…")).toBe(0);
+      // o singura firma, de proba, cu un camp de text gol intr-o coloana care poate ramane necompletata
+      // (clipele scrierii, in UTC, cum le scrie softul — si dinaintea exportului)
+      await c.query(`INSERT INTO "${schema}".firma (id, denumire, cui, "nrRegCom", adresa, telefon, email, observatii, "createdAt", "updatedAt") VALUES ('f-proba', $1, 'RO1', 'J1', 'A', '1', 'proba@exemplu.local', '', (now() AT TIME ZONE 'UTC') - interval '1 hour', (now() AT TIME ZONE 'UTC') - interval '1 hour')`, [`Demo SRL ${SEMN_FIRMA_DE_PROBA}`]);
+      const zip = path.join(EXPORTURI, "export-proba-s36a.zip");
+      const e = spawnSync(process.execPath, ["--import", "tsx", script("export-de-proba.ts"), zip], { encoding: "utf8", cwd: SERVER, env: mediu });
+      expect(e.status, e.stdout + e.stderr).toBe(0);
+      // acelasi rand de jurnal ca butonul din ecran (adm/routes.ts), fara cont: exportul e pornit din linia de comanda
+      const jurnal = (await c.query(`SELECT "utilizatorId", "numeUtilizatorLaMoment", entitate, "entitateId", actiune, camp, "valoareInainte", "valoareDupa" FROM "${schema}".jurnal_intrare`)).rows;
+      expect(jurnal).toEqual([{ utilizatorId: null, numeUtilizatorLaMoment: "export-de-proba (linia de comandă)", entitate: "Export", entitateId: "export-proba-s36a.zip", actiune: "export_descarca_tot", camp: null, valoareInainte: null, valoareDupa: expect.stringMatching(/^\d+ rânduri, 0 fișiere$/) }]);
+      // dovada, cu exportul: randul e lasat deoparte, numit si numarat; exportul e „la zi” (cod 0)
+      const dovada = path.join(LUCRU, "dovada-proba.json");
+      const faDovada = () => spawnSync(process.execPath, [script("dovada.mjs"), "baza", "--date", date, "--export", zip, "--iesire", dovada], { encoding: "utf8", cwd: SERVER, env: mediu });
+      let d = faDovada();
+      expect(d.status, d.stdout + d.stderr).toBe(0);
+      expect(d.stdout).toMatch(/Lăsate deoparte \(în afara numărătorilor și a sumelor\): jurnal_intrare — 1 rând de jurnal al exporturilor/);
+      expect(d.stdout).toMatch(/Scrise sau schimbate în bază după clipa exportului: nimic\./);
+      expect(d.stdout).toMatch(/Exportul față de bază: aceleași numărători, la toate tabelele; fișierele: aceleași\./);
+      // 53.4: proba de restaurare cu dovada data (o singura citire a bazei) — golul firmei s-a intors „necompletat”
+      const rezultat = path.join(LUCRU, "proba-cu-dovada.json");
+      const proba = (...args: string[]) => nod("proba-de-restaurare.mjs", ["--export", zip, "--nume", "s36proba", "--dovada", dovada, "--numele-dovezii", "birou", "--rezultat", rezultat, "--doar-de-proba", ...args], { PROBA_BAZA_URL: process.env.DATABASE_URL });
+      let p = proba();
+      expect(p.status, p.stdout + p.stderr).toBe(3);
+      expect(p.stdout).toMatch(/NU trece fără îngăduința dată anume pentru: firma\.observatii/);
+      expect(p.stdout).toMatch(/jurnal_intrare: lăsate deoparte la birou 1 rând de jurnal al exporturilor/);
+      expect(JSON.parse(text(rezultat)).rezultat).toBe("doar gol / necompletat");
+      // ingaduinta pe alta coloana nu ajuta; pe coloana numita, trece
+      expect(proba("--ingaduie-gol-necompletat", "firma.adresa").status).toBe(3);
+      p = proba("--ingaduie-gol-necompletat", "firma.observatii");
+      expect(p.status, p.stdout + p.stderr).toBe(0);
+      expect(p.stdout).toMatch(/îngăduită anume: trece/);
+      const rez = JSON.parse(text(rezultat));
+      expect(rez.rezultat).toBe("doar gol / necompletat — îngăduit pe coloanele numite");
+      expect(rez.comparare.golNecompletat).toEqual({ coloane: ["firma.observatii"], neingaduite: [] });
+      expect(rez.curatenie).toEqual({ schemaMaiExista: false, folderulMaiExista: false });
+      expect(proba("--ingaduie-gol-necompletat", "da").status).toBe(1);
+      // un rand scris dupa export (o intrare in cont, de pilda): dovada o spune, iar exportul nu mai e „la zi” (6)
+      await c.query(`INSERT INTO "${schema}".jurnal_intrare (id, "numeUtilizatorLaMoment", entitate, "entitateId", actiune) VALUES ('j-dupa', 'cineva', 'Autentificare', 'x', 'intrare')`);
+      await c.query(`UPDATE "${schema}".jurnal_intrare SET moment = (now() AT TIME ZONE 'UTC') WHERE id = 'j-dupa'`);
+      d = faDovada();
+      expect(d.stdout).toMatch(/Scrise sau schimbate în bază după clipa exportului: jurnal_intrare: 1\./);
+      expect(d.stdout).toMatch(/EXPORTUL NU mai e la zi/);
+      expect(d.status).toBe(6);
+    } finally {
+      await c.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+      await c.end();
+    }
   });
 
   it("motorul repetiției refuză un export de firmă și o schemă sau un folder rămase de la altă rulare — și nu șterge ce nu a făcut el", { timeout: 120_000 }, async () => {
@@ -710,10 +888,22 @@ case "$1" in
     if [[ "$toate" == *" ps --quiet --status running aplicatie"* ]]; then
       if [[ -e "$MARTOR_DIR/aplicatia-merge" ]]; then echo abc123; fi
     elif [[ "$toate" == *"/api/sanatate"* ]]; then
-      [[ -e "$MARTOR_DIR/aplicatia-merge" ]] || exit 1
+      [[ -e "$MARTOR_DIR/aplicatia-merge" && ! -e "$MARTOR_DIR/aplicatia-nu-raspunde" ]] || exit 1
       echo '{"status":"ok","versiune":{"commit":"abc1234","data":null}}'
+    elif [[ "$toate" == *" stop aplicatie" ]]; then rm -f "$MARTOR_DIR/aplicatia-merge"
     elif [[ "$toate" == *"query_to_xml"* ]]; then printf 'client;%s\\nfirma;0\\n' "$(citeste randuri 0)"
-    elif [[ "$toate" == *"DROP DATABASE"* ]]; then printf 0 > "$MARTOR_DIR/randuri"
+    elif [[ "$toate" == *"DROP DATABASE"* ]]; then
+      # ca baza adevarata: nu se lasa stearsa cat aplicatia e legata la ea
+      if [[ -e "$MARTOR_DIR/aplicatia-merge" ]]; then
+        echo "ERROR:  database is being accessed by other users" >&2
+        exit 1
+      fi
+      printf 0 > "$MARTOR_DIR/randuri"
+    elif [[ "$toate" == *"export-de-proba.ts"* ]]; then
+      # exportul de proba al serverului: fisierul apare in folderul dat containerului ca /mutare
+      gazda="$(sed -n 's/.* -v \\([^ ]*\\):\\/mutare:rw .*/\\1/p' <<< "$toate")"
+      [[ "$(citeste cod-export-proba 0)" != "0" ]] || echo "export" > "$gazda/\${toate##*/mutare/}"
+      exit "$(citeste cod-export-proba 0)"
     elif [[ "$toate" == *"pg_collation"* ]]; then citeste ordonare-cunoscuta 1
     elif [[ "$toate" == *"datlocprovider"* ]]; then echo "icu: und"
     elif [[ "$toate" == *"dovada.mjs export"* ]]; then exit "$(citeste cod-export 0)"
@@ -721,7 +911,11 @@ case "$1" in
       printf 5 > "$MARTOR_DIR/randuri"
       printf 3 > "$MARTOR_DIR/fisiere"
       exit "$(citeste cod-restaurare 0)"
-    elif [[ "$toate" == *"dovada.mjs baza"* ]]; then exit "$(citeste cod-dovada 0)"
+    elif [[ "$toate" == *"dovada.mjs baza"* ]]; then
+      gazda="$(sed -n 's/.* -v \\([^ ]*\\):\\/mutare:rw .*/\\1/p' <<< "$toate")"
+      iesire="\${toate##*--iesire /mutare/}"
+      [[ -z "$gazda" || "$(citeste cod-dovada 0)" != "0" ]] || echo "{}" > "$gazda/\${iesire%% *}"
+      exit "$(citeste cod-dovada 0)"
     elif [[ "$toate" == *"dovada.mjs compara"* ]]; then
       echo "REZULTAT: martor"
       exit "$(citeste cod-compara 0)"
@@ -893,8 +1087,21 @@ esac
     expect(are(g, "setari", "date-reale")).toBe(false);
     const cu = pregateste("gol-ingaduit");
     cuExport(cu);
-    expect(ruleaza(cu, "muta-datele.sh", `${nume} --ingaduie-gol-necompletat`).cod).toBe(0);
-    expect(docker(cu).find((x) => x.includes("dovada.mjs compara"))).toMatch(/dovada-server\.json --ingaduie-gol-necompletat$/);
+    expect(ruleaza(cu, "muta-datele.sh", `${nume} --ingaduie-gol-necompletat comanda.clientLocalitate`).cod).toBe(0);
+    expect(docker(cu).find((x) => x.includes("dovada.mjs compara"))).toMatch(/dovada-server\.json --ingaduie-gol-necompletat comanda\.clientLocalitate$/);
+    // 53.3: ingaduinta e o lista de coloane numite (cate una la fiecare „--ingaduie-gol-necompletat”), nu un „da” general
+    const doua = pregateste("gol-doua");
+    cuExport(doua);
+    expect(ruleaza(doua, "muta-datele.sh", `${nume} --ingaduie-gol-necompletat comanda.clientLocalitate --ingaduie-gol-necompletat client.observatii`).cod).toBe(0);
+    expect(docker(doua).find((x) => x.includes("dovada.mjs compara"))).toMatch(/dovada-server\.json --ingaduie-gol-necompletat comanda\.clientLocalitate --ingaduie-gol-necompletat client\.observatii$/);
+    for (const gresit of ["--ingaduie-gol-necompletat", "--ingaduie-gol-necompletat da", "--ingaduie-gol-necompletat --repetitie", "--ingaduie-gol-necompletat comanda"]) {
+      const general = pregateste("gol-general");
+      cuExport(general);
+      const r3 = ruleaza(general, "muta-datele.sh", `${nume} ${gresit}`);
+      expect(r3.cod, gresit).not.toBe(0);
+      expect(r3.out + r3.err, gresit).toMatch(/îngăduința se dă pe coloane numite/);
+      expect(docker(general), gresit).toEqual([]);
+    }
     // restaurarea insasi care nu reuseste: tot asa — golit la loc, fara aplicatie, fara semn
     const p = pregateste("restaurare-picata");
     cuExport(p);
@@ -942,10 +1149,141 @@ esac
     expect(docker(s)).toEqual([]);
   });
 
+  it("54.1 — muta-datele: aplicația pornită care nu răspunde la /api/sanatate e întâi oprită, apoi se golește ce s-a restaurat; mesajul spune ce s-a întâmplat; semnul NU se scrie", { timeout: 60_000 }, () => {
+    const s = pregateste("nu-raspunde");
+    const nume = cuExport(s);
+    pune(s, "aplicatia-nu-raspunde", "");
+    const r = ruleaza(s, "muta-datele.sh", nume);
+    expect(r.cod).not.toBe(0);
+    expect(r.out).toMatch(/aplicația nu răspunde la \/api\/sanatate după 4 secunde/);
+    // intai oprita, abia apoi golit ce s-a restaurat
+    ordinea(s, "dovada.mjs compara", " up --detach --no-build", " stop aplicatie", 'DROP DATABASE "ofertare_proba"', 'CREATE DATABASE "ofertare_proba" TEMPLATE template0', "find /date -mindepth 1 -delete");
+    expect(existsSync(path.join(s.urme, "aplicatia-merge"))).toBe(false);
+    expect(r.out).toMatch(/baza: 0 rânduri; folderul de date: 0 fișiere\./);
+    expect(r.out).not.toMatch(/nu am putut goli/);
+    // mesajul spune ce s-a intamplat: pornita, n-a raspuns, oprita — nu „nu a fost pornita”
+    expect(r.out).toMatch(/MUTAREA NU A REUȘIT: aplicația a fost pornită, nu a răspuns la \/api\/sanatate în 4 secunde și a fost oprită; ce s-a restaurat a fost golit\. Serverul e gol și oprit; semnul „date reale” nu a fost scris\. Datele de la birou nu au fost atinse\./);
+    expect(r.out).not.toMatch(/aplicația nu a fost pornită/);
+    expect(are(s, "setari", "date-reale")).toBe(false);
+    expect(are(s, "mutare", nume)).toBe(false);
+    // un singur fel de esec: serverul gol si oprit
+    expect(ruleaza(s, "stare.sh", "mutare").out).toMatch(/date=de-proba\naplicatia=oprita\nranduri=0\nfisiere=0\n/);
+    // la fel la repetitie
+    const rep = pregateste("nu-raspunde-rep");
+    cuExport(rep);
+    pune(rep, "aplicatia-nu-raspunde", "");
+    const r2 = ruleaza(rep, "muta-datele.sh", `${nume} --repetitie`);
+    expect(r2.cod).not.toBe(0);
+    expect(r2.out).toMatch(/aplicația a fost pornită, nu a răspuns la \/api\/sanatate în 4 secunde și a fost oprită/);
+    expect(r2.out).not.toMatch(/REPETIȚIA a reușit/);
+  });
+
+  it("54.2 — un export rămas pe server: stare.sh spune câte și de când, fără nume; intretinere.sh scoate-exporturile le scoate, dar nu cât merge o operație", () => {
+    const s = pregateste("ramas");
+    expect(ruleaza(s, "stare.sh", "exporturi").out.trim()).toBe("Exporturi rămase în folderul mutării: niciunul.");
+    const unu = path.join(s.radacina, "mutare", "export-2026-12-25.zip");
+    const doi = path.join(s.radacina, "mutare", "pentru-container", "export-vechi.zip");
+    scrie(unu, "continutul exportului");
+    scrie(doi, "alt export");
+    scrie(path.join(s.radacina, "mutare", "dovezi", "dovada-birou.json"), "{}");
+    utimesSync(unu, new Date("2026-12-25T10:00:00"), new Date("2026-12-25T10:00:00"));
+    utimesSync(doi, new Date("2026-12-20T08:30:00"), new Date("2026-12-20T08:30:00"));
+    const r = ruleaza(s, "stare.sh", "exporturi");
+    expect(r.out).toMatch(/ATENȚIE: în folderul mutării au rămas 2 exporturi \(cel mai vechi: din 2026-12-20 08:30\)\. Poartă parolele criptate ale conturilor: intretinere\.sh scoate-exporturile \(README, „un export rămas pe server”\)\./);
+    // fara nume
+    expect(r.out).not.toContain("export-2026");
+    expect(r.out).not.toContain("export-vechi");
+    // starea intreaga spune acelasi lucru
+    expect(text(path.join(PE_SERVER, "stare.sh"))).toMatch(/\n  exporturi_ramase\n/);
+    // cat merge o operatie (o mutare, de pilda), exporturile nu se scot
+    const jurnalFals = path.join(s.radacina, "jurnale", "2026-12-25_100000_muta-datele.jurnal");
+    scrie(jurnalFals, "=== operatia: muta-datele\n");
+    const refuz = bash(`PATH="${px(martori)}:$PATH"; OFERTARE_OPERATIE="${px(jurnalFals)}" sleep 8 & echo $! > "${px(jurnalFals)}.pid"; bash "${px(path.join(PE_SERVER, "intretinere.sh"))}" scoate-exporturile; cod=$?; kill %1 2> /dev/null; exit $cod`, mediu(s));
+    rmSync(path.join(s.radacina, "jurnale"), { recursive: true, force: true });
+    expect(refuz.cod).not.toBe(0);
+    expect(refuz.err).toMatch(/o altă operație e în lucru \(„muta-datele”/);
+    expect(existsSync(unu)).toBe(true);
+    expect(existsSync(doi)).toBe(true);
+    const scos = ruleaza(s, "intretinere.sh", "scoate-exporturile");
+    expect(scos.cod, scos.err + scos.out).toBe(0);
+    expect(scos.out).toMatch(/Am scos 2 exporturi din folderul mutării\./);
+    expect(existsSync(unu)).toBe(false);
+    expect(existsSync(doi)).toBe(false);
+    // dovezile (numaratori si sume) raman
+    expect(are(s, "mutare", "dovezi", "dovada-birou.json")).toBe(true);
+    expect(ruleaza(s, "stare.sh", "exporturi").out.trim()).toBe("Exporturi rămase în folderul mutării: niciunul.");
+    expect(ruleaza(s, "intretinere.sh", "scoate-exporturile").out).toMatch(/Niciun export de scos/);
+    expect(text(path.join(INSTALARE, "README.md"))).toMatch(/un export rămas pe server/);
+  });
+
+  it("întoarcerea, partea de pe server: export-de-proba.sh face exportul de probă și dovada serverului (cu exportul ei) în folderul mutării; refuză pe date reale; „sterge” scoate ce a lăsat", { timeout: 60_000 }, () => {
+    const s = pregateste("intoarcere");
+    pune(s, "aplicatia-merge", "");
+    const r = ruleaza(s, "export-de-proba.sh", "fa");
+    expect(r.cod, r.err + r.out).toBe(0);
+    ordinea(s, "scripts/mutare/export-de-proba.ts /mutare/export-de-proba-server.zip", "dovada.mjs baza --export /mutare/export-de-proba-server.zip --iesire /mutare/dovada-server-intoarcere.json");
+    expect(text(path.join(s.urme, "install.log"))).toMatch(/^-d -m 700 -o 1000 -g 1000 \S+\/mutare\/intoarcere$/m);
+    expect(are(s, "mutare", "intoarcere", "export-de-proba-server.zip")).toBe(true);
+    expect(are(s, "mutare", "intoarcere", "dovada-server-intoarcere.json")).toBe(true);
+    expect(r.out).toMatch(/Urmează, de la birou: adu-intoarcerea\.sh <folder>/);
+    // a mers ca operatie
+    expect(readdirSync(path.join(s.radacina, "jurnale")).some((x) => x.endsWith("_export-de-proba.jurnal"))).toBe(true);
+    // a doua oara, cu exportul inca acolo: refuza
+    expect(ruleaza(s, "export-de-proba.sh", "fa").out).toMatch(/există deja un export al întoarcerii/);
+    const st = ruleaza(s, "export-de-proba.sh", "sterge");
+    expect(st.cod, st.err + st.out).toBe(0);
+    expect(are(s, "mutare", "intoarcere")).toBe(false);
+    // aplicatia oprita: refuza (exportul se face din datele cu care merge aplicatia)
+    rmSync(path.join(s.urme, "aplicatia-merge"));
+    expect(ruleaza(s, "export-de-proba.sh", "fa").out).toMatch(/aplicația nu merge/);
+    // pe date reale: refuzat de la inceput, fara docker
+    const reale = pregateste("intoarcere-reale");
+    scrie(path.join(reale.radacina, "setari", "date-reale"), "MUTATE_LA=2026-12-28T10:00:00+02:00\nVERSIUNE=abc1234\n");
+    const refuz = ruleaza(reale, "export-de-proba.sh", "fa");
+    expect(refuz.cod).not.toBe(0);
+    expect(refuz.err).toMatch(/serverul poartă date reale/);
+    expect(docker(reale)).toEqual([]);
+  });
+
+  it("repetiția, R1 și R7: dovada.sh ține minte dovada datelor de probă cu care merge aplicația și compară două dovezi; refuză pe date reale", { timeout: 60_000 }, () => {
+    const s = pregateste("dovada-la-cerere");
+    pune(s, "aplicatia-merge", "");
+    let r = ruleaza(s, "dovada.sh", "fa s0");
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(docker(s).find((x) => x.includes("dovada.mjs baza"))).toMatch(/:\/mutare:rw aplicatie node scripts\/mutare\/dovada\.mjs baza --iesire \/mutare\/dovada-stare-s0\.json$/);
+    expect(are(s, "mutare", "dovezi", "dovada-stare-s0.json")).toBe(true);
+    expect(are(s, "mutare", "dovada-in-lucru")).toBe(false);
+    expect(r.out).toMatch(/Dovada „s0” e ținută minte/);
+    // nu scrie peste o dovada cu acelasi nume; numele: doar litere mici, cifre, liniuta
+    expect(ruleaza(s, "dovada.sh", "fa s0").err).toMatch(/există deja o dovadă cu numele „s0”/);
+    expect(ruleaza(s, "dovada.sh", "fa ../s1").err).toMatch(/numele dovezii/);
+    expect(ruleaza(s, "dovada.sh", "fa").err).toMatch(/numele dovezii/);
+    expect(ruleaza(s, "dovada.sh", "fa s1").cod).toBe(0);
+    // compararea: dovezile sunt date containerului doar la citit; codul e cel al compararii
+    r = ruleaza(s, "dovada.sh", "compara s0 s1");
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(docker(s).find((x) => x.includes("dovada.mjs compara"))).toMatch(/-e DOVADA_NUME_A=s0 -e DOVADA_NUME_B=s1 -v \S+:\/mutare:ro aplicatie node scripts\/mutare\/dovada\.mjs compara \/mutare\/dovada-stare-s0\.json \/mutare\/dovada-stare-s1\.json$/);
+    expect(r.out).toMatch(/REZULTAT: martor/);
+    pune(s, "cod-compara", "3");
+    expect(ruleaza(s, "dovada.sh", "compara s0 s1").cod).toBe(3);
+    expect(are(s, "mutare", "dovada-in-lucru")).toBe(false);
+    expect(ruleaza(s, "dovada.sh", "compara s0 s9").err).toMatch(/nu am nicio dovadă cu numele „s9”/);
+    // aplicatia oprita: dovada nu se scoate
+    rmSync(path.join(s.urme, "aplicatia-merge"));
+    expect(ruleaza(s, "dovada.sh", "fa s2").err).toMatch(/aplicația nu merge/);
+    // pe date reale: refuzat de la inceput, fara docker
+    const reale = pregateste("dovada-la-cerere-reale");
+    scrie(path.join(reale.radacina, "setari", "date-reale"), "MUTATE_LA=2026-12-28T10:00:00+02:00\nVERSIUNE=abc1234\n");
+    const refuz = ruleaza(reale, "dovada.sh", "fa s0");
+    expect(refuz.cod).not.toBe(0);
+    expect(refuz.err).toMatch(/serverul poartă date reale/);
+    expect(docker(reale)).toEqual([]);
+  });
+
   it("muta-datele nu pornește cât altă operație e în lucru; pe-server.sh îl primește, cu argumentele lui", () => {
     expect(text(path.join(PE_SERVER, "muta-datele.sh"))).toMatch(/principal\(\) \{\n  cere_root\n  ca_operatie muta-datele "\$@"\n/);
     const birou = text(path.join(DE_LA_BIROU, "pe-server.sh"));
-    for (const argument of ["export-2026-12-25.zip", "--repetitie", "--ingaduie-gol-necompletat"]) expect(/^[A-Za-z0-9._/:@=+-]+$/.test(argument)).toBe(true);
+    for (const argument of ["export-2026-12-25.zip", "--repetitie", "--ingaduie-gol-necompletat", "comanda.clientLocalitate"]) expect(/^[A-Za-z0-9._/:@=+-]+$/.test(argument)).toBe(true);
     expect(birou).toContain('-f "$AICI/../pe-server/$script.sh"');
     expect(existsSync(path.join(PE_SERVER, "muta-datele.sh"))).toBe(true);
   });
@@ -1000,7 +1338,20 @@ case "$*" in
 esac
 `,
     );
-    writeFileSync(path.join(martori, "scp"), '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$MARTOR_DIR/scp.log"\n');
+    writeFileSync(
+      path.join(martori, "scp"),
+      `#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "$MARTOR_DIR/scp.log"
+# o aducere de pe server: fisierele apar in folderul dat la sfarsit
+ultimul="\${@: -1}"
+if [[ "$ultimul" != *:* && -d "$ultimul" ]]; then
+  for a in "$@"; do
+    if [[ "$a" == roofdata-app:* ]]; then echo adus > "$ultimul/$(basename "$a")"; fi
+  done
+fi
+exit 0
+`,
+    );
     writeFileSync(
       path.join(martori, "node"),
       `#!/usr/bin/env bash
@@ -1016,6 +1367,12 @@ case "$*" in
     done
     echo "Propuneri de import NECONFIRMATE: 2 — după mutare nu mai pot fi confirmate"
     exit "$(cod cod-dovada)" ;;
+  *"proba-de-restaurare.mjs"*)
+    echo "REZULTAT: martorul probei de la birou"
+    exit "$(cod cod-proba)" ;;
+  *"dovada.mjs compara"*)
+    echo "REZULTAT: martorul comparării"
+    exit "$(cod cod-compara)" ;;
 esac
 `,
     );
@@ -1050,9 +1407,16 @@ esac
     expect(jurnal("node.log")[1]).toMatch(/dovada\.mjs baza --date data --export .*export-2026-12-25\.zip --iesire .*dovada-birou\.json$/);
     // adresa bazei de lucru ajunge la dovada doar prin mediul comenzii — nu in linia de comanda si nu pe ecran
     const cuCeBaza = jurnal("node-baza.log");
-    expect(cuCeBaza.length).toBe(2);
+    expect(cuCeBaza.length).toBe(3);
     expect(cuCeBaza[0] === "fara").toBe(true);
     expect(cuCeBaza[1] === `postgresql://ofertare:${SECRET}@localhost:5432/ofertare_dev?schema=public`).toBe(true);
+    // 53.4: proba de la birou, cu exportul zilei si cu ACEEASI dovada (o singura citire a bazei de lucru: proba nu mai primeste adresa ei)
+    expect(jurnal("node.log")[2]).toMatch(/^scripts\/mutare\/proba-de-restaurare\.mjs --export .*export-2026-12-25\.zip --nume birou --dovada .*dovada-birou\.json --numele-dovezii birou --rezultat .*\/mutare\/proba-de-la-birou-export-2026-12-25\.json$/);
+    expect(cuCeBaza[2] === "fara").toBe(true);
+    expect(r.out).toMatch(/4\. Proba de la birou[^\n]*\n(.*\n)*5\. Trimit exportul și dovada pe server/);
+    // 54.3: dovada trimisa e pastrata si la birou, in folderul mutarii — intocmai cea trimisa
+    expect(text(path.join(mutare, "dovada-birou-export-2026-12-25.json"))).toBe('{"fel":"dovada-mutare"}\n');
+    expect(r.out).toMatch(/Dovada trimisă e păstrată și la birou, în folderul mutării \(dovada-birou-export-2026-12-25\.json\)/);
     expect(jurnal("node.log").join("\n")).not.toContain(SECRET);
     expect(r.out + r.err).not.toContain(SECRET);
     expect(r.out + r.err).not.toContain("postgresql://");
@@ -1156,6 +1520,66 @@ esac
     const r = trimite(`"${px(path.join(mutare, EXPORT))}"`);
     expect(r.cod).not.toBe(0);
     expect(r.err).toMatch(/nu e întocmai cel trimis/);
+  });
+
+  it("53.4 — proba de la birou, cu exportul zilei, înainte de a trimite ceva: dacă nu trece, nu se trimite nimic și serverul rămâne neatins; îngăduința pe coloane numite ajunge la probă și la comanda de pe server; --doar-proba nu atinge serverul deloc", () => {
+    const zip = `"${px(path.join(mutare, EXPORT))}"`;
+    const pastrata = path.join(mutare, "dovada-birou-export-2026-12-25.json");
+    const deLaCapat = () => {
+      gata();
+      rmSync(pastrata, { force: true });
+    };
+    // proba nu trece: mutarea se opreste acolo — nimic trimis, nimic pregatit pe server, nicio dovada pastrata
+    deLaCapat();
+    pune("cod-proba", "3");
+    let r = trimite(zip);
+    expect(r.cod).not.toBe(0);
+    expect(r.out).toMatch(/REZULTAT: martorul probei de la birou/);
+    expect(r.err).toMatch(/proba de la birou NU a trecut.*Nu s-a trimis nimic: serverul e neatins\./);
+    expect(jurnal("scp.log")).toEqual([]);
+    expect(jurnal("ssh.log").some((x) => x.includes("install -d"))).toBe(false);
+    expect(existsSync(pastrata)).toBe(false);
+    // ingaduinta, pe coloane numite: ajunge la proba de la birou si in comanda care urmeaza pe server
+    deLaCapat();
+    r = trimite(`${zip} --ingaduie-gol-necompletat comanda.clientLocalitate --ingaduie-gol-necompletat client.observatii`);
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(jurnal("node.log")[2]).toMatch(/--rezultat \S+ --ingaduie-gol-necompletat comanda\.clientLocalitate --ingaduie-gol-necompletat client\.observatii$/);
+    expect(r.out).toMatch(/Urmează: pe-server\.sh muta-datele export-2026-12-25\.zip --ingaduie-gol-necompletat comanda\.clientLocalitate --ingaduie-gol-necompletat client\.observatii$/m);
+    // un „da” general nu exista
+    for (const general of ["--ingaduie-gol-necompletat", "--ingaduie-gol-necompletat da", "--ingaduie-gol-necompletat --repetitie"]) {
+      deLaCapat();
+      r = trimite(`${zip} ${general}`);
+      expect(r.cod, general).not.toBe(0);
+      expect(r.err, general).toMatch(/îngăduința se dă pe coloane numite/);
+      expect(jurnal("node.log"), general).toEqual([]);
+    }
+    // --doar-proba (repetitia cu datele reale): aceiasi pasi, fara server — nimic intrebat, nimic trimis, nimic pastrat
+    deLaCapat();
+    r = trimite(`${zip} --doar-proba --ingaduie-gol-necompletat comanda.clientLocalitate`);
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(jurnal("ssh.log")).toEqual([]);
+    expect(jurnal("scp.log")).toEqual([]);
+    expect(jurnal("node.log").map((x) => x.split(" ").slice(0, 2).join(" "))).toEqual(["scripts/mutare/dovada.mjs export", "scripts/mutare/dovada.mjs baza", "scripts/mutare/proba-de-restaurare.mjs --export"]);
+    expect(jurnal("node.log")[2]).toMatch(/--ingaduie-gol-necompletat comanda\.clientLocalitate$/);
+    expect(r.out).toMatch(/Proba de la birou a trecut\. Nu s-a trimis nimic \(--doar-proba\): serverul nu a fost întrebat și nu a fost atins\./);
+    expect(existsSync(pastrata)).toBe(false);
+    // --doar-proba, cu un export care nu mai e la zi: proba se face oricum (ca sa se vada tot ce difera), dar rezultatul e „nu trece”
+    deLaCapat();
+    pune("cod-dovada", "6");
+    r = trimite(`${zip} --doar-proba`);
+    expect(r.cod).not.toBe(0);
+    expect(jurnal("node.log").some((x) => x.includes("proba-de-restaurare.mjs"))).toBe(true);
+    expect(r.err).toMatch(/exportul nu mai e la zi/);
+    expect(jurnal("ssh.log")).toEqual([]);
+    // la repetitie, proba cere un export de proba
+    deLaCapat();
+    r = trimite(`${zip} --repetitie`, { MUTARE_BAZA_URL: "postgresql://ofertare:alta@localhost:5432/ofertare_dev?schema=test_proba_mutare", MUTARE_DATE_DIR: "data-test/proba-mutare" });
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(jurnal("node.log")[2]).toMatch(/proba-de-restaurare\.mjs .* --doar-de-proba$/);
+    // un argument necunoscut
+    deLaCapat();
+    expect(trimite(`${zip} --altceva`).err).toMatch(/argument necunoscut/);
+    rmSync(pastrata, { force: true });
   });
 
   it("trimite-versiunea: pe un server cu date de probă trimite orice commit, ca până acum; pe unul cu date reale, doar ce e pe origin/main — și la --doar-uneltele", () => {
@@ -1336,8 +1760,107 @@ esac
     expect(motor).toMatch(/Refuz: schema \$\{schema\} există deja/);
   });
 
+  it("54.3 — după înghețare: dovada bazei de la birou e scoasă din nou, cu același export și aceeași regulă, și comparată cu cea păstrată la trimitere", () => {
+    cpSync(path.join(DE_LA_BIROU, "ingheata.sh"), path.join(depozit, "instalare", "de-la-birou", "ingheata.sh"));
+    cpSync(path.join(DE_LA_BIROU, "comun.sh"), path.join(depozit, "instalare", "de-la-birou", "comun.sh"));
+    const ingheata = (args: string, mediu: Record<string, string> = {}) => ruleaza(path.join(depozit, "instalare", "de-la-birou", "ingheata.sh"), args, mediu);
+    const zip = `"${px(path.join(mutare, EXPORT))}"`;
+    const pastrata = path.join(mutare, "dovada-birou-export-2026-12-25.json");
+    // fara dovada pastrata la trimitere nu are cu ce compara — si nu citeste baza
+    curata();
+    rmSync(pastrata, { force: true });
+    let r = ingheata(`dovada ${zip}`);
+    expect(r.cod).not.toBe(0);
+    expect(r.err).toMatch(/nu găsesc dovada păstrată la trimitere/);
+    expect(jurnal("node.log")).toEqual([]);
+    // la fel: se spune, pentru JURNAL
+    writeFileSync(pastrata, '{"fel":"dovada-mutare"}\n');
+    r = ingheata(`dovada ${zip}`);
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(jurnal("node.log")[0]).toMatch(/^scripts\/mutare\/dovada\.mjs baza --date data --export .*export-2026-12-25\.zip --iesire .*\/mutare\/dovada-dupa-inghetare-export-2026-12-25\.json$/);
+    expect(jurnal("node.log")[1]).toMatch(/^scripts\/mutare\/dovada\.mjs compara .*\/mutare\/dovada-birou-export-2026-12-25\.json .*\/mutare\/dovada-dupa-inghetare-export-2026-12-25\.json$/);
+    // baza de lucru e doar citita, o singura data; adresa ei ajunge doar in mediul dovezii, niciodata pe ecran
+    const cuCeBaza = jurnal("node-baza.log");
+    expect(cuCeBaza[0] === `postgresql://ofertare:${SECRET}@localhost:5432/ofertare_dev?schema=public`).toBe(true);
+    expect(cuCeBaza[1] === "fara").toBe(true);
+    expect(r.out + r.err).not.toContain(SECRET);
+    expect(r.out + r.err).not.toContain("postgresql://");
+    expect(r.out).toMatch(/LA FEL: între dovada trimisă și înghețare nu s-a scris nimic în baza de la birou\. Se trece în JURNAL\./);
+    // dovada pastrata nu e atinsa
+    expect(text(pastrata)).toBe('{"fel":"dovada-mutare"}\n');
+    // altfel: tabelele si numarul de randuri (spuse de comparare) ajung la Ionut; exportul „nu mai e la zi” nu opreste — tocmai asta se cauta
+    curata();
+    pune("cod-dovada", "6");
+    pune("cod-compara", "3");
+    r = ingheata(`dovada ${zip}`);
+    expect(r.cod).toBe(3);
+    expect(jurnal("node.log").length).toBe(2);
+    expect(r.out).toMatch(/REZULTAT: martorul comparării/);
+    expect(r.out).toMatch(/DIFERĂ: tabelele și numărul de rânduri de mai sus ajung la Ionuț, care hotărăște \(se trec de mână pe server\)\. Un curs nou luat singur de soft se spune, dar nu cere nimic\./);
+    // la repetitie: din baza de test data in mediul comenzii
+    curata();
+    const test = "postgresql://ofertare:alta@localhost:5432/ofertare_dev?schema=test_proba_mutare";
+    r = ingheata(`dovada ${zip} --repetitie`, { MUTARE_BAZA_URL: test, MUTARE_DATE_DIR: "data-test/proba-mutare" });
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(jurnal("node.log")[0]).toMatch(/dovada\.mjs baza --date data-test\/proba-mutare /);
+    expect(jurnal("node-baza.log")[0] === test).toBe(true);
+    // doar fisiere din folderul mutarii; dovada care nu iese deloc opreste
+    curata();
+    const altundeva = path.join(lucru, "descarcari", EXPORT);
+    scrie(altundeva, "continutul exportului");
+    expect(ingheata(`dovada "${px(altundeva)}"`).err).toMatch(/doar fișiere din folderul mutării/);
+    expect(ingheata("dovada").err).toMatch(/folosire/);
+    pune("cod-dovada", "1");
+    expect(ingheata(`dovada ${zip}`).err).toMatch(/dovada bazei de la birou nu a ieșit/);
+    rmSync(pastrata, { force: true });
+    rmSync(path.join(mutare, "dovada-dupa-inghetare-export-2026-12-25.json"), { force: true });
+  });
+
+  it("întoarcerea: îngăduința pe coloane numite ajunge la probă; adu-intoarcerea.sh aduce de pe server exportul de probă și dovada, le verifică și spune ce urmează", () => {
+    curata();
+    const intoarcerea = (args: string) => ruleaza(path.join(DE_LA_BIROU, "intoarcerea.sh"), args, {}, lucru);
+    const dovada = path.join(lucru, "dovada-server.json");
+    writeFileSync(dovada, "{}");
+    const cele3 = `"${px(path.join(mutare, EXPORT))}" "${px(dovada)}" "${px(path.join(lucru, "rezultat.json"))}"`;
+    expect(intoarcerea(`${cele3} --ingaduie-gol-necompletat firma.observatii`).cod).toBe(0);
+    expect(jurnal("node.log")[0]).toMatch(/--rezultat .*rezultat\.json --doar-de-proba --ingaduie-gol-necompletat firma\.observatii$/);
+    expect(intoarcerea(`${cele3} --ingaduie-gol-necompletat da`).err).toMatch(/îngăduința se dă pe coloane numite/);
+    // aducerea de pe server
+    curata();
+    const adu = (args: string) => ruleaza(path.join(DE_LA_BIROU, "adu-intoarcerea.sh"), args, {}, lucru);
+    expect(adu("").err).toMatch(/folosire/);
+    expect(adu(`"${px(path.join(lucru, "nu-exista"))}"`).err).toMatch(/folderul nu există/);
+    const unde = path.join(lucru, "adus");
+    rmSync(unde, { recursive: true, force: true });
+    mkdirSync(unde, { recursive: true });
+    pune("suma-pe-server", sha256("adus\n"));
+    let r = adu(`"${px(unde)}"`);
+    expect(r.cod, r.err + r.out).toBe(0);
+    expect(jurnal("ssh.log")[0]).toMatch(/stare\.sh' date$/);
+    expect(jurnal("scp.log")[0]).toMatch(/roofdata-app:\/srv\/ofertare\/mutare\/intoarcere\/export-de-proba-server\.zip roofdata-app:\/srv\/ofertare\/mutare\/intoarcere\/dovada-server-intoarcere\.json \S+\/adus\/?$/);
+    expect(existsSync(path.join(unde, "export-de-proba-server.zip"))).toBe(true);
+    expect(existsSync(path.join(unde, "dovada-server-intoarcere.json"))).toBe(true);
+    expect(r.out).toMatch(/Urmează: intoarcerea\.sh .*export-de-proba-server\.zip .*dovada-server-intoarcere\.json <rezultat\.json>; apoi pe-server\.sh export-de-proba sterge/);
+    // a doua oara, peste fisierele aduse: refuza, nu scrie peste ele
+    expect(adu(`"${px(unde)}"`).err).toMatch(/există deja/);
+    // ce a ajuns nu e intocmai ce e pe server
+    rmSync(unde, { recursive: true, force: true });
+    mkdirSync(unde, { recursive: true });
+    pune("suma-pe-server", "0".repeat(64));
+    expect(adu(`"${px(unde)}"`).err).toMatch(/nu e întocmai cel de pe server/);
+    // de pe un server cu date reale nu se aduce nimic
+    curata();
+    pune("felul-datelor", "reale\n");
+    rmSync(unde, { recursive: true, force: true });
+    mkdirSync(unde, { recursive: true });
+    r = adu(`"${px(unde)}"`);
+    expect(r.cod).not.toBe(0);
+    expect(r.err).toMatch(/serverul poartă date reale/);
+    expect(jurnal("scp.log")).toEqual([]);
+  });
+
   it("README-ul trece scripturile mutării și ce nu a putut fi dovedit la birou", () => {
     const readme = text(path.join(INSTALARE, "README.md"));
-    for (const nume of ["muta-datele.sh", "trimite-exportul.sh", "intoarcerea.sh", "ingheata.sh", "stare.sh [adresa \\| date \\| mutare]", "BAZA_ORDONARE", "intretinere.sh ultima-operatie", "origin/main"]) expect(readme, nume).toContain(nume);
+    for (const nume of ["muta-datele.sh", "trimite-exportul.sh", "intoarcerea.sh", "ingheata.sh", "stare.sh [adresa \\| date \\| mutare \\| exporturi]", "export-de-proba.sh", "adu-intoarcerea.sh", "--doar-proba", "ingheata.sh dovada", "scoate-exporturile", "o singură dată", "BAZA_ORDONARE", "intretinere.sh ultima-operatie", "origin/main"]) expect(readme, nume).toContain(nume);
   });
 });

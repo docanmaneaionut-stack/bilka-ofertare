@@ -94,6 +94,8 @@ const ASTEPTATE = [
   "pe-server/date-de-proba.sh",
   "pe-server/liste-ordonate.sh",
   "pe-server/teste.sh",
+  "pe-server/export-de-proba.sh",
+  "pe-server/dovada.sh",
   "pe-server/proba-a.sh",
   "pe-server/proba-b.sh",
   "pe-server/proba-c.sh",
@@ -103,8 +105,10 @@ const ASTEPTATE = [
   "de-la-birou/pune-cheia.cmd",
   "de-la-birou/trimite-versiunea.sh",
   "de-la-birou/trimite-exportul.sh",
+  "de-la-birou/adu-intoarcerea.sh",
   "de-la-birou/intoarcerea.sh",
   "de-la-birou/ingheata.sh",
+  "de-la-birou/repetitia.sh",
   "de-la-birou/pe-server.sh",
   "de-la-birou/cheia-copiilor.sh",
   "de-la-birou/trage-copia.sh",
@@ -127,7 +131,7 @@ descrie("S34, oprirea 3 — fișierele din instalare/", () => {
   });
 
   it("fiecare script trece verificarea de sintaxă a lui bash", () => {
-    expect(scripturi().length).toBe(32);
+    expect(scripturi().length).toBe(36);
     for (const s of scripturi()) {
       const r = bash(`bash -n "${px(s)}"`);
       expect(r.cod, `${relativ(s)}: ${r.err}`).toBe(0);

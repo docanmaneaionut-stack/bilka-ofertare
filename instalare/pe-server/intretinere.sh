@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Întreținerea de zi cu zi, pentru situațiile din README („ce faci când”). Nu atinge datele: nici baza, nici folderul
-# de date, nici copiile.
+# de date, nici copiile. (Singurul lucru pe care îl șterge: un export rămas în folderul mutării — „scoate-exporturile”.)
 #   intretinere.sh jurnal <baza|aplicatie|proxy> [rânduri]   ultimele rânduri din jurnalul unui serviciu (80)
 #   intretinere.sh reporneste <baza|aplicatie|proxy|tot>     repornește un serviciu sau pe toate
 #   intretinere.sh reporneste-serverul                       repornește serverul întreg (când sistemul o cere, după
@@ -17,6 +17,11 @@ set -euo pipefail
 #   intretinere.sh spatiu                                    ce ocupă discul: copii, versiuni, Docker
 #   intretinere.sh curata-docker                             șterge ce a rămas de la construiri: imagini fără nume
 #                                                            și resturi de construire (niciodată volume)
+#   intretinere.sh scoate-exporturile                        șterge exporturile rămase în folderul mutării după o
+#                                                            mutare întreruptă (poartă parolele criptate ale
+#                                                            conturilor; stare.sh spune dacă a rămas vreunul);
+#                                                            dovezile — numărători și sume — rămân. Nu cât merge o
+#                                                            operație (pct. 54.2)
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
@@ -97,7 +102,21 @@ principal() {
       docker image prune --force > /dev/null
       docker system df
       ;;
-    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | reporneste-serverul | ultima-operatie | operatii | ordonarea [valoare] | spatiu | curata-docker" ;;
+    scoate-exporturile)
+      # nu cât merge o operație: mutarea își citește exportul chiar din acest folder
+      local in_lucru
+      if in_lucru="$(operatia_in_lucru)"; then refuza_operatia "$in_lucru"; fi
+      local export scoase=0
+      if [[ -d "$MUTARE" ]]; then
+        while IFS= read -r -d '' export; do
+          shred -u "$export" 2> /dev/null || rm -f "$export"
+          [[ ! -e "$export" ]] || opreste "un export nu a putut fi șters din folderul mutării."
+          scoase=$((scoase + 1))
+        done < <(find "$MUTARE" -type f -name '*.zip' -print0)
+      fi
+      if [[ "$scoase" == "0" ]]; then spune "Niciun export de scos: folderul mutării nu ține niciunul."; else spune "Am scos $(if [[ "$scoase" == "1" ]]; then printf '1 export'; else printf '%s exporturi' "$scoase"; fi) din folderul mutării. Dovezile (numărători și sume) au rămas."; fi
+      ;;
+    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | reporneste-serverul | ultima-operatie | operatii | ordonarea [valoare] | spatiu | curata-docker | scoate-exporturile" ;;
   esac
 }
 
