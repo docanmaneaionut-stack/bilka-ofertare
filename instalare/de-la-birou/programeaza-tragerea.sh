@@ -15,7 +15,6 @@ set -euo pipefail
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
 
-FISIER_FOLDER_COPII="$SETARI_BIROU/folder_copii_roofdata_app"
 NUME_SARCINA="Roofdata - trage copia"
 ORA="07:30"
 JURNAL_TRAGERI="trageri.log"

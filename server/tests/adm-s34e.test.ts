@@ -88,6 +88,7 @@ const ASTEPTATE = [
   "pe-server/da-copia.sh",
   "pe-server/locul-2.sh",
   "pe-server/restaureaza.sh",
+  "pe-server/muta-datele.sh",
   "pe-server/stare.sh",
   "pe-server/intretinere.sh",
   "pe-server/date-de-proba.sh",
@@ -101,6 +102,9 @@ const ASTEPTATE = [
   "de-la-birou/pune-cheia.sh",
   "de-la-birou/pune-cheia.cmd",
   "de-la-birou/trimite-versiunea.sh",
+  "de-la-birou/trimite-exportul.sh",
+  "de-la-birou/intoarcerea.sh",
+  "de-la-birou/ingheata.sh",
   "de-la-birou/pe-server.sh",
   "de-la-birou/cheia-copiilor.sh",
   "de-la-birou/trage-copia.sh",
@@ -123,7 +127,7 @@ descrie("S34, oprirea 3 — fișierele din instalare/", () => {
   });
 
   it("fiecare script trece verificarea de sintaxă a lui bash", () => {
-    expect(scripturi().length).toBe(28);
+    expect(scripturi().length).toBe(32);
     for (const s of scripturi()) {
       const r = bash(`bash -n "${px(s)}"`);
       expect(r.cod, `${relativ(s)}: ${r.err}`).toBe(0);
@@ -179,7 +183,7 @@ descrie("S34, oprirea 3 — fișierele din instalare/", () => {
   it("fișierul de setări al serverului: doar numele, fără valori; cel adevărat și copiile nu intră în git", () => {
     const exemplu = text(path.join(INSTALARE, "server.env.exemplu"));
     const setari = exemplu.split("\n").filter((r) => /^[A-Z_]+=/.test(r));
-    expect(setari.map((r) => r.split("=")[0])).toEqual(["ADRESA_APLICATIEI", "BAZA_NUME", "BAZA_UTILIZATOR", "BAZA_PAROLA", "SESSION_SECRET", "PROBA_PAROLA", "ADMIN_REZERVA_EMAIL", "PROBA_ADMIN_EMAIL"]);
+    expect(setari.map((r) => r.split("=")[0])).toEqual(["ADRESA_APLICATIEI", "BAZA_NUME", "BAZA_UTILIZATOR", "BAZA_PAROLA", "BAZA_ORDONARE", "SESSION_SECRET", "PROBA_PAROLA", "ADMIN_REZERVA_EMAIL", "PROBA_ADMIN_EMAIL"]);
     for (const r of setari) expect(r.endsWith("="), r).toBe(true);
     const ignorate = bash(`cd "${px(DEPOZIT)}" && git check-ignore instalare/server.env copii/x.tar.gpg x.dump instalare/server.env.exemplu`);
     expect(ignorate.out.trim().split(/\r?\n/).sort()).toEqual(["copii/x.tar.gpg", "instalare/server.env", "x.dump"]);
@@ -230,7 +234,7 @@ descrie("S34, oprirea 3 — imaginea, compunerea, proxy-ul (citite ca text)", ()
     expect(teste.trim().split("\n").filter((r) => r.startsWith("USER ")).pop()).toBe("USER node");
   });
 
-  it("compunerea, baza: PostgreSQL 17.11, volum propriu, niciun port publicat, verificare de sănătate, fusul României, ordonarea într-un singur loc", () => {
+  it("compunerea, baza: PostgreSQL 17.11, volum propriu, niciun port publicat, verificare de sănătate, fusul României, ordonarea din setarea serverului", () => {
     const b = serviciu("baza");
     expect(b).toMatch(/image: postgres:17\.11/);
     expect(b).not.toMatch(/ports:/);
@@ -238,8 +242,10 @@ descrie("S34, oprirea 3 — imaginea, compunerea, proxy-ul (citite ca text)", ()
     expect(b).toMatch(/healthcheck:[\s\S]*pg_isready/);
     expect(b).toContain("timezone=Europe/Bucharest");
     expect(b).toMatch(/restart: unless-stopped/);
-    // ordonarea generala ICU, fara regulile limbii romane („ca la birou”), pusa la crearea bazei - o singura data in fisier
-    expect(compunere().match(/--icu-locale=und\b/g)).toHaveLength(1);
+    // S36 (FISA-SERVER, cap. 10, pct. 50 c): ordonarea e o setare a serverului (BAZA_ORDONARE), data bazei la nastere -
+    // o singura data in fisier; in lipsa setarii, cea generala ICU („und”), fara regulile unei limbi
+    expect(compunere().match(/--icu-locale=/g)).toHaveLength(1);
+    expect(b).toContain("--icu-locale=${BAZA_ORDONARE:-und}");
     expect(b).toContain("--locale-provider=icu");
     expect(b).toContain("--encoding=UTF8");
   });
@@ -550,7 +556,8 @@ descrie("S34, oprirea 3 — trimite-versiunea, pe un depozit de probă, cu ssh �
       mkdirSync(d, { recursive: true });
     }
     // martorii: tin minte cu ce au fost chemati; `scp` pastreaza arhiva „trimisa”
-    writeFileSync(path.join(martori, "ssh"), '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$MARTOR_DIR/ssh.log"\ncat > /dev/null || true\n');
+    // (S36: inaintea trimiterii, scriptul intreaba serverul ce fel de date poarta; aici — de proba)
+    writeFileSync(path.join(martori, "ssh"), '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$MARTOR_DIR/ssh.log"\ncase "$*" in *"stare.sh\' date"*) echo de-proba ;; esac\ncat > /dev/null || true\n');
     writeFileSync(path.join(martori, "scp"), '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$MARTOR_DIR/scp.log"\nfor a in "$@"; do case "$a" in *.tar.gz) cp "$a" "$MARTOR_DIR/primita.tar.gz" ;; esac; done\n');
     bash(`chmod +x "${px(martori)}/ssh" "${px(martori)}/scp"`);
     writeFileSync(path.join(setari, "config_roofdata_app"), "Host roofdata-app\n  HostName server.exemplu.local\n  User root\n");

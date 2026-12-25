@@ -14,6 +14,8 @@ AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
 
 ORA_COPIEI="03:00:00"
+# cât așteaptă copia de noapte o altă operație aflată în lucru, înainte de a lăsa rând „esuata” (decizia 50 b)
+ASTEPTAREA_COPIEI_DE_NOAPTE="${OFERTARE_ASTEPTAREA_COPIEI:-1800}"
 INCERCARI=3
 COPIE_IN_LUCRU=""
 COPIE_REUSITA=0
@@ -144,6 +146,16 @@ programeaza() {
 principal() {
   case "${1:-}" in
     noapte | actualizare)
+      if [[ "$1" == "noapte" && -z "${OFERTARE_OPERATIE:-}" ]]; then
+        # o altă operație în lucru (o instalare, o restaurare): copia de noapte o așteaptă puțin; dacă tot nu
+        # poate porni, noaptea rămâne fără copie — iar asta se vede: rând „esuata”
+        [[ "$ASTEPTAREA_COPIEI_DE_NOAPTE" =~ ^[0-9]+$ ]] || opreste "așteptarea copiei de noapte nu e un număr de secunde."
+        ASTEAPTA_OPERATIA="$ASTEPTAREA_COPIEI_DE_NOAPTE"
+        la_operatie_refuzata() {
+          scrie_stare 1 esuata 0
+          spune "Copia de noapte NU s-a făcut: operația „${1:18}” era încă în lucru după $ASTEAPTA_OPERATIA secunde. Am lăsat rând „esuata”."
+        }
+      fi
       ca_operatie copie "$@"
       fa_copia "$1"
       ;;

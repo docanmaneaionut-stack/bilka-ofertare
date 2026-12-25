@@ -13,8 +13,10 @@ x-jurnale: &jurnale
 
 services:
   # Baza de date. Versiunea e fixată până la cea minoră. Nu are niciun port publicat: o văd doar celelalte servicii.
-  # Ordonarea e pusă aici, o singură dată, la crearea bazei: cea generală ICU, fără regulile limbii române — „ca la
-  # birou” (ă, â, î, ș, ț sunt variante ale lui a, i, s, t). Orice bază făcută apoi în ea (cea de test) o moștenește.
+  # Ordonarea e o setare a serverului (BAZA_ORDONARE; în lipsa ei „und” — cea generală ICU, fără regulile unei
+  # limbi: ă, â, î, ș, ț sunt variante ale lui a, i, s, t). Aici e dată la prima instalare, când se naște baza;
+  # orice bază goală făcută mai târziu (pusă deoparte, de probă, de test) o primește scrisă explicit, tot din
+  # setare (pe-server/comun.sh, „fa_baza_goala”) — docs/FISA-SERVER.md, cap. 10, pct. 50 c.
   baza:
     image: postgres:17.11
     restart: unless-stopped
@@ -23,7 +25,7 @@ services:
       POSTGRES_DB: ${BAZA_NUME}
       POSTGRES_USER: ${BAZA_UTILIZATOR}
       POSTGRES_PASSWORD: ${BAZA_PAROLA}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=und"
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=${BAZA_ORDONARE:-und}"
       TZ: Europe/Bucharest
     volumes:
       - baza:/var/lib/postgresql/data

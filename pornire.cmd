@@ -3,6 +3,17 @@ setlocal
 title Ofertare - pornire
 cd /d "%~dp0"
 
+rem 0. softul s-a mutat pe server? Semnul de inghetare (INGHETAT.txt) e pus in ziua mutarii:
+rem    cat exista, aici nu porneste nimic. Baza de date ramane neatinsa.
+if exist "%~dp0INGHETAT.txt" (
+  echo SOFTUL DE PE ACEST CALCULATOR ESTE INGHETAT - nu porneste nimic.
+  echo.
+  type "%~dp0INGHETAT.txt"
+  echo.
+  pause
+  exit /b 1
+)
+
 echo Ofertare - pornire
 echo.
 

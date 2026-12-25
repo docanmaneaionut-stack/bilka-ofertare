@@ -10,6 +10,10 @@ set -euo pipefail
 #                                                            restaurare…) și cum s-a încheiat — de aici se află
 #                                                            ce s-a întâmplat când legătura a căzut la mijloc
 #   intretinere.sh operatii                                  ultimele operații, câte un rând: când, care, cum
+#   intretinere.sh ordonarea [valoare]                       arată ordonarea bazei (setarea și ce poartă baza
+#                                                            aplicației); cu o valoare (und, ro, en-US…) schimbă
+#                                                            SETAREA — o primesc bazele goale făcute de acum
+#                                                            încolo; baza care există rămâne cum e
 #   intretinere.sh spatiu                                    ce ocupă discul: copii, versiuni, Docker
 #   intretinere.sh curata-docker                             șterge ce a rămas de la construiri: imagini fără nume
 #                                                            și resturi de construire (niciodată volume)
@@ -63,6 +67,24 @@ principal() {
         spune "$(starea_operatiei "$JURNALE/$jurnal")"
       done < <(jurnalele 15)
       ;;
+    ordonarea)
+      if [[ -n "${2:-}" ]]; then
+        ordonare_buna "$2" || opreste "„$2” nu arată a ordonare ICU (de pildă: und, ro, en-US)."
+        # baza trebuie să o cunoască: altfel prima bază goală făcută cu ea ar da greș, în mijlocul unei mutări
+        local utilizator cunoscuta
+        utilizator="$(cere_setare BAZA_UTILIZATOR)"
+        cunoscuta="$(compunere exec -T baza psql -U "$utilizator" -d postgres -At -c "SELECT count(*) FROM pg_collation WHERE collprovider = 'i' AND collname = '$2-x-icu'" | tr -d '\r\n ')"
+        [[ "$cunoscuta" == "1" ]] || opreste "baza nu cunoaște ordonarea „$2” (nu e printre ordonările ICU ale acestui PostgreSQL)."
+        pune_setare_daca_lipseste BAZA_ORDONARE "$ORDONARE_IMPLICITA"
+        local alaturat="$FISIER_SETARI.nou.$$"
+        (umask 077 && sed "s/^BAZA_ORDONARE=.*$/BAZA_ORDONARE=$2/" "$FISIER_SETARI" > "$alaturat")
+        chmod 600 "$alaturat"
+        mv -f "$alaturat" "$FISIER_SETARI"
+        spune "Setarea e acum: $2. O primesc bazele goale făcute de acum încolo (restaureaza.sh --pune-deoparte, restaurarea de probă, baza de test)."
+      fi
+      spune "Ordonarea bazei — setarea serverului: $(ordonarea_bazei)"
+      spune "Baza aplicației a fost făcută cu: $(ordonarea_unei_baze "$(cere_setare BAZA_NUME)" 2> /dev/null || printf '?')"
+      ;;
     spatiu)
       df -h --output=target,size,used,avail,pcent /
       spune ""
@@ -75,7 +97,7 @@ principal() {
       docker image prune --force > /dev/null
       docker system df
       ;;
-    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | reporneste-serverul | ultima-operatie | operatii | spatiu | curata-docker" ;;
+    *) opreste "folosire: intretinere.sh jurnal <serviciu> [rânduri] | reporneste <serviciu|tot> | reporneste-serverul | ultima-operatie | operatii | ordonarea [valoare] | spatiu | curata-docker" ;;
   esac
 }
 

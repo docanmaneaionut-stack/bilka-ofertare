@@ -83,6 +83,8 @@ rezumat_memorie() {
 
 principal() {
   cere_root
+  # contul de măsurătoare și oferta lungă sunt ale datelor de probă: pe date reale nu au ce căuta
+  refuza_pe_date_reale "măsurătoarea B"
   if [[ "${1:-}" == "parola" ]]; then
     cere_setare PROBA_PAROLA
     printf '\n'

@@ -108,7 +108,7 @@ restaureaza_de_proba() {
   volum_de_proba="${PROIECT}_restaurare_test"
   [[ "$(compunere exec -T baza psql -U "$utilizator" -d postgres -At -c "SELECT count(*) FROM pg_database WHERE datname = '$baza_de_proba'" | tr -d '\r\n ')" == "0" ]] || opreste "baza de probă $baza_de_proba există deja: nu o ating."
   ! docker volume inspect "$volum_de_proba" > /dev/null 2>&1 || opreste "volumul de probă $volum_de_proba există deja: nu îl ating."
-  compunere exec -T baza psql -U "$utilizator" -d postgres -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$baza_de_proba\""
+  fa_baza_goala "$baza_de_proba"
   docker volume create "$volum_de_proba" > /dev/null
   (restaureaza "$copie" "$baza_de_proba" "$volum_de_proba") || cod=$?
   compunere exec -T baza psql -U "$utilizator" -d postgres -q -c "DROP DATABASE \"$baza_de_proba\""
@@ -233,7 +233,8 @@ pune_deoparte() {
   in_postgres "ALTER DATABASE \"$baza\" RENAME TO \"$baza_veche\""
   DEOPARTE_REDENUMITA=1
   DEOPARTE_FAZA="facerea bazei goale"
-  in_postgres "CREATE DATABASE \"$baza\""
+  fa_baza_goala "$baza"
+  spune "   baza goală are ordonarea din setare: $(ordonarea_bazei)"
 
   spune "5. Golesc folderul de date (copia lui din $volum_vechi a fost verificată)"
   DEOPARTE_FAZA="golirea folderului de date"

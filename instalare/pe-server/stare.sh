@@ -5,6 +5,9 @@ set -euo pipefail
 #                      copiile, ce e pus deoparte, ultima operație, programarea de noapte; spune și dacă sistemul
 #                      cere o repornire
 #   stare.sh adresa    doar adresa aplicației (o folosesc scripturile de la birou)
+#   stare.sh date      doar felul datelor: „reale” sau „de-proba” (îl întreabă trimite-versiunea.sh)
+#   stare.sh mutare    ce trebuie să știe trimite-exportul.sh înainte de a trimite ceva: versiunea, felul datelor,
+#                      dacă aplicația merge, câte rânduri are baza și câte fișiere are folderul de date
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
@@ -14,6 +17,24 @@ ultimul_rand() {
   if [[ -s "$fisier" ]]; then tail -n 1 "$fisier"; else printf 'nicio copie încă'; fi
 }
 
+# Ce întreabă trimite-exportul.sh înainte de a trimite ceva — câte un rând „nume=valoare”, fără niciun conținut.
+inaintea_mutarii() {
+  printf 'versiune=%s\n' "$(versiunea_curenta)"
+  printf 'date=%s\n' "$(felul_datelor)"
+  if [[ ! -f "$CURENTA/instalare/compose.yml" ]]; then
+    printf 'aplicatia=neinstalata\n'
+    return 0
+  fi
+  if [[ -n "$(compunere ps --quiet --status running aplicatie 2> /dev/null)" ]]; then printf 'aplicatia=merge\n'; else printf 'aplicatia=oprita\n'; fi
+  local randuri fisiere operatie
+  # rândurile din toate tabelele bazei aplicației (0 și pentru o bază fără niciun tabel); „?” dacă baza nu răspunde
+  randuri="$(randuri_pe_tabel "$(cere_setare BAZA_NUME)" 2> /dev/null | tr -d '\r' | awk -F ';' '{ s += $2 } END { print s + 0 }')" || randuri="?"
+  printf 'randuri=%s\n' "${randuri:-?}"
+  fisiere="$(docker run --rm --network none -v "${PROIECT}_date:/date:ro" "$(imaginea_bazei)" bash -c "find /date -mindepth 1 | wc -l" 2> /dev/null | tr -d '\r\n ')" || fisiere="?"
+  printf 'fisiere=%s\n' "${fisiere:-?}"
+  if operatie="$(operatia_in_lucru)"; then printf 'operatie=%s\n' "${operatie%.jurnal}"; else printf 'operatie=niciuna\n'; fi
+}
+
 principal() {
   cere_root
   if [[ "${1:-}" == "adresa" ]]; then
@@ -21,8 +42,22 @@ principal() {
     printf '\n'
     return 0
   fi
+  if [[ "${1:-}" == "date" ]]; then
+    felul_datelor
+    printf '\n'
+    return 0
+  fi
+  if [[ "${1:-}" == "mutare" ]]; then
+    inaintea_mutarii
+    return 0
+  fi
   spune "Versiunea care merge: $(versiunea_curenta) (din $(setare DATA "$FISIER_VERSIUNE" 2> /dev/null || printf '?'))"
   spune "Adresa: $(setare ADRESA_APLICATIEI || printf 'nepusă')"
+  if [[ "$(felul_datelor)" == "reale" ]]; then
+    spune "Datele: REALE, mutate la $(setare MUTATE_LA "$FISIER_DATE_REALE" || printf '?') — de la birou pleacă spre server doar ce e pe GitHub (origin/main)."
+  else
+    spune "Datele: de probă."
+  fi
   spune "Ora serverului: $(acum_iso) · pornit de la $(uptime -s)"
   if sistemul_cere_repornire; then spune "ATENȚIE: sistemul cere o repornire (după o actualizare): intretinere.sh reporneste-serverul"; fi
   spune ""
@@ -38,6 +73,8 @@ principal() {
     spune ""
     spune "Versiunile imaginilor care merg:"
     versiunile_imaginilor | sed 's/^/   /'
+    spune ""
+    spune "Ordonarea bazei: setarea serverului — $(ordonarea_bazei); baza aplicației a fost făcută cu — $(ordonarea_unei_baze "$(cere_setare BAZA_NUME)" 2> /dev/null || printf '?')"
   else
     spune "Nicio versiune instalată încă: fără containere și fără aplicație."
   fi

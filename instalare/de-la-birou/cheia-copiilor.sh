@@ -13,7 +13,6 @@ set -euo pipefail
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
 
-FISIER_FOLDER_COPII="$SETARI_BIROU/folder_copii_roofdata_app"
 NUME_CHEIE="Copiile softului de ofertare"
 
 principal() {

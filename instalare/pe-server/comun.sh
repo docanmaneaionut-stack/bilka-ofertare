@@ -21,6 +21,9 @@ FISIER_VERSIUNE="$SETARI/versiune.env"
 FISIER_VERSIUNI_INSTALATE="$SETARI/versiuni-instalate.txt"
 FISIER_VERSIUNI_NEPORNITE="$SETARI/versiuni-nepornite.txt"
 CHEIE_COPII="$SETARI/cheie-copii.pub"
+FISIER_DATE_REALE="$SETARI/date-reale" # semnul că serverul poartă date reale; îl scrie doar muta-datele.sh
+MUTARE="$RADACINA/mutare"             # exportul și dovada aduse de la birou; citibil doar de root, golit la sfârșit
+ORDONARE_IMPLICITA="und"              # ordonarea bazei, dacă setarea BAZA_ORDONARE lipsește (decizia 50 c)
 
 PROIECT="ofertare"
 COPII_DE_NOAPTE=7
@@ -49,6 +52,37 @@ acum_iso() { date +%Y-%m-%dT%H:%M:%S%:z; }
 # Un script chemat dintr-o operație (copia, din instalare) nu își face jurnal aparte: scrie în al ei.
 # În jurnal nu ajunge nicio parolă: scripturile nu afișează secrete (cele două parole de probă se dau în afara
 # operației — proba-b.sh și date-de-proba.sh).
+#
+# O SINGURĂ OPERAȚIE ODATĂ (decizia 50 b): cât merge o operație, alta nu pornește — o instalare peste o restaurare
+# sau o copie peste o mutare ar lucra pe aceeași bază și pe același folder de date. Cea de-a doua e refuzată și i
+# se spune cum se urmărește cea în lucru. Un script care poate aștepta (copia de noapte) își pune înainte
+# ASTEAPTA_OPERATIA (secunde); dacă are ceva de lăsat în urmă la refuz, își definește „la_operatie_refuzata”.
+ASTEAPTA_OPERATIA=0
+
+# numele jurnalului operației care merge acum, dacă merge vreuna
+operatia_in_lucru() {
+  local fisier pid
+  [[ -d "$JURNALE" ]] || return 1
+  for fisier in "$JURNALE"/*.jurnal.pid; do
+    [[ -s "$fisier" ]] || continue
+    pid="$(tr -d '\r\n ' < "$fisier")"
+    [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2> /dev/null || continue
+    # numărul poate fi, după o repornire a serverului, al altui program: operația e a acestui jurnal doar dacă
+    # programul îl poartă în mediul lui (pe Linux se vede; unde nu se poate vedea, ajunge că programul merge)
+    if [[ -r "/proc/$pid/environ" ]] && ! tr '\0' '\n' < "/proc/$pid/environ" 2> /dev/null | grep -q -x -F "OFERTARE_OPERATIE=${fisier%.pid}"; then continue; fi
+    basename "$fisier" .pid
+    return 0
+  done
+  return 1
+}
+
+refuza_operatia() {
+  local in_lucru="$1" nume
+  nume="$(basename "$in_lucru" .jurnal)"
+  if declare -F la_operatie_refuzata > /dev/null; then la_operatie_refuzata "$nume"; fi
+  opreste "o altă operație e în lucru („${nume:18}”, pornită la ${nume:0:17}). O urmărești cu: intretinere.sh ultima-operatie. Încearcă din nou după ce se încheie."
+}
+
 ca_operatie() {
   local nume="$1"
   shift
@@ -57,9 +91,30 @@ ca_operatie() {
   [[ "$nume" =~ ^[a-z0-9-]+$ ]] || opreste "nume de operație neașteptat: $nume"
   mkdir -p "$JURNALE"
   chmod 700 "$JURNALE"
-  local jurnal desprins=() vechi
+  local jurnal desprins=() vechi in_lucru asteptat=0 zavor="$JURNALE/.porneste" i
+  # cât merge altă operație: se așteaptă cel mult ASTEAPTA_OPERATIA secunde, apoi se refuză
+  while in_lucru="$(operatia_in_lucru)"; do
+    ((asteptat < ASTEAPTA_OPERATIA)) || refuza_operatia "$in_lucru"
+    if ((asteptat == 0)); then spune "O altă operație e în lucru (${in_lucru%.jurnal}): aștept cel mult $ASTEAPTA_OPERATIA secunde să se încheie."; fi
+    sleep 5
+    asteptat=$((asteptat + 5))
+  done
+  # două porniri în aceeași clipă: doar una trece (facerea unui folder e o singură mișcare); un zăvor rămas de la
+  # o pornire întreruptă — o pornire ține câteva secunde — e dat la o parte după un minut
+  if ! mkdir "$zavor" 2> /dev/null; then
+    [[ -n "$(find "$zavor" -maxdepth 0 -mmin +1 2> /dev/null)" ]] || opreste "o altă operație pornește chiar acum: încearcă din nou peste câteva secunde."
+    rmdir "$zavor" 2> /dev/null || true
+    mkdir "$zavor" 2> /dev/null || opreste "o altă operație pornește chiar acum: încearcă din nou peste câteva secunde."
+  fi
+  if in_lucru="$(operatia_in_lucru)"; then
+    rmdir "$zavor" 2> /dev/null || true
+    refuza_operatia "$in_lucru"
+  fi
   jurnal="$JURNALE/$(date +%Y-%m-%d_%H%M%S)_${nume}.jurnal"
-  [[ ! -e "$jurnal" ]] || opreste "o operație „$nume” a pornit chiar în această secundă: încearcă din nou."
+  if [[ -e "$jurnal" ]]; then
+    rmdir "$zavor" 2> /dev/null || true
+    opreste "o operație „$nume” a pornit chiar în această secundă: încearcă din nou."
+  fi
   # se păstrează doar ultimele jurnale (cu acesta)
   while IFS= read -r vechi; do
     [[ -n "$vechi" ]] || continue
@@ -78,6 +133,12 @@ ca_operatie() {
     rm -f "$jurnal.pid"
     printf "=== incheiat: %s · cod %s\n" "$(date +%Y-%m-%dT%H:%M:%S%:z)" "$cod"
   ' operatie "$jurnal" "$BASH" "$0" "$@" >> "$jurnal" 2>&1 < /dev/null &
+  # zăvorul pornirii se ridică abia după ce operația și-a scris numărul (de atunci o vede „operatia_in_lucru”)
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    if [[ -s "$jurnal.pid" ]] || grep -q '^=== incheiat: ' "$jurnal"; then break; fi
+    sleep 0.5
+  done
+  rmdir "$zavor" 2> /dev/null || true
   local cod=0
   urmareste_jurnalul "$jurnal" || cod=$?
   exit "$cod"
@@ -225,6 +286,51 @@ imaginea_bazei() {
   local rand
   rand="$(grep -m1 -E '^\s+image: postgres:' "$CURENTA/instalare/compose.yml")" || opreste "nu găsesc imaginea bazei în compunere."
   printf '%s' "${rand##*image: }"
+}
+
+# ---------------------------------------------------------------- ordonarea bazei (decizia 50 c)
+# Ordonarea (alfabetul listelor) e o SETARE A SERVERULUI — BAZA_ORDONARE, o ordonare ICU; în lipsa ei, „und” (cea
+# generală, fără regulile unei limbi). Se scrie explicit la facerea ORICĂREI baze goale: la prima instalare
+# (compunerea o dă lui initdb), la „restaureaza.sh --pune-deoparte”, la restaurarea de probă, la baza de test. Așa
+# ordonarea bazei în care intră datele reale se poate hotărî după listele comparate la S35, fără reinstalarea
+# serverului: se schimbă setarea (intretinere.sh ordonarea <valoare>), iar baza goală făcută apoi o poartă.
+# O bază care există își păstrează ordonarea cu care a fost făcută.
+ordonare_buna() { [[ "$1" =~ ^[A-Za-z]{2,8}([-_][A-Za-z0-9]{1,8})*$ ]]; }
+
+ordonarea_bazei() {
+  local ordonare
+  ordonare="$(setare BAZA_ORDONARE || true)"
+  [[ -n "$ordonare" ]] || ordonare="$ORDONARE_IMPLICITA"
+  ordonare_buna "$ordonare" || opreste "setarea BAZA_ORDONARE nu arată a ordonare ICU (de pildă: und, ro, en-US)."
+  printf '%s' "$ordonare"
+}
+
+# o bază goală, cu ordonarea din setare scrisă explicit (nu moștenită de la baza-tipar)
+fa_baza_goala() {
+  local nume="$1" utilizator ordonare
+  [[ "$nume" =~ ^[A-Za-z0-9_]+$ ]] || opreste "nume de bază neașteptat: $nume"
+  utilizator="$(cere_setare BAZA_UTILIZATOR)"
+  ordonare="$(ordonarea_bazei)"
+  compunere exec -T baza psql -U "$utilizator" -d postgres -q -v ON_ERROR_STOP=1 \
+    -c "CREATE DATABASE \"$nume\" TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER icu ICU_LOCALE '$ordonare'"
+}
+
+# ordonarea cu care a fost făcută o bază care există
+ordonarea_unei_baze() {
+  local nume="$1" utilizator
+  utilizator="$(cere_setare BAZA_UTILIZATOR)"
+  compunere exec -T baza psql -U "$utilizator" -d postgres -At \
+    -c "SELECT CASE d.datlocprovider WHEN 'i' THEN 'icu: ' || coalesce(to_jsonb(d) ->> 'datlocale', to_jsonb(d) ->> 'daticulocale') ELSE 'libc: ' || d.datcollate END FROM pg_database d WHERE d.datname = '$nume'" | tr -d '\r'
+}
+
+# ---------------------------------------------------------------- felul datelor (planul S36, punctul 6)
+# Serverul poartă date de probă până la mutare. La mutarea reușită, muta-datele.sh scrie semnul „date reale” (un
+# fișier în folderul de setări, citibil doar de root, cu data mutării). De atunci: datele de probă și măsurătoarea
+# B sunt refuzate, iar de la birou pleacă spre server doar ce e pe GitHub (trimite-versiunea.sh).
+felul_datelor() { if [[ -s "$FISIER_DATE_REALE" ]]; then printf 'reale'; else printf 'de-proba'; fi; }
+
+refuza_pe_date_reale() {
+  [[ "$(felul_datelor)" != "reale" ]] || opreste "serverul poartă date reale (mutate la $(setare MUTATE_LA "$FISIER_DATE_REALE" || printf '?')): $1 nu se rulează aici."
 }
 
 # ---------------------------------------------------------------- ce se numără la o copie și la o restaurare

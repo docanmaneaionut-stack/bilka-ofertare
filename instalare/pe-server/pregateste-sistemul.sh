@@ -87,6 +87,8 @@ pregateste_folderele_si_setarile() {
   chmod 700 "$SETARI" "$COPII" "$ARHIVE" "$PROBA"
   pune_setare_daca_lipseste BAZA_NUME ofertare
   pune_setare_daca_lipseste BAZA_UTILIZATOR ofertare
+  # ordonarea bazei (alfabetul listelor): setare a serverului, scrisă la facerea oricărei baze goale (decizia 50 c)
+  pune_setare_daca_lipseste BAZA_ORDONARE "$ORDONARE_IMPLICITA"
   # secretele: făcute aici, o singură dată; nu se afișează și nu pleacă de pe server
   pune_setare_daca_lipseste BAZA_PAROLA "$(openssl rand -hex 24)"
   pune_setare_daca_lipseste SESSION_SECRET "$(openssl rand -hex 32)"

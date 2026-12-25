@@ -21,6 +21,10 @@ GAZDA_COPII="roofdata-copii"
 RADACINA_SERVER="/srv/ofertare"
 ARHIVE_SERVER="$RADACINA_SERVER/arhive"
 UNELTE_SERVER="$RADACINA_SERVER/unelte"
+MUTARE_SERVER="$RADACINA_SERVER/mutare"
+
+# Folderul de copii al calculatorului din birou e ținut minte de cheia-copiilor.sh (calea lui nu e scrisă în depozit).
+FISIER_FOLDER_COPII="$SETARI_BIROU/folder_copii_roofdata_app"
 
 # Ce intră în arhiva unei versiuni — și nimic altceva: codul, interfața, fișierele serverului, versiunea și, din
 # docs/, doar ce cer seed-ul, importul și calculul de probă. Nu intră restul docs/, datele (server/data), setările
@@ -53,6 +57,16 @@ cere_legatura() {
 pe_server() {
   cere_legatura
   ssh -F "$CONFIG_SSH" "$GAZDA" "$@"
+}
+
+# Folderul mutării: „mutare”, în folderul de copii. Acolo copiază Code exportul făcut de Ionuț (singurul fișier pe
+# care îl atinge în Descărcări), iar trimite-exportul.sh primește doar fișiere de acolo (decizia 49.4).
+folderul_mutarii() {
+  [[ -s "$FISIER_FOLDER_COPII" ]] || opreste "nu știu unde e folderul de copii: rulează întâi cheia-copiilor.sh <folderul-de-copii>."
+  local folder
+  folder="$(head -n 1 "$FISIER_FOLDER_COPII" | tr -d '\r')/mutare"
+  [[ -d "$folder" ]] || opreste "folderul mutării nu există (în folderul de copii, „mutare”)."
+  printf '%s' "$folder"
 }
 
 # adresa serverului, din fișierul de legătură

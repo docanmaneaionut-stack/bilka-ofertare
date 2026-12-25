@@ -8,6 +8,10 @@ set -euo pipefail
 # pleacă doar arhiva unui commit („git archive”), făcută din folderele hotărâte în comun.sh. Nimic din datele reale
 # nu pleacă de pe calculatorul din birou: server/data, fișierele .env și copiile nu sunt în git, deci nu au cum să
 # ajungă în arhivă. Arhiva poartă versiunea commitului (fișierul VERSIUNE).
+# DUPĂ MUTARE (docs/FISA-SERVER.md, cap. 8.6; planul S36, punctul 6): pe serverul cu date reale ajunge doar ce e pe
+# GitHub. Scriptul întreabă întâi serverul ce fel de date poartă (stare.sh date); la „reale” aduce starea de pe
+# GitHub și refuză un commit care nu e pe origin/main — și la --doar-uneltele. Dacă serverul nu răspunde limpede
+# sau GitHub nu răspunde, refuză: nu presupune.
 
 AICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$AICI/comun.sh"
@@ -29,6 +33,19 @@ principal() {
   [[ "$cerut" != *:* ]] || opreste "„$cerut” nu e un commit."
   scurt="$(git rev-parse --short "$commit")"
   cere_legatura
+
+  local felul
+  felul="$(pe_server "if [ -x '$UNELTE_SERVER/pe-server/stare.sh' ]; then '$UNELTE_SERVER/pe-server/stare.sh' date; else echo fara-unelte; fi" | tr -d '\r\n ')" || opreste "serverul nu a spus ce fel de date poartă: nu trimit nimic."
+  case "$felul" in
+    # un server gol, fără scripturi încă, sau unul cu date de probă: se trimite orice commit
+    fara-unelte | de-proba) ;;
+    reale)
+      git fetch --quiet origin main || opreste "serverul poartă date reale, iar GitHub nu răspunde: nu pot vedea dacă $scurt e pe origin/main, deci nu trimit nimic."
+      git merge-base --is-ancestor "$commit" origin/main || opreste "serverul poartă date reale: pe el ajunge doar ce e pe GitHub, iar commitul $scurt nu e pe origin/main (fă întâi push)."
+      spune "Serverul poartă date reale: commitul $scurt e pe origin/main."
+      ;;
+    *) opreste "serverul nu a spus limpede ce fel de date poartă: nu trimit nimic." ;;
+  esac
 
   local arhiva nume
   nume="ofertare-$scurt.tar.gz"

@@ -70,6 +70,8 @@ arata_parola() {
 
 principal() {
   cere_root
+  # pe un server cu date reale nu se pun date de probă (planul S36, punctul 1)
+  refuza_pe_date_reale "datele de probă"
   case "${1:-}" in
     "")
       # generarea, ca operație (urmărită până la capăt), apoi parola — în afara ei
