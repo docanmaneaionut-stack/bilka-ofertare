@@ -1,0 +1,12 @@
+Listele ordonate DIFERĂ în 10 locuri: nume-cu-probleme — 10.
+Primele locuri (lista · poziția · la birou | pe server):
+  nume-cu-probleme · 5 · Âna | Ăna
+  nume-cu-probleme · 6 · Ână | Âna
+  nume-cu-probleme · 7 · Ăna | Ână
+  nume-cu-probleme · 11 · Coamă-mică | Coama mica
+  nume-cu-probleme · 12 · Coama mica | Coamă mică
+  nume-cu-probleme · 13 · Coamă mică | Coamă-mică
+  nume-cu-probleme · 14 · D'Angelo | D Angelo
+  nume-cu-probleme · 15 · D Angelo | D'Angelo
+  nume-cu-probleme · 26 · Popescu-Ionescu | Popescu Ionescu
+  nume-cu-probleme · 27 · Popescu Ionescu | Popescu-Ionescu

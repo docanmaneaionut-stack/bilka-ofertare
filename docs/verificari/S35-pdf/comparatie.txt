@@ -1,0 +1,4 @@
+PDF-urile pe perechi: la fel la birou și pe server (pagini și text).
+oferta: pagini — la birou 3, pe server 3; rânduri de text diferite: 0
+oferta detaliată: pagini — la birou 4, pe server 4; rânduri de text diferite: 0
+tabelul de facturare: pagini — la birou 3, pe server 3; rânduri de text diferite: 0
