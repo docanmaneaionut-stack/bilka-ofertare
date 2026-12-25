@@ -39,14 +39,21 @@ export function parseazaCursbnr(html: string): CursZi | null {
   return { data: dataIso, curs: Number(curs[1]).toFixed(4), sursa: "cursbnr.ro" };
 }
 
+// Intoarce cate cursuri sunt tinute dupa preluare (noi, schimbate sau deja la fel): preluarea a reusit si cand
+// sursa a dat un curs pe care il aveam. BUG-44: un curs deja tinut, cu aceeasi valoare, nu se scrie din nou -
+// in zilele fara curs nou sursa da tot ultimul curs publicat, iar randul lui (cu „preluat la”) ramane cum era.
 export async function salveazaCursuri(cursuri: CursZi[]): Promise<number> {
   let salvate = 0;
   for (const c of cursuri) {
-    await prisma.cursValutar.upsert({
-      where: { data_moneda: { data: new Date(`${c.data}T00:00:00Z`), moneda: "EUR" } },
-      create: { data: new Date(`${c.data}T00:00:00Z`), moneda: "EUR", curs: c.curs, sursa: c.sursa },
-      update: { curs: c.curs, sursa: c.sursa, preluatLa: new Date() },
-    });
+    const cheie = { data_moneda: { data: new Date(`${c.data}T00:00:00Z`), moneda: "EUR" } };
+    const tinut = await prisma.cursValutar.findUnique({ where: cheie, select: { curs: true } });
+    if (!tinut || tinut.curs.toFixed(4) !== Number(c.curs).toFixed(4)) {
+      await prisma.cursValutar.upsert({
+        where: cheie,
+        create: { data: new Date(`${c.data}T00:00:00Z`), moneda: "EUR", curs: c.curs, sursa: c.sursa },
+        update: { curs: c.curs, sursa: c.sursa, preluatLa: new Date() },
+      });
+    }
     salvate++;
   }
   return salvate;
