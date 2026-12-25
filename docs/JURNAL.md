@@ -1745,3 +1745,28 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Commituri:** `0dcd49f` (documentele lui Claude chat), `8907c7c` (BUG-39), `8d7dd74` (BUG-41), `d481f50` (scripturile mutării), `0606866` (repetiția cu datele reale), `3a5f648` (planurile), `4930908` și `f28d120` (cele două îndreptări ale testului mutării), apoi documentele de sfârșit. **Push-ul rămâne al lui Ionuț.**
 
 **Următorul pas propus:** Claude chat verifică oprirea 0 și hotărăște cele trei lucruri de după repetiția cu datele reale (rândul de jurnal al exportului, `updatedAt` la restaurare, îngăduința „gol / necompletat”); apoi „Boot” și **S35**; opririle 1–3 ale lui S36, după S35.
+
+## 2026-12-25 — S35: serverul pornit; oprirea 1 făcută; oprirea 2 oprită la suita de pe server
+
+**Obiectivul:** drumul de la punctul 56 al fișei (`docs/FISA-SERVER.md` v1.11): S35 întreg, completările de la punctele 53 și 54, S36 oprirea 1 — într-o singură sesiune. **Drumul s-a oprit la S35, oprirea 2, pasul 4**, după regula 56.3 (același pas picat a doua oară după o îndreptare).
+
+**Ce s-a făcut:**
+- documentele lui Claude chat (FISA-SERVER v1.11, CERERI-BUG-S25 v2.33, PLAN v0.83, PREGATIRE-FAZA-3 v2.14), comise neschimbate (`b4672ba`);
+- **oprirea 1 — serverul gol** (`docs/verificari/S35-server-gol.md`): legătura (amprenta e cea notată la 24.12.2026); `pregateste-sistemul` în 28 de secunde, fără repornire; dovada „cu parolă nu, cu cheia da”; proba A — mașina e cea comandată, 2.430 de scrieri sincronizate pe secundă (pragul: 500); citirea procesorului luat de vecini, pornită la 12:09 pentru 96 de ore. A doua sesiune de siguranță a stat deschisă într-un tab al panoului Terminal și a fost închisă după dovadă;
+- **oprirea 2 — până la pasul 4** (`docs/verificari/S35-aplicatia.md`): aplicația merge la `https://app.roofdata.ro` (certificat valid, antetele de siguranță), versiunea `3514b02`; două instalări reușite, a doua cu copia dinaintea actualizării; A4 — median 15,77 ms, nimic pierdut; versiunile imaginilor: PostgreSQL 17.11, Caddy v2.11.9, Node v24.19.0; ordonarea bazei `und`.
+
+**Ce s-a îndreptat pe drum** (doar `instalare/`, `README.md` și testele instalării; softul neatins), fiecare cu testul întâi:
+- `7b2c3f7` — construirea imaginii arată ce a spus docker când pică (înainte se vedea doar că a picat);
+- `ed4bd13` — imaginea primește `unzip`: fără el puppeteer nu putea despacheta Chrome-ul;
+- `9626430` — imaginea de teste: folderul serverului poate fi scris de utilizatorul fără drepturi;
+- `8e4ee0a` — imaginea de teste: și `node_modules` poate primi folderele de lucru ale uneltelor — **pregătită, netrimisă pe server**.
+
+**Unde s-a oprit și de ce:** suita de teste nu a pornit pe server — de două ori, înaintea primului test, din lipsa unui drept de scriere în imaginea de teste (întâi lângă fișierul de setări, apoi în `node_modules`). A doua cădere a venit după o îndreptare. Drepturile din imagine nu se pot încerca la birou: aici nu există Docker.
+
+**Abateri și lucruri de știut:** A4 nu se poate măsura pe serverul gol (nu ascultă nimeni la 443) — s-a măsurat după instalare; la instalare pasul a rulat de trei ori (o îndreptare de diagnostic, apoi una a cauzei) — spus în raport; două foldere de versiuni neconstruite (`dad8762`, `7b2c3f7`) au rămas pe server, în afara regulii „ultimele 3” — neșterse, de îndreptat la completări; `git push` a fost refuzat de sistemul de permisiuni — comanda rămâne lui Ionuț.
+
+**Verificări:** suitele instalării (`adm-s34e`, `adm-s34f`, `adm-s36a`) — 159 de teste, verzi după fiecare îndreptare; suita întreagă nu a fost rulată din nou (nu s-a atins nimic din soft); instanța de lucru (4000 / 5173) răspunde `ok`, neoprită și nepornită; discul D: — 513 GB liberi. Nicio parolă cerută, primită sau afișată; nimic din datele reale nu a plecat de pe calculator; baza de lucru nu a fost citită.
+
+**Pe server rămân:** sistemul pregătit; aplicația pornită pe o bază goală (fără date de probă încă); o copie dinaintea actualizării; citirea procesorului. Serverul rămâne pornit.
+
+**Următorul pas propus:** cu „da”-ul lui Ionuț (întrebarea din `S35-aplicatia.md`): trimiterea lui `8e4ee0a`, suita pe server și restul drumului de la punctul 56 — de la oprirea 2, pasul 4.
