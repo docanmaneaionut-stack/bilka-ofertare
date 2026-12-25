@@ -208,6 +208,10 @@ descrie("S34, oprirea 3 — imaginea, compunerea, proxy-ul (citite ca text)", ()
     const biblioteci = /bibliotecile de sistem[^`]*`([^`]+)`/.exec(readme)![1].split(/\s+/);
     expect(biblioteci.length).toBeGreaterThanOrEqual(15);
     for (const b of biblioteci) expect(d.includes(` ${b}`), `lipsește ${b}`).toBe(true);
+    // puppeteer despachetează arhiva Chrome-ului cu „unzip” al sistemului; imaginea „slim” nu îl are, iar fără el
+    // Chrome rămâne adus pe jumătate și construirea pică (văzut pe server, S35, oprirea 2)
+    expect(d, "lipsește unzip").toMatch(/^ +unzip \\$/m);
+    expect(readme).toMatch(/`unzip`/);
     expect(d).toContain("npx puppeteer browsers install chrome");
     expect(d).toContain("COPY server/fonturi ./server/fonturi");
     expect(d).toMatch(/^USER node$/m);

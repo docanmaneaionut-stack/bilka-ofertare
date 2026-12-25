@@ -11,6 +11,8 @@ ARG NODE=24.19.0
 # ---------------------------------------------------------------- temelia: Node și bibliotecile de sistem
 # Bibliotecile cerute de Chrome-ul adus de puppeteer sunt cele din README.md („Serverul Linux — ce îi trebuie
 # pentru PDF”); openssl îl cere Prisma. Fonturile documentelor sunt în proiect (server/fonturi), nu în sistem.
+# unzip îl cere puppeteer: cu el despachetează arhiva Chrome-ului (imaginea „slim” nu îl are; fără el Chrome rămâne
+# adus pe jumătate și construirea pică — văzut pe server, S35, oprirea 2).
 FROM node:${NODE}-bookworm-slim AS temelie
 ENV TZ=Europe/Bucharest \
     PUPPETEER_CACHE_DIR=/aplicatie/chrome \
@@ -19,6 +21,7 @@ ENV TZ=Europe/Bucharest \
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates fonts-liberation openssl tzdata \
+      unzip \
       libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 \
       libxfixes3 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 \
  && rm -rf /var/lib/apt/lists/*
