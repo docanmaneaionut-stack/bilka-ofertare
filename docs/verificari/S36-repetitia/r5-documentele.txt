@@ -1,0 +1,16 @@
+Pe server: firma contului — Acoperișuri Demo SRL (firmă de probă); versiunea aplicației — e4a644d
+Fișierele făcute la birou, descărcate de pe server:
+  PDF: oferta: 205151 octeți — întocmai cel de la birou
+  PDF: oferta detaliată: 237093 octeți — întocmai cel de la birou
+  PDF: tabelul de facturare: 220146 octeți — întocmai cel de la birou
+  atașamentul ofertei: 110 octeți — întocmai cel de la birou
+  formular Bilka: 2488928 octeți — întocmai cel de la birou
+  formular Bilka: 2488931 octeți — întocmai cel de la birou
+  formular Bilka: 2488765 octeți — întocmai cel de la birou
+  formular Bilka: 2488785 octeți — întocmai cel de la birou
+  formular Bilka: 2488719 octeți — întocmai cel de la birou
+  formular Bilka: 2488690 octeți — întocmai cel de la birou
+Fișiere noi, făcute pe server:
+  PDF: oferta — 192663 octeți (la birou: 205151)
+  atașament nou — 104 octeți, descărcat întocmai
+REZULTAT: toate cele 10 fișiere făcute la birou se descarcă întocmai de pe server; documentele noi se scriu.

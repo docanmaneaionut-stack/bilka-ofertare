@@ -1,69 +1,69 @@
 {
-  "facutLa": "2026-12-25T15:24:42.742Z",
+  "facutLa": "2026-12-25T21:12:29.955Z",
   "sistemul": "win32",
   "oferta": {
-    "id": "7926ccc9-b6e4-4375-a2ff-2ce5969a82b1",
+    "id": "314b4e6c-6856-4f77-a983-5510ca52561e",
     "numar": "DMG-0007",
     "linii": 68
   },
   "fisiere": [
     {
       "fel": "PDF: oferta",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/aacb5bd8-0ba8-448e-b8ad-fe40ff8d80dc",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/c8b00abd-d3ce-435e-9e69-b14652a11cc8",
       "octeti": 205151,
-      "sha256": "520c49beeea8404e82206c1ac43870ccb5ee901c3fd55c3f88cbefc8fb907ce0"
+      "sha256": "3a9d6f2b63ea4bb068cb5ab984b0489ca29bff97073c2e32430cb066e953c487"
     },
     {
       "fel": "PDF: oferta detaliată",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/34906156-5a7c-4069-94d0-79c9ed1459ef",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/a3b170d4-9eb9-410e-a6d8-47e717b78f18",
       "octeti": 237093,
-      "sha256": "ddfd422c53306407bffe3ed1f38cbc370948a21fbce905c6cf8397340dd95528"
+      "sha256": "0543d4a79bccf029c9501cfebdd2d3575ceb9bf2f0b7054ca1dd4881709a0bb8"
     },
     {
       "fel": "PDF: tabelul de facturare",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/5e96d5a0-ce8a-49a7-9516-1bbd7790499b",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/8ad41153-6db1-4e21-a3f2-409a98340170",
       "octeti": 220146,
-      "sha256": "b2059878854a8a741ea94226b31c1a1d6dc8afd75c8cf3d4d331d81ad33bc661"
+      "sha256": "cd8f0b3c503d9aed6e0bb903fda41d3e08afa0ba411b0e7e2a1873d5d29ad042"
     },
     {
       "fel": "atașamentul ofertei",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/atasamente/494decac-4cbe-4c0b-ad35-1210c8547ffb",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/atasamente/f3a7de32-65dd-4d04-ac66-d23aa868e8f9",
       "octeti": 110,
       "sha256": "91a77602dd19c01d5e4755610172fb63a3efe8a149ab68b022cae0be1136aeb8"
     },
     {
       "fel": "formular Bilka",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/56395229-de5f-4532-bde3-b45d161f95ea",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/851813e7-32b6-4252-8135-aaaec629a202",
       "octeti": 2488928,
       "sha256": "d99b7768d96eb7d36e9d9f197616e9292759d472b2f95766c88d5bf711dfc31c"
     },
     {
       "fel": "formular Bilka",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/3b19d8e9-3e36-42a0-a6eb-a2d706097aef",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/10414d35-9445-42f1-ad1c-f66cb86e92bb",
       "octeti": 2488931,
       "sha256": "5fad8c68b470b0129a366f955cf764f94bae10da5875b3cffae27b323b324050"
     },
     {
       "fel": "formular Bilka",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/8a681cfe-b08f-4cb0-a347-e6a2a6eed2b1",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/9316de8e-aed9-4d30-a928-5eaff4d0c500",
       "octeti": 2488765,
       "sha256": "ea95a395e5b528ed1facda850244cbd57969fc52319b5f17d1180309ad9b8c73"
     },
     {
       "fel": "formular Bilka",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/00f275c5-5c18-49c8-99be-156302330841",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/64b432f0-e5ae-4334-af71-98b76c296b02",
       "octeti": 2488785,
       "sha256": "d80a702fdde983f648582625e6d50ceea29431db42182fe1dbeb54c7daa37637"
     },
     {
       "fel": "formular Bilka",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/c3f25929-bae8-4932-90af-c09a945b1a93",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/3aa72da0-048a-4460-b879-2e1ea57d183f",
       "octeti": 2488719,
       "sha256": "a230b8c4dc6ccfe9af0d02cc063e0ae9b018da6d8f04c7e083aa3b82af090cc0"
     },
     {
       "fel": "formular Bilka",
-      "cale": "/api/oferte/7926ccc9-b6e4-4375-a2ff-2ce5969a82b1/documente/44375793-514b-4842-8c11-ee882fe00b61",
+      "cale": "/api/oferte/314b4e6c-6856-4f77-a983-5510ca52561e/documente/83e4b30b-51f0-40cd-8035-4470ca3d692b",
       "octeti": 2488690,
       "sha256": "9df020ac8a8123ed5def8eb0d79a56c5b980fe274242d86e18c95fff88ccff76"
     }

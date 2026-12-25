@@ -1,0 +1,24 @@
+=== operatia restaureaza · inceputa la 2026-12-25T23:14:11+02:00
+1. O copie a datelor de acum, înainte de orice
+Copia 2026-12-25_2314_actualizare_e4a644d e făcută și verificată (22M).
+   copia: /srv/ofertare/copii/actualizare/2026-12-25_2314_actualizare_e4a644d
+2. Opresc aplicația
+3. Copiez fișierele în volumul alăturat ofertare_date_deoparte_20261225_2314 și le verific
+4. Pun deoparte baza: ofertare devine ofertare_deoparte_20261225_2314, iar în locul ei fac una goală
+   baza goală are ordonarea din setare: und
+5. Golesc folderul de date (copia lui din ofertare_date_deoparte_20261225_2314 a fost verificată)
+Gata: baza și folderul de date sunt goale, aplicația e oprită. Urmează: restaureaza.sh <copie>.
+Puse deoparte: baza ofertare_deoparte_20261225_2314 și volumul ofertare_date_deoparte_20261225_2314 (rămân până hotărăște Ionuț altfel; stare.sh le arată).
+Copia făcută la începutul pasului: /srv/ofertare/copii/actualizare/2026-12-25_2314_actualizare_e4a644d
+   (pe ea o restaurezi dacă restaurarea copiei alese nu reușește).
+=== incheiat: 2026-12-25T23:14:16+02:00 · cod 0
+=== operatia restaureaza · inceputa la 2026-12-25T23:14:18+02:00
+1. Verific copia (sumele de control)
+2. Verific că baza și folderul de date sunt goale
+3. Restaurez baza
+4. Restaurez folderul de date
+5. Verific numărul de rânduri pe fiecare tabel
+6. Verific sumele de control ale fișierelor
+Restaurat și verificat: 48 tabele, 573 fișiere.
+Urmează: instaleaza-versiunea.sh <arhiva> (aplică migrările mai noi decât copia și pornește aplicația).
+=== incheiat: 2026-12-25T23:14:22+02:00 · cod 0
