@@ -1,0 +1,41 @@
+Proba A — 2026-12-25T12:05:15+02:00
+== A1. Mașina ==
+sistemul: Ubuntu 24.04.5 LTS, nucleul 6.8.0-163-generic
+virtualizarea: kvm
+CPU(s):                                  4
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD EPYC 7543 32-Core Processor
+CPU family:                              25
+Model:                                   1
+Thread(s) per core:                      1
+Core(s) per socket:                      1
+Socket(s):                               4
+Stepping:                                1
+BogoMIPS:                                5589.49
+Hypervisor vendor:                       KVM
+L2 cache:                                2 MiB (4 instances)
+L3 cache:                                1 GiB (4 instances)
+nuclee văzute: 4
+               total        used        free      shared  buff/cache   available
+Mem:            7894         565        6381           1        1201        7328
+Swap:           2047           0        2047
+Filesystem     Type  Size  Used Avail Mounted on
+/dev/vda1      ext4   96G  4.7G   92G /
+
+== A2. Scrieri mici, sincronizate pe disc, pe secundă (30 s) ==
+  write: IOPS=2430, BW=9723KiB/s (9956kB/s)(285MiB/30001msec); 0 zone resets
+    clat (usec): min=3, max=1042, avg= 9.01, stdev= 7.14
+     lat (usec): min=4, max=1043, avg= 9.23, stdev= 7.17
+     | 99.00th=[   26], 99.50th=[   35], 99.90th=[   59], 99.95th=[   92],
+  lat (usec)   : 4=0.01%, 10=67.90%, 20=30.23%, 50=1.73%, 100=0.09%
+  lat (usec)   : 250=0.03%, 500=0.01%, 750=0.01%
+  lat (msec)   : 2=0.01%
+    sync (usec): min=123, max=7986, avg=399.58, stdev=287.10
+     | 99.00th=[ 1319], 99.50th=[ 1549], 99.90th=[ 2638], 99.95th=[ 3392],
+
+== A3. Procesorul, pe un singur fir (20 s) ==
+    events per second:  4149.92
+    total time:                          20.0003s
+    total number of events:              83003
+
+Valorile brute: /srv/ofertare/proba/proba-a.txt
