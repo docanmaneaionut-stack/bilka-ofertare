@@ -265,13 +265,28 @@ sanatate_din_interior() {
 }
 
 # imaginea de teste a versiunii care merge (ținta „teste” din Dockerfile): se construiește doar când e cerută
+# Construirea unei imagini. Tot ce spune docker se ține într-un fișier trecător: la reușită nu se arată nimic; la
+# eșec se arată sfârșitul lui — altfel se vede doar că a picat, nu și de ce (S35, oprirea 2). În construire nu intră
+# niciun secret: contextul e folderul versiunii, iar setările serverului nu ajung la ea.
+construieste() {
+  local jurnal cod=0
+  jurnal="$(mktemp)"
+  docker build --progress=plain "$@" > "$jurnal" 2>&1 || cod=$?
+  if [[ "$cod" != "0" ]]; then
+    spune "   Construirea imaginii a picat. Ultimele rânduri spuse de docker:"
+    tail -n 80 "$jurnal" | sed 's/^/   | /'
+  fi
+  rm -f "$jurnal"
+  return "$cod"
+}
+
 construieste_imaginea_de_teste() {
   local eticheta folder
   eticheta="$(versiunea_curenta)"
   folder="$(readlink -f "$CURENTA")"
   if docker image inspect "ofertare-teste:$eticheta" > /dev/null 2>&1; then return 0; fi
   spune "Construiesc imaginea de teste (o singură dată pe versiune)."
-  docker build --quiet --file "$folder/instalare/Dockerfile" --target teste --tag "ofertare-teste:$eticheta" "$folder" > /dev/null
+  construieste --file "$folder/instalare/Dockerfile" --target teste --tag "ofertare-teste:$eticheta" "$folder"
 }
 
 # versiunile exacte ale programelor din imaginile care merg (compunerea cere „caddy:2”: aici se vede ce a venit)

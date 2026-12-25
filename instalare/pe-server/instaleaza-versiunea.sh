@@ -48,7 +48,7 @@ construieste_imaginea() {
     spune "   imaginea e deja construită."
     return 0
   fi
-  docker build --quiet --file "$folder/instalare/Dockerfile" --target aplicatie --tag "ofertare-aplicatie:$eticheta" "$folder" > /dev/null
+  construieste --file "$folder/instalare/Dockerfile" --target aplicatie --tag "ofertare-aplicatie:$eticheta" "$folder"
 }
 
 comuta_la() {

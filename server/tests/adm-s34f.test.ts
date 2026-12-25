@@ -339,6 +339,11 @@ case "$1" in
         for i in "$@"; do rm -f "$(fisier_imagine "$i")"; done ;;
     esac ;;
   build)
+    if [[ -e "$MARTOR_DIR/construirea-pica" ]]; then
+      echo "#12 4.512 npm error rândul de probă al construirii"
+      echo "ERROR: failed to build" >&2
+      exit 1
+    fi
     eticheta="\${toate##*--tag }"
     touch "$(fisier_imagine "\${eticheta%% *}")" ;;
   run)
@@ -370,6 +375,31 @@ esac
     expect(are(s, "copii")).toBe(false);
     // docker nu a fost chemat deloc
     expect(existsSync(path.join(s.urme, "docker.log"))).toBe(false);
+  });
+
+  it("o imagine care nu se construiește: instalarea se oprește înainte de a atinge ceva și arată ce a spus docker, nu doar că a picat (S35, oprirea 2)", () => {
+    const s = pregateste("construire");
+    writeFileSync(path.join(s.urme, "construirea-pica"), "");
+    const r = ruleaza(s, "instaleaza-versiunea.sh", `"${arhiva(s, "ccc0000")}"`);
+    expect(r.cod).toBe(1);
+    expect(r.out).toMatch(/Construirea imaginii a picat/);
+    expect(r.out).toMatch(/npm error rândul de probă al construirii/);
+    expect(r.out).toMatch(/ERROR: failed to build/);
+    // nimic comutat, nimic ținut minte: nu există versiune curentă și nici imagine
+    expect(are(s, "setari", "versiune.env")).toBe(false);
+    expect(imagine(s, "ccc0000")).toBe(false);
+    expect(randuri(s, "versiuni-nepornite.txt")).toEqual([]);
+    // construirea e cerută cu ieșirea întreagă, rând cu rând — nu „pe tăcute”
+    const cereri = readFileSync(path.join(s.urme, "docker.log"), "utf8");
+    expect(cereri).toMatch(/^build --progress=plain /m);
+    expect(cereri).not.toMatch(/--quiet/);
+    // a doua încercare, cu construirea reparată, merge până la capăt și nu mai spune nimic din jurnalul construirii
+    rmSync(path.join(s.urme, "construirea-pica"));
+    sanatoasa(s, "ccc0000");
+    const r2 = ruleaza(s, "instaleaza-versiunea.sh", `"${arhiva(s, "ccc0000")}"`);
+    expect(r2.cod, r2.err + r2.out).toBe(0);
+    expect(r2.out).toMatch(/Gata: merge versiunea ccc0000\./);
+    expect(r2.out).not.toMatch(/Construirea imaginii a picat/);
   });
 
   it("(b) prima instalare care nu pornește: aplicația rămâne pornită, ca să i se citească jurnalul, iar versiunea e ținută minte ca nepornită", () => {
