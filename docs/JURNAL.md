@@ -1697,3 +1697,51 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 - instanța de lucru (4000 / 5173) răspunde `ok` la `/api/sanatate` înainte și după fiecare instanță de test pornită.
 
 **Următorul pas propus:** Claude chat verifică a doua completare și cele două planuri; hotărârile la planul S36 (întâi locul fișierelor) și la singurul lucru nou din planul S35; apoi „Boot” și S35.
+
+## 2026-12-25 — S36, oprirea 0: BUG-39, BUG-41, scripturile mutării, repetiția cu datele reale la birou
+
+**Obiectivul:** oprirea 0 a lui S36, făcută înaintea lui S35 (`docs/FISA-SERVER.md` v1.9, capitolul 10, punctele 47–51): BUG-39, BUG-41, scripturile mutării datelor cu testele lor „pe uscat”, cele patru lucruri de la punctul 50 și planurile S35 și S36 aduse la hotărâri. **Nicio legătură la server (rămâne oprit); nimic instalat pe calculatorul din birou; `mot/` și fișierele etalon neatinse; zona înghețată deschisă doar pentru BUG-39 și BUG-41, cu acordul lui Ionuț; baza de lucru doar citită, doar pentru repetiția cu datele reale; nimic din datele reale în git, în JURNAL, în rapoarte sau în sesiune.**
+
+**Pasul 0 — exportul lui Ionuț.** Fișierul numit de el (exportul din 24.12.2026) a fost copiat din Descărcări în folderul de copii, în `mutare` — copie identică, 148.819.975 de octeți; originalul și restul folderului Descărcări, neatinse.
+
+**Pasul 1 — documentele lui Claude chat, neschimbate** (commitul `0dcd49f`): FISA-SERVER v1.9, PLAN v0.81, PREGATIRE-FAZA-3 v2.12, CERERI-BUG-S25 v2.32.
+
+**BUG-39 — commitul `8907c7c`, testul întâi** (`server/tests/ofe-s36a.test.ts`, văzut roșu): un fișier scris nu mai e rescris niciodată. PDF-urile ofertei, avizul, nota de retur și formularul Bilka se scriu printr-un singur ajutor (`scrieFisierNou`, în `server/src/lib/fisiereDate.ts`): „doar dacă nu există”; dacă numele e luat (două cereri în aceeași secundă), al doilea document primește același nume cu un adaos (`-2`, `-3`…). În cazul obișnuit numele rămâne cel dinainte. Fără migrare; etaloanele neatinse.
+
+**BUG-41 — commitul `8d7dd74`, testul întâi** (`server/tests/ofe-s36b.test.ts`): softul găsește fișierul oricum ar fi scris locul lui în bază — cu „\” (cum l-a scris softul de la birou) sau cu „/”. Cele **cinci** locuri de citire (documentele ofertei, atașamentele notițelor, două la atașamentele comenzii, documentele comenzii) trec prin același ajutor (`caleInDate`), care refuză un loc ce ar ieși din folderul de date (`..`, cale absolută). Datele nu se rescriu. De știut: pe Windows testele de descărcare nu pot fi văzute roșii (acolo „\” desparte oricum) — dovada pentru Linux e testul ajutorului cu regulile de cale ale Linuxului; un loc greșit dădea eroare a serverului (500) și dă acum „fișierul nu există” (404), printr-o ramură nouă în `middleware/erori.ts`.
+
+**Scripturile mutării — commitul `d481f50`** (`server/tests/adm-s36a.test.ts`, 43 de teste, cu `docker`, `ssh`, `scp` și uneltele Windows înlocuite de martori; `adm-s34e` adus la zi):
+
+- `server/scripts/mutare/dovada.mjs` — „dovada” unei baze și a unui folder de date: pe tabel numărul de rânduri și suma de control, calculate de PostgreSQL; migrările; contoarele; fișierele; fiecare fișier numit în bază căutat pe disc. Doar citește; nu poartă conținut. Compararea numește tabelul, coloana și numărul de rânduri.
+- `proba-de-restaurare.mjs` (motorul repetiției de la birou și al încercării întoarcerii), `export-de-proba.ts` (exportul repetiției; refuză o bază cu vreo firmă care nu e de probă).
+- `de-la-birou/trimite-exportul.sh`, `pe-server/muta-datele.sh` (migrări → restaurare → dovadă → comparare → abia apoi pornirea și semnul „date reale”; exportul e șters de pe server oricum), `de-la-birou/intoarcerea.sh`, `de-la-birou/ingheata.sh` și semnul `INGHETAT.txt`, pe care îl ascultă `pornire.cmd`.
+- După mutare: `stare.sh` arată felul datelor; datele de probă și măsurătoarea B sunt refuzate; `trimite-versiunea` trimite doar commituri de pe `origin/main`.
+- **50 b** — o singură operație odată (a doua e refuzată și i se spune care e în lucru); copia de noapte așteaptă cel mult 30 de minute, apoi lasă rând „esuata”. **50 c** — ordonarea bazei e o setare a serverului (`BAZA_ORDONARE`, implicit `und`), scrisă explicit la facerea oricărei baze goale; `intretinere.sh ordonarea`. **50 d** — numărul propunerilor de import neconfirmate se arată înaintea mutării.
+
+**Repetiția cu datele reale, la birou (50 a) — commitul `0606866`**, raportul `docs/verificari/S36-proba-cu-datele-reale.md` (doar numărători, sume și nume de coloane). Exportul a fost restaurat într-o schemă de test făcută pentru asta și comparat cu baza de lucru, citită într-o tranzacție „doar citire”; schema și folderul repetiției au fost șterse la sfârșit (verificat de două ori).
+
+- **Restaurarea reușește**: 46 de tabele, 14.560 de rânduri, 182 de fișiere, 3 secunde, nicio avertizare; numărătorile restaurate = cele ale exportului; fișierele aceleași, cu aceleași sume; 153 de fișiere numite în bază, toate găsite (150 scrise ca pe Windows — cazul BUG-41); propuneri de import neconfirmate: 0.
+- **Verificarea strictă nu trece** (42 de tabele din 46 la fel), din trei cauze care nu sunt pierderi de date, dar care ar opri mutarea în ziua ei: (1) `jurnal_intrare` are la birou 2 rânduri în plus — rândurile de jurnal ale exporturilor înseși, scrise după ce exportul a citit datele (am numărat: amândouă sunt „descarcă tot”); așa cum sunt scrise scripturile, `trimite-exportul` ar refuza orice export făcut din ecran; (2) `updatedAt` diferă la 1 ofertă și 2 conturi — restaurarea își pune singură „data ultimei modificări” la rândurile legate de alt rând din același tabel; (3) `comanda.clientLocalitate`, 1 rând: „gol” devenit „necompletat”.
+- **Nu am îndreptat nimic**, nici în date, nici în regula verificării: propunerile sunt în raport (capitolul 7) și în planul S36; hotărârea e a lui Claude chat.
+
+**Planurile — commitul `3a5f648`:** `S35-plan.md` adus la punctele 48 și 51 („da” la dovada regulii 44 a prin închiderea legăturii; ordonarea ca setare; ordinea nouă); `S36-plan.md` adus la punctele 49–51 (cele zece hotărâri la locul lor; oprirea 0 făcută; scripturile cum au ieșit; ce e de hotărât după repetiția cu datele reale).
+
+**Găsite pe drum, spuse și în raport:**
+- **Un export scris în folderul de date se arhivează pe sine.** La prima rulare a suitei întregi, testul mutării își scria exportul în folderul de date al testelor; fișierul s-a citit pe sine și a ajuns la 14 GB. Am oprit rularea (pornită de mine), am șters fișierul și am îndreptat (commitul `4930908`): exporturile testului stau în folderul temporar al sistemului, iar `export-de-proba.ts` refuză un fișier de ieșire din folderul de date. „Descarcă tot” din ecran era deja ferit de asta. A doua rulare a arătat urmarea: testul lăsa în folderul de date al testelor câteva exporturi false (`.zip` mici), iar un test vechi de export cere ca un export să nu cuprindă niciun `.zip` — testul mutării își șterge acum folderul de lucru la sfârșit (commitul `f28d120`). Suita întreagă a trecut la a treia rulare.
+- **Abatere de la „testele întâi”:** la scripturile mutării am scris întâi scripturile și apoi testul lor (la BUG-39 și BUG-41 testul a fost întâi).
+- Două teste vechi din `adm-s34e` țineau regula dinainte („ordonarea scrisă într-un singur loc, fix `und`”); le-am adus la hotărârea 50 c.
+- Ce nu se poate dovedi la birou (facerea unei baze cu ordonarea din setare, `muta-datele` pe Docker adevărat, recunoașterea operației în lucru pe Linux) e trecut în `instalare/README.md`, punctele 16–19, și se dovedește la S35 și la repetiția de pe server.
+- La o verificare care nu iese, `muta-datele` golește la loc ce a restaurat (capitolul 8.4: „serverul rămâne fără date reale”) — alegerea mea, spusă în plan.
+- `trimite-exportul` are nevoie de folderul de copii notat de `cheia-copiilor.sh`, care se rulează abia la S35.
+- `ingheata.sh acum` **nu a fost rulat**: doar testul lui, pe o copie, cu martori. Instanța de lucru nu a fost oprită.
+
+**Verificări:**
+- suita întreagă de server: **69 de fișiere, 952 de teste verzi** (59 noi: 8 în `ofe-s36a`, 8 în `ofe-s36b`, 43 în `adm-s36a`); etaloanele **14 / 14**; `tsc --noEmit` curat; oxlint 5 avertismente (cele dinainte), 0 erori. Primele două rulări ale suitei întregi au fost oprite de mine, din cauza testului nou (mai sus); a treia a trecut întreagă;
+- suita rulată din arhivă, pe commitul nou (`f28d120`): **69 de fișiere, 952 de teste — 820 trecute, 0 căzute, 132 sărite** (83 din `adm-s34e`, 2 din `adm-s34a`, 25 din `adm-s34f`, 22 din `adm-s36a` — toate, teste ale depozitului, care nu ajung în imagine); etaloanele **14 / 14** (`docs/verificari/S34-suita-din-arhiva.md`, ultimul capitol). Cele 21 de teste din `adm-s36a` care rulează și în așezarea imaginii — dovada, exportul, motorul repetiției — au trecut;
+- ecran (neatins): **28 de fișiere, 346 de teste verzi**; `tsc -b` curat; oxlint 38 de avertismente (pragul); `vite build` trece;
+- `git diff v0.4-comenzi -- server/src/modules/mot`: 0 linii; `docs/etalon`, `web/` și `server/prisma`: nicio schimbare (fără migrare); în `server/src` s-au schimbat doar cele opt fișiere ale lui BUG-39 și BUG-41; niciun secret, nicio adresă de bază și nicio adresă de server în ce s-a comis;
+- instanța de lucru (4000 / 5173) răspunde `ok` la `/api/sanatate` — înainte și după repetiția cu datele reale și la sfârșit; nu a fost oprită sau repornită; nicio legătură la server.
+
+**Commituri:** `0dcd49f` (documentele lui Claude chat), `8907c7c` (BUG-39), `8d7dd74` (BUG-41), `d481f50` (scripturile mutării), `0606866` (repetiția cu datele reale), `3a5f648` (planurile), `4930908` și `f28d120` (cele două îndreptări ale testului mutării), apoi documentele de sfârșit. **Push-ul rămâne al lui Ionuț.**
+
+**Următorul pas propus:** Claude chat verifică oprirea 0 și hotărăște cele trei lucruri de după repetiția cu datele reale (rândul de jurnal al exportului, `updatedAt` la restaurare, îngăduința „gol / necompletat”); apoi „Boot” și **S35**; opririle 1–3 ale lui S36, după S35.

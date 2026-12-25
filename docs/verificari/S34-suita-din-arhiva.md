@@ -90,3 +90,25 @@ Față de rularea pe `9e160bc`: un fișier de test în plus (`tests/adm-s34f.tes
 Cele **6 teste din `adm-s34f` care rulează și în imagine** sunt ale uneltelor care merg pe server din imaginea aplicației — listele ordonate (`scripts/proba/liste-ordonate.mjs`) și PDF-urile pe perechi (`scripts/proba/pdf-perechi.mjs`): au trecut, deci scripturile sunt în imagine și își găsesc tot ce le trebuie.
 
 La birou, din depozit, aceeași suită rulează toate cele 893 de teste: **66 de fișiere, 893 trecute, 0 căzute**; etaloanele 14 / 14.
+
+## Rulată din nou — S36, oprirea 0 (25.12.2026, commitul `f28d120`)
+
+Aceeași comandă, pe commitul care poartă BUG-39, BUG-41 și scripturile mutării — versiunea care va fi trimisă pe server la S35 (`docs/FISA-SERVER.md` v1.9, capitolul 10, punctul 51).
+
+| | Fișiere | Teste | Trecute | Căzute | Sărite |
+|---|---:|---:|---:|---:|---:|
+| **Suita** (commitul `f28d120`) | 69 | 952 | **820** | **0** | 132 |
+| **Etaloanele** | 1 | 14 | **14** | **0** | 0 |
+
+Față de rularea pe `168196f`: trei fișiere de test în plus — `tests/ofe-s36a.test.ts` (BUG-39, 8 teste), `tests/ofe-s36b.test.ts` (BUG-41, 8 teste) și `tests/adm-s36a.test.ts` (scripturile mutării, 43 de teste). Ce se sare:
+
+| Fișierul | Câte | De ce |
+|---|---|---|
+| `tests/adm-s34e.test.ts` | 83 (tot fișierul) | ca mai sus |
+| `tests/adm-s34a.test.ts` | 2 | ca mai sus |
+| `tests/adm-s34f.test.ts` | 25 | ca mai sus |
+| `tests/adm-s36a.test.ts` | 22 | Testele care rulează scripturile din `instalare/` (o singură operație odată, ordonarea ca setare, `muta-datele`, `trimite-exportul`, regula `origin/main`, înghețarea, întoarcerea): sunt ale depozitului, în imagine nu ajung. Aceeași regulă — lipsa folderului `.git`. |
+
+Cele **21 de teste din `adm-s36a` care rulează și în imagine** sunt ale scripturilor care merg pe server din imaginea aplicației — dovada (`scripts/mutare/dovada.mjs`), forma exportului, exportul de probă și motorul restaurării de probă: au trecut, deci scripturile sunt în imagine și își găsesc tot ce le trebuie. Testele lui BUG-39 și BUG-41 rulează toate.
+
+La birou, din depozit, aceeași suită rulează toate cele 952 de teste: **69 de fișiere, 952 trecute, 0 căzute**; etaloanele 14 / 14.
