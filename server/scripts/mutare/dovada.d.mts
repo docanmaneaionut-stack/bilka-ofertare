@@ -8,6 +8,7 @@ export const COLOANE_IN_AFARA_SUMEI: Record<string, Record<string, string>>;
 export const FISIERE_NUMITE: { tabel: string; coloana: string }[];
 export const LASATE_DEOPARTE: Record<string, { coloane: string[]; conditie: string; ce: [string, string]; motiv: string }>;
 export const CLIPELE_SCRIERII: string[];
+export const CLIPE_CU_ORA_BAZEI: Record<string, { coloane: string[]; motiv: string }>;
 export const COLOANA_NUMITA: RegExp;
 
 export interface DovadaTabel {

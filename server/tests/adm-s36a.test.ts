@@ -22,7 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../src/db/prisma.js";
 import { env } from "../src/env.js";
 import { scrieExport } from "../src/modules/adm/exportDate.js";
-import { COLOANE_IN_AFARA_SUMEI, NU_TREC_PRIN_EXPORT, SEMN_FIRMA_DE_PROBA, citesteExportul, comparaDovezi, cuBazaDoarCitire, faDovada, felulMigrarii } from "../scripts/mutare/dovada.mjs";
+import { CLIPE_CU_ORA_BAZEI, COLOANE_IN_AFARA_SUMEI, NU_TREC_PRIN_EXPORT, SEMN_FIRMA_DE_PROBA, citesteExportul, comparaDovezi, cuBazaDoarCitire, faDovada, felulMigrarii } from "../scripts/mutare/dovada.mjs";
 import { SEMN_FIRMA_DE_PROBA as SEMNUL_DATELOR_DE_PROBA } from "../scripts/proba/masoara-b.mjs";
 import { creeazaUtilizatorTest } from "./helpers.js";
 
@@ -443,6 +443,15 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
     expect(a.baza.tabele.jurnal_intrare.lasateDeoparte).toMatchObject({ randuri: 2, deLa: CLIPA });
     expect(a.baza.dupaExport).toEqual({ deLa: CLIPA, tabele: {} });
     expect(b.baza.tabele.jurnal_intrare.lasateDeoparte).toBeUndefined();
+    // contorul seriei: softul ii scrie clipa direct in SQL, cu ora bazei (la birou: ora locala, inaintea UTC) — un numar dat
+    // cu o jumatate de ora INAINTEA exportului arata ca „scris dupa export” daca e citit ca UTC. Nu se intreaba dupa el.
+    for (const s of [A, B]) {
+      await sql(`ALTER TABLE "${s}".contor_serie ADD COLUMN "updatedAt" timestamp(3)`);
+      await sql(`UPDATE "${s}".contor_serie SET "updatedAt" = '2026-12-24 11:30:00'`);
+    }
+    expect(CLIPE_CU_ORA_BAZEI.contor_serie.coloane).toEqual(["updatedAt"]);
+    expect((await cuExport()).baza.dupaExport).toEqual({ deLa: CLIPA, tabele: {} });
+    for (const s of [A, B]) await sql(`ALTER TABLE "${s}".contor_serie DROP COLUMN "updatedAt"`);
     let r = comparaDovezi(a, b, { numeA: "birou", numeB: "server" });
     expect(r.lafel, r.raport).toBe(true);
     expect(r.raport).toMatch(/jurnal_intrare: lăsate deoparte la birou 2 rânduri de jurnal ale exporturilor \(entitatea „Export”\), scrise la sau după clipa exportului \(2026-12-24T10:00:00\.000Z\)/);

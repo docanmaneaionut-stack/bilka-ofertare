@@ -79,6 +79,13 @@ export const LASATE_DEOPARTE = {
 };
 // Coloanele în care softul își ține clipa scrierii unui rând: după ele se numără ce s-a scris după export.
 export const CLIPELE_SCRIERII = ["createdAt", "updatedAt", "moment", "preluatLa", "statusLa", "generatLa"];
+// Clipe pe care softul le scrie direct în SQL, cu ora bazei (now()), nu în UTC ca restul: la birou baza merge pe ora
+// României, deci clipa e cu două-trei ore înaintea UTC și nu se poate compara cu clipa exportului (un număr de ofertă
+// dat cu o oră ÎNAINTEA exportului ar arăta ca „scris după export”). Nu se întreabă după ele; nu se pierde nimic: un
+// număr dat după export vine mereu cu oferta lui, care e prinsă după clipa ei și după numărători.
+export const CLIPE_CU_ORA_BAZEI = {
+  contor_serie: { coloane: ["updatedAt"], motiv: "softul scrie clipa contorului direct în SQL, cu ora bazei, nu în UTC; un număr dat după export vine mereu cu oferta lui, care e prinsă" },
+};
 // îngăduința „gol / necompletat” se dă pe coloane numite: tabel.coloană
 export const COLOANA_NUMITA = /^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/;
 const ESTE_CLIPA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -163,7 +170,8 @@ async function dovadaTabelului(client, schema, tabel, { cuRanduri, clipaExportul
     // câte dintre rândurile din sumă au fost scrise sau schimbate la sau după clipa exportului (după coloanele în
     // care softul își ține clipa scrierii)
     const deTimp = (await client.query("SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 AND data_type = 'timestamp without time zone'", [schema, tabel])).rows.map((r) => r.column_name);
-    const clipe = CLIPELE_SCRIERII.filter((c) => deTimp.includes(c));
+    const cuOraBazei = CLIPE_CU_ORA_BAZEI[tabel]?.coloane ?? [];
+    const clipe = CLIPELE_SCRIERII.filter((c) => deTimp.includes(c) && !cuOraBazei.includes(c));
     dovada.scriseDupaExport = clipe.length === 0 ? 0 : (await client.query(`SELECT count(*)::int AS n FROM ${tinta} t WHERE (${clipe.map((c) => `t.${q(c)} >= ($1::timestamptz AT TIME ZONE 'UTC')`).join(" OR ")})${regula ? ` AND NOT ${regula.conditie}` : ""}`, [clipaExportului])).rows[0].n;
   }
   if (cuRanduri) {
@@ -618,6 +626,7 @@ async function principal() {
     for (const rand of spuneLasateDeoparte(dovada.baza, "")) console.log(`Lăsate deoparte (în afara numărătorilor și a sumelor): ${rand}.`);
     const scriseDupa = spuneScriseDupaExport(dovada.baza);
     if (scriseDupa !== null) console.log(`Scrise sau schimbate în bază după clipa exportului: ${scriseDupa}.`);
+    if (scriseDupa !== null) for (const [tabel, c] of Object.entries(CLIPE_CU_ORA_BAZEI)) console.log(`   în afara acestei întrebări: ${c.coloane.map((x) => `${tabel}.${x}`).join(", ")} — ${c.motiv}.`);
     // pct. 54.5: cursul zilei, luat singur de soft între export și dovadă
     if (dovada.baza.dupaExport?.tabele.curs_valutar) console.log("   Softul a luat singur cursul zilei după export (curs_valutar): fă un export nou — două minute — și trimite-l pe acela.");
     const neconfirmate = Object.entries(dovada.baza.propuneri).filter(([stare]) => stare !== "CONFIRMATA" && stare !== "ANULATA");
