@@ -1844,3 +1844,18 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Rămâne:** C1 și C2, după 27.12.2026, 16:13; push-ul, al lui Ionuț; încercarea pe telefon, după ce versiunea ajunge pe server.
 
 **Următorul pas propus:** verificarea lui Claude chat, push, versiunea pe server; apoi al treilea loc pentru copii.
+
+## 2026-12-26 — După verificarea sesiunii scurte: „Ofertă nouă” întreabă, dovada bazei înghețate
+
+**Obiectivul:** FISA-SERVER v1.16, punctul 61.
+
+**Rezultatul:**
+- „Ofertă nouă” întreabă înainte să se piardă ce e scris, la reîncărcare și la plecare; după o salvare reușită nu întreabă (`830c4cd`).
+- Dovada bazei înghețate, scoasă încă o dată (doar citire): **la fel** ca după înghețare — 46 de tabele, 14.564 de rânduri, 182 de fișiere.
+- BUG-46, verificat și închis de Claude chat.
+
+**Verificări:** suita întreagă, 988 de teste, în cinci părți deodată, pe commitul `830c4cd`. Două au căzut doar în copia de lucru a unei părți, pusă într-un folder cu cale foarte lungă, din care gpg nu pornește (al doilea depinde de primul); fișierul lor, rulat întreg din `D:\SOFT`: 83 din 83. Etaloanele 14 din 14; interfața 359 din 359; în browser, la 390 px, cu o salvare adevărată pe date de probă: 4 din 4.
+
+**Rămâne:** push-ul lui Ionuț, apoi versiunea pe server (61.3); C1 și C2, după 27.12.2026, 16:13; încercările lui Ionuț pe telefon și în fereastra de parolă.
+
+**Următorul pas propus:** versiunea pe server, după „am făcut push”; apoi al treilea loc pentru copii.

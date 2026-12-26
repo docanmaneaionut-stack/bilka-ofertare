@@ -30,7 +30,7 @@ Pe o instanță de probă, cu date de probă: 60 din 60 (`S36-aplicatia-pe-telef
 
 ### Ce nu e acoperit
 
-1. **„Ofertă nouă” nu întreabă înainte să piardă ce e scris.** Pagina ofertei întreabă la „Reîncarcă” dacă e ceva nesalvat; formularul de ofertă nouă, nu. Așa era și până acum la orice reîncărcare. Neschimbat; propunerea: aceeași întrebare și acolo.
+1. **„Ofertă nouă” nu întreabă înainte să piardă ce e scris.** Pagina ofertei întreabă la „Reîncarcă” dacă e ceva nesalvat; formularul de ofertă nouă, nu. Așa era și până acum la orice reîncărcare. Neschimbat; propunerea: aceeași întrebare și acolo. *Făcut în aceeași noapte, vezi mai jos.*
 2. **Telefonul adevărat.** Verificarea s-a făcut în Chrome pe calculator, la mărimea unui telefon. Cum deschide aplicația instalată un PDF, mai ales pe iPhone, se vede doar pe telefon.
 
 ### De încercat de Ionuț pe telefon, după ce versiunea ajunge pe server
@@ -44,6 +44,11 @@ Pe o instanță de probă, cu date de probă: 60 din 60 (`S36-aplicatia-pe-telef
 
 - Suita întreagă, împărțită în patru părți rulate deodată: **988 de teste, din care unul a căzut** — unul nou, cu cinci instalări la rând, peste limita de 30 de secunde cât calculatorul era încărcat. Singur ține 21 de secunde. Are acum limita de două minute; fișierul lui, rulat din nou: 35 din 35.
 - Etaloanele: 14 din 14. Interfața: 351 din 351.
+
+## După verificarea lui Claude chat (punctul 61, 26.12.2026, noaptea)
+
+- **„Ofertă nouă” întreabă** (`830c4cd`) la reîncărcare și la orice plecare din pagină, dacă omul a scris ceva sau a schimbat data. Formularul gol nu întreabă. După o salvare reușită ajunge la ofertă fără întrebare; după una refuzată rămâne în pagină, cu ce era scris. Încercat și în browser, la 390 px, cu o salvare adevărată pe date de probă (`S36-aplicatia-pe-telefon/oferta-noua-intreaba-390.png`).
+- **Baza înghețată de la birou: LA FEL** ca după înghețare — 46 de tabele, 14.564 de rânduri, 182 de fișiere, aceleași sume de control (26.12.2026, 23:48; doar citire; `S36-mutarea/9-dovada-din-nou.txt`). Rularea de probă care a ajuns la ea nu a schimbat nimic.
 
 ## Ce rămâne
 
