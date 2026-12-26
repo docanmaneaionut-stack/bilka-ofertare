@@ -248,9 +248,7 @@ async function principal() {
     spune("6. Compararea");
     const numeB = o.bazaDeLucru ? "restaurat" : "restaurat la birou";
     const c = comparaDovezi(dovadaA, dovadaB, { numeA, numeB, ingaduieGolNecompletat: o.ingaduie });
-    // codurile seriilor sunt valori din date: aici se spune doar câte sunt și câte nu se potrivesc
     const seriiDiferite = c.baze.contoare.filter((x) => x.a !== x.b).length;
-    c.raport = c.raport.replace(/^Contoarele seriilor.*$/m, `Contoarele seriilor: ${c.baze.contoare.length} serii — ${seriiDiferite === 0 ? "ultimul număr dat e același la toate" : `ultimul număr dat DIFERĂ la ${seriiDiferite}`}.`);
     spune(c.raport.replace(/^/gm, "   "));
     rezultat.comparare = { lafel: c.lafel, trece: c.trece, doarGolNecompletat: c.doarGolNecompletat, golNecompletat: c.golNecompletat, ingaduite: o.ingaduie, raport: c.raport, tabeleCareDifera: c.baze.tabele, migrari: c.baze.migrari, contoareLaFel: c.baze.contoareLaFel, serii: c.baze.contoare.length, seriiDiferite, fisiere: c.fisiere };
     rezultat.sisteme = { [numeA]: dovadaA.baza.sistem, [numeB]: dovadaB.baza.sistem };

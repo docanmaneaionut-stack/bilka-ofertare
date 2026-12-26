@@ -534,6 +534,32 @@ esac
     expect(imagine(s, "bbb2222")).toBe(true);
     expect(setare(s, "versiune.env", "ETICHETA")).toBe("eee5555");
   });
+
+  it("58.8 — ștergerea versiunilor vechi: se spune doar despre cele care mai erau pe disc, nu și despre cele șterse demult", () => {
+    const s = pregateste("vechi");
+    const etichete = ["aaa0001", "aaa0002", "aaa0003", "aaa0004", "aaa0005"];
+    sanatoasa(s, ...etichete);
+    const iesiri = etichete.map((e) => {
+      faraCopii(s);
+      const r = ruleaza(s, "instaleaza-versiunea.sh", `"${arhiva(s, e)}"`);
+      expect(r.cod, r.err + r.out).toBe(0);
+      return [...r.out.matchAll(/am șters versiunea veche ([a-z0-9]+)\./g)].map((m) => m[1]);
+    });
+    // a patra o sterge pe prima; a cincea, doar pe a doua - prima e stearsa demult si nu mai e pomenita
+    expect(iesiri).toEqual([[], [], [], ["aaa0001"], ["aaa0002"]]);
+    for (const e of etichete) for (const [ce, este] of [["folderul", are(s, "versiuni", e)], ["imaginea", imagine(s, e)], ["arhiva", are(s, "arhive", `ofertare-${e}.tar.gz`)]] as const) expect(este, `${ce} ${e}`).toBe(etichete.indexOf(e) >= 2);
+  });
+
+  it("58.8 — o a doua copie în același minut: refuzată, cu ce e de făcut", () => {
+    const s = server("vechi");
+    // numele copiei poarta minutul: se pun dinainte cel de acum si urmatoarele doua, ca testul sa nu depinda de ceas
+    const nume = bash("for i in 0 1 2; do date -d \"+$i minutes\" +%Y-%m-%d_%H%M; done").out.trim().split("\n").map((m) => `${m}_noapte_aaa0005`);
+    for (const n of nume) mkdirSync(path.join(s.radacina, "copii", "noapte", n), { recursive: true });
+    const r = ruleaza(s, "copie.sh", "noapte");
+    expect(r.cod).not.toBe(0);
+    expect(r.out + r.err).toMatch(/copia \S+_noapte_aaa0005 există deja: mai încearcă peste un minut\./);
+    expect(readdirSync(path.join(s.radacina, "copii", "noapte")).sort()).toEqual([...nume].sort());
+  });
 });
 
 // ------------------------------------------------------------------------------------------------ (d) + stare.sh

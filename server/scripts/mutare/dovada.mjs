@@ -537,7 +537,9 @@ export function comparaDovezi(a, b, { numeA = "A", numeB = "B", ingaduieGolNecom
   if (alteMigrari.length > 0) spune(`   cu altă sumă de control (alt conținut): ${alteMigrari.join(", ")}`);
   if (baze.migrari.doarSfarsitDeRand.length > 0) spune(`   cu altă sumă doar din sfârșitul de rând (aceeași migrare, aplicată din fișier cu sfârșit de rând de Windows): ${baze.migrari.doarSfarsitDeRand.length}`);
 
-  spune(`Contoarele seriilor (seria: ultimul număr dat la ${numeA} / la ${numeB}): ${baze.contoare.length === 0 ? "niciunul" : baze.contoare.map((c) => `${c.serie}: ${c.a ?? "—"} / ${c.b ?? "—"}`).join("; ")} — ${baze.contoareLaFel ? "la fel" : "DIFERĂ"}.`);
+  // numele seriilor și numerele lor sunt valori din date: aici se spune doar câte sunt și câte nu se potrivesc (pct. 59.2)
+  const seriiDiferite = baze.contoare.filter((c) => c.a !== c.b).length;
+  spune(`Contoarele seriilor: ${baze.contoare.length} serii — ${seriiDiferite === 0 ? "ultimul număr dat e același la toate" : `ultimul număr dat DIFERĂ la ${seriiDiferite} (care anume: în cele două dovezi)`}.`);
 
   const nuTrec = [...new Set([...Object.keys(a.baza.nuTrec), ...Object.keys(b.baza.nuTrec)])].sort();
   spune("Ce nu trece prin export:");

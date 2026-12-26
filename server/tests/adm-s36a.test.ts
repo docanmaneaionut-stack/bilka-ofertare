@@ -193,9 +193,11 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
     expect(r.raport).toMatch(/session: birou 2 rânduri, server 2 — sesiunile de intrare nu se mută/);
     expect(r.raport).toMatch(/_prisma_migrations: .* se compară ca listă/);
     expect(r.raport).toMatch(/coloana import_propunere\.randuri \(3 rânduri la birou\): exportul nu poartă/);
-    // migrarea intoarsa (rolled back) nu e in lista; contoarele sunt aratate fata in fata
+    // migrarea intoarsa (rolled back) nu e in lista; contoarele sunt comparate toate, dar numele seriilor si numerele
+    // lor sunt valori din date: in raport apare doar cate sunt (pct. 59.2)
     expect(a.baza.migrari.map((m) => m.nume)).toEqual(["20260101000000_prima"]);
-    expect(r.raport).toMatch(/CM: 4 \/ 4; STG: 12 \/ 12 — la fel/);
+    expect(r.raport).toMatch(/^Contoarele seriilor: 2 serii — ultimul număr dat e același la toate\.$/m);
+    expect(r.raport).not.toMatch(/\bCM\b|\bSTG\b/);
     expect(a.baza.tabele.client.randuri).toBe(3);
     expect(a.fisiere.fisiere).toBe(7);
   });
@@ -256,12 +258,14 @@ describe("S36 — dovada: numărătorile și sumele de control ale unei baze și
     expect(r.lafel, r.raport).toBe(true);
   });
 
-  it("un contor diferit: e prins și arătat față în față", async () => {
+  it("un contor diferit: e prins și numărat, fără numele seriei și fără numerele ei", async () => {
     await perechea();
     await sql(`UPDATE "${B}".contor_serie SET "ultimulNumar" = 11 WHERE serie = 'STG'`);
     const r = await compara();
     expect(r.lafel).toBe(false);
-    expect(r.raport).toMatch(/STG: 12 \/ 11 — DIFERĂ/);
+    expect(r.raport).toMatch(/^Contoarele seriilor: 2 serii — ultimul număr dat DIFERĂ la 1 \(care anume: în cele două dovezi\)\.$/m);
+    expect(r.raport).not.toMatch(/\bCM\b|\bSTG\b/);
+    expect(r.baze.contoare.filter((c) => c.a !== c.b)).toEqual([{ serie: "STG", a: 12, b: 11 }]);
     expect(r.baze.tabele[0]).toMatchObject({ tabel: "contor_serie", coloane: ["ultimulNumar"] });
   });
 

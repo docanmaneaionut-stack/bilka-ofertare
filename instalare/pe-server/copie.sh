@@ -84,7 +84,7 @@ fa_copia() {
   nume="$(date +%Y-%m-%d_%H%M)_${fel}_${eticheta}"
   tinta="$COPII/$fel/$nume"
   lucru="$tinta.in-lucru"
-  [[ ! -e "$tinta" ]] || opreste "copia $nume există deja."
+  [[ ! -e "$tinta" ]] || opreste "copia $nume există deja: mai încearcă peste un minut."
   mkdir -p "$COPII/$fel"
   chmod 700 "$COPII" "$COPII/$fel"
   rm -rf "$lucru"

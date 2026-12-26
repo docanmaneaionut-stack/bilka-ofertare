@@ -69,14 +69,17 @@ asteapta_sanatatea() {
 }
 
 sterge_versiunile_vechi() {
-  local veche
+  local veche era
   while IFS= read -r veche; do
     [[ -n "$veche" && "$veche" =~ ^[A-Za-z0-9]+$ ]] || continue
     [[ "$veche" != "$(versiunea_curenta)" ]] || continue
+    # lista ține minte toate versiunile instalate vreodată: se spune doar despre cele care mai aveau ceva pe disc
+    era=0
+    if [[ -e "$VERSIUNI/$veche" || -e "$ARHIVE/ofertare-$veche.tar.gz" ]] || docker image inspect "ofertare-aplicatie:$veche" > /dev/null 2>&1 || docker image inspect "ofertare-teste:$veche" > /dev/null 2>&1; then era=1; fi
     rm -rf "${VERSIUNI:?}/$veche"
     docker image rm "ofertare-aplicatie:$veche" "ofertare-teste:$veche" > /dev/null 2>&1 || true
     rm -f "$ARHIVE/ofertare-$veche.tar.gz"
-    spune "   am șters versiunea veche $veche."
+    if [[ "$era" == "1" ]]; then spune "   am șters versiunea veche $veche."; fi
   done < <(versiuni_de_sters < "$FISIER_VERSIUNI_INSTALATE")
 }
 
