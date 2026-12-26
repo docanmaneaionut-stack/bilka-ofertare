@@ -1,0 +1,14 @@
+=== operatia restaureaza · inceputa la 2026-12-26T10:01:48+02:00
+1. O copie a datelor de acum, înainte de orice
+Copia 2026-12-26_1001_actualizare_4bbf312 e făcută și verificată (1.4G).
+   copia: /srv/ofertare/copii/actualizare/2026-12-26_1001_actualizare_4bbf312
+2. Opresc aplicația
+3. Copiez fișierele în volumul alăturat ofertare_date_deoparte_20261226_1001 și le verific
+4. Pun deoparte baza: ofertare devine ofertare_deoparte_20261226_1001, iar în locul ei fac una goală
+   baza goală are ordonarea din setare: und
+5. Golesc folderul de date (copia lui din ofertare_date_deoparte_20261226_1001 a fost verificată)
+Gata: baza și folderul de date sunt goale, aplicația e oprită. Urmează: restaureaza.sh <copie>.
+Puse deoparte: baza ofertare_deoparte_20261226_1001 și volumul ofertare_date_deoparte_20261226_1001 (rămân până hotărăște Ionuț altfel; stare.sh le arată).
+Copia făcută la începutul pasului: /srv/ofertare/copii/actualizare/2026-12-26_1001_actualizare_4bbf312
+   (pe ea o restaurezi dacă restaurarea copiei alese nu reușește).
+=== incheiat: 2026-12-26T10:03:46+02:00 · cod 0

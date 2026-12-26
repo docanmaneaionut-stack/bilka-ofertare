@@ -1,0 +1,135 @@
+=== operatia muta-datele · inceputa la 2026-12-26T10:11:39+02:00
+1. Unde suntem
+   versiunea 4bbf312; aplicația e oprită; baza și folderul de date sunt goale; ordonarea bazei: icu: und
+2. Exportul
+Tip export: complet · format 2 · soft 1.0.0 · făcut la 2026-12-26T08:09:47.452Z · date REALE (măcar o firmă fără semnul de probă) · 46 tabele, 14564 rânduri, 182 fișiere
+3. Migrările, pe baza goală
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "ofertare", schema "public" at "baza:5432"
+33 migrations found in prisma/migrations
+Applying migration `20261016132528_init`
+Applying migration `20261019113659_catalog_referinte`
+Applying migration `20261019130056_liste_pret_import`
+Applying migration `20261019131811_garantii_optionale`
+Applying migration `20261022145446_firme_utilizatori_securitate`
+Applying migration `20261028090000_ofertare_clienti_curs`
+Applying migration `20261028150000_oferta_adresa_lucrarii`
+Applying migration `20261028180000_oferta_sipci_multiple`
+Applying migration `20261028200000_optiune_lista`
+Applying migration `20261029090000_oferta_linie_sistem`
+Applying migration `20261029120000_statusuri_montatori_comanda`
+Applying migration `20261029150000_oferta_documente`
+Applying migration `20261029180000_formular_bilka`
+Applying migration `20261105090000_corespondenta_atentie`
+Applying migration `20261105140434_comenzi_complete`
+Applying migration `20261105144911_incasari_comisioane`
+Applying migration `20261106102533_vanzari_comision_agent`
+Applying migration `20261106105545_retururi_paleti`
+Applying migration `20261106130933_aviz_fisa_soferului`
+Applying migration `20261119102251_telefon_optional_livrare_bilka`
+Applying migration `20261119114721_ajustare_pret_montator_executie`
+Applying migration `20261120112908_montator_adaugat_de`
+Applying migration `20261125140443_comanda_localitate_adresa_lucrarii`
+Applying migration `20261125145814_oferta_rand_gol`
+Applying migration `20261126170000_document_amprenta_necesar`
+Applying migration `20261211100000_oferta_locatia_lucrarii`
+Applying migration `20261216100000_holtsuruburi_zincate`
+Applying migration `20261221100000_document_total_la_generare`
+Applying migration `20261222100000_metoda_plata_felul_incasarii`
+Applying migration `20261222110000_incasat_la_livrare`
+Applying migration `20261222120000_ciorna`
+Applying migration `20261223100000_varianta_din`
+Applying migration `20261223110000_preturi_baza_produse`
+The following migration(s) have been applied:
+All migrations have been successfully applied.
+4. Restaurarea (npm run restore)
+Restaurat din export format 2 (soft 1.0.0):
+  firma: 2
+  utilizator: 6
+  utilizator_firma: 0
+  compartiment: 1
+  categorie_oferta: 9
+  grup: 27
+  familie: 279
+  produs: 3425
+  lista_pret: 1
+  pret_lista_produs: 3425
+  varianta_profil: 13
+  culoare_finisaj_grosime: 118
+  garantie_finisaj_grosime: 22
+  lista_implicita_oferta: 87
+  treapta_desfasurata: 25
+  optiune_lista: 27
+  corespondenta_formular_bilka: 228
+  client: 56
+  curs_valutar: 36
+  contor_serie: 5
+  montator: 7
+  oferta: 87
+  oferta_invelitoare: 82
+  oferta_linie: 900
+  oferta_pozitie: 346
+  oferta_sipca: 2
+  oferta_tronson: 2
+  oferta_zona_b: 1
+  oferta_rand_gol: 0
+  oferta_istoric: 397
+  oferta_atasament: 0
+  oferta_notita: 1
+  oferta_document: 149
+  comanda: 51
+  comanda_istoric: 184
+  comanda_observatie: 0
+  comanda_atasament: 1
+  comanda_incasare: 36
+  comanda_retur: 0
+  comanda_retur_linie: 0
+  comanda_aviz: 4
+  comanda_aviz_linie: 93
+  comanda_ajustare_pret: 3
+  import_propunere: 3
+  jurnal_intrare: 4266
+  jurnal_autentificare: 157
+  fisiere: 182
+   restaurat în 6 secunde.
+5. Dovada serverului
+Dovada (Linux): 46 tabele, 14564 rânduri, 33 migrări, 182 fișiere (175426484 octeți); numite în bază și negăsite: 0.
+Propunerile de import, pe stări: ANULATA: 1; CONFIRMATA: 2.
+Propuneri de import NECONFIRMATE: 0.
+Migrările: 33 aplicate bazei, 33 în versiune.
+6. Compararea: tot ce e la birou e și pe server?
+Baza: 46 de tabele comparate (birou: 17.11, libc: English_United States.1252; server: 17.11 (Debian 17.11-1.pgdg13+2), icu: und).
+   comanda: birou 51 rânduri, server 51 rânduri — suma diferă.
+      rânduri doar la birou: 0; doar la server: 0; cu alt conținut: 1 (din care doar „gol / necompletat”: 1).
+      coloanele care diferă: clientLocalitate.
+      singura diferență e „gol” / „necompletat”, în 1 coloană: clientLocalitate.
+Migrările: birou 33, server 33 — aceleași.
+Contoarele seriilor: 5 serii — ultimul număr dat, la fel la birou și pe server. [seriile și numerele, scoase din urmă: sunt date]
+Ce nu trece prin export:
+   _prisma_migrations: birou 33 rânduri, server 33 — evidența migrărilor o scrie fiecare instalare pentru ea: se compară ca listă (numele și suma fiecărei migrări).
+   session: birou 2101 rânduri, server 0 — sesiunile de intrare nu se mută: după mutare fiecare intră din nou, cu parola lui.
+   coloana import_propunere.randuri (3 rânduri la birou): exportul nu poartă rândurile brute ale propunerilor de import (sunt mari; fișierele brute sunt pe disc); propunerea restaurată e marcată și nu se mai poate confirma.
+   jurnal_intrare: lăsate deoparte la birou 1 rând de jurnal al exporturilor (entitatea „Export”), scris la sau după clipa exportului (2026-12-26T08:09:47.452Z) — nu intră în numărători și în sume.
+Scrise sau schimbate la birou după clipa exportului: nimic.
+Fișierele: exportul (182 fișiere, 175426484 octeți) față de server (182 fișiere, 175426484 octeți) — aceleași, cu aceleași sume.
+   folderul de date de la birou față de export: aceleași fișiere; fișiere de lucru (sărite de export): 0 (0 octeți).
+Fișierele numite în bază, la birou: 153, din care negăsite pe disc: 0.
+   oferta_document.fisier: 149 numite, 149 găsite, 0 negăsite (scrise ca pe Windows: 149; ca pe Linux: 0).
+   comanda_atasament.fisier: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 1; ca pe Linux: 0).
+   firma.logo: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 1).
+   firma.sablonBilka: 2 numite, 2 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 2).
+   pe disc, nenumite de niciun rând: import: 29.
+Fișierele numite în bază, la server: 153, din care negăsite pe disc: 0.
+   oferta_document.fisier: 149 numite, 149 găsite, 0 negăsite (scrise ca pe Windows: 149; ca pe Linux: 0).
+   comanda_atasament.fisier: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 1; ca pe Linux: 0).
+   firma.logo: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 1).
+   firma.sablonBilka: 2 numite, 2 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 2).
+   pe disc, nenumite de niciun rând: import: 29.
+Propunerile de import la birou, pe stări: ANULATA: 1; CONFIRMATA: 2.
+REZULTAT: singura diferență e „gol” devenit „necompletat” (comanda.clientLocalitate) — îngăduită anume: trece.
+7. Pornesc aplicația
+   {"status":"ok","versiune":{"commit":"4bbf312","data":"2026-12-26T09:56:53+02:00"}}
+Gata — MUTAREA a reușit: serverul lucrează cu datele reale. De acum: datele de probă și măsurătoarea B sunt refuzate, iar de la birou pleacă spre server doar ce e pe GitHub (origin/main).
+Urmează, imediat: prima copie a datelor reale (copie.sh actualizare), trasă și la birou.
+Exportul a fost șters de pe server.
+=== incheiat: 2026-12-26T10:12:00+02:00 · cod 0

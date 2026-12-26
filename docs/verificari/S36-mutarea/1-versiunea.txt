@@ -1,0 +1,14 @@
+=== operatia instaleaza-versiunea · inceputa la 2026-12-26T09:59:12+02:00
+1. Despachetez
+2. Construiesc imaginea (versiunea veche merge în continuare)
+3. Copia dinaintea actualizării
+Copia 2026-12-26_0959_actualizare_91473aa e făcută și verificată (1.4G).
+4. Migrările bazei
+5. Comut la versiunea nouă
+6. Aștept răspunsul sănătos (cel mult 90 de secunde)
+7. Păstrez ultimele 3 versiuni
+Gata: merge versiunea 4bbf312.
+{"status":"ok","versiune":{"commit":"4bbf312","data":"2026-12-26T09:56:53+02:00"}}
+=== incheiat: 2026-12-26T10:01:27+02:00 · cod 0
+{"status":"ok","versiune":{"commit":"4bbf312","data":"2026-12-26T09:56:53+02:00"}}
+Gata: pe server merge versiunea 4bbf312.

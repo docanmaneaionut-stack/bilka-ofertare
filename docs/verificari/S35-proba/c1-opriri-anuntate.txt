@@ -6,3 +6,5 @@ Opririle anunțate ale aplicației de pe server, în fereastra celor 48 de ore (
 2026-12-25 17:46:58 – 23:10:21 · repetiția S36: datele de probă puse deoparte (R3), apoi trimiterea oprită de o greșeală a dovezii (contorul seriei); lucrul lui Code a stat între timp, iar aplicația a rămas oprită până la restaurarea copiei și instalarea versiunii e4a644d — o oprire a repetiției, nu o cădere a serverului
 2026-12-25 23:10:36 – 23:13:15 · repetiția S36: R3 din nou și R4 (mutarea de probă)
 2026-12-25 23:14:11 – 23:16:19 · repetiția S36: R7 (punerea deoparte, restaurarea copiei, instalarea versiunii 91473aa, care a pornit aplicația)
+2026-12-26 10:01:27 · instalarea versiunii 4bbf312 (oprire doar la comutare, sub un minut)
+2026-12-26 10:03 – 10:11:58 · ZIUA MUTĂRII: datele de probă puse deoparte, exportul lui Ionuț, mutarea datelor reale — oprire anunțată, nu o cădere a serverului
