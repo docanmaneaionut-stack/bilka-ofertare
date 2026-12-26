@@ -1824,3 +1824,23 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Rămâne:** push-ul, al lui Ionuț; C1 și C2, după 27.12.2026, 16:13; ce e la capitolul 8.6 — întâi locul 3 pentru copii; soarta datelor de probă puse deoparte, la o săptămână după mutare (punctul 58.4).
 
 **Următorul pas propus:** încheierea celor 48 de ore, apoi locul 3 pentru copii.
+
+## 2026-12-26 — Sesiunea scurtă de după mutare: testele înghețării, scripturile, BUG-46, softul ca aplicație pe telefon
+
+**Obiectivul:** FISA-SERVER v1.15, punctele 59.1, 59.2 și 60. O singură oprire, la sfârșit; nimic trimis pe server.
+
+**Rezultatul** (`docs/verificari/S36-sesiunea-scurta.md`):
+- Cele două teste despre înghețare, aduse la zi (`ffd56b5`).
+- Raportul mutării nu mai arată numele și numerele seriilor; mesajele mărunte de la 58.8 (`082ca78`).
+- **BUG-46** (`6cbd4bc`): parola pierdută a unui Admin general, pusă din nou de Ionuț cu dublu clic pe `parola-admin-general.cmd`.
+- **Punctul 60** (`2e13f0b`): manifestul „Roofdata”, iconițele, banda „A apărut o versiune nouă”. La 390 px, 60 din 60 de verificări.
+
+**De știut:**
+- O rulare de probă a scriptului de la BUG-46 a ajuns o dată la baza înghețată de la birou: a căutat o adresă de probă, nu a găsit-o, nu a schimbat nimic. Scriptul refuză acum fără adresa bazei dată anume.
+- „Ofertă nouă” nu întreabă la reîncărcare dacă e ceva scris și nesalvat (ca până acum). Neschimbat, de hotărât.
+
+**Verificări:** suita întreagă, 988 de teste, în patru părți deodată: unul nou a depășit limita de timp și, cu limita mărită, a trecut la reluarea fișierului lui (35 din 35); etaloanele 14 din 14; interfața 351 din 351.
+
+**Rămâne:** C1 și C2, după 27.12.2026, 16:13; push-ul, al lui Ionuț; încercarea pe telefon, după ce versiunea ajunge pe server.
+
+**Următorul pas propus:** verificarea lui Claude chat, push, versiunea pe server; apoi al treilea loc pentru copii.

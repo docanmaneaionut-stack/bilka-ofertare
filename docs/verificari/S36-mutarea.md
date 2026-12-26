@@ -108,10 +108,10 @@ Coloana „Pe server” e ce a spus restaurarea că a scris; verdictul e al comp
 
 ## De știut
 
-- **Două teste sunt roșii de la înghețare** (`server/tests/adm-s36a.test.ts`, rândurile 1663 și 1749): cer ca semnul `INGHETAT.txt` să nu existe în depozit, iar el e acum pus cu bună știință. Scripturile și softul nu au nimic. Propunerea: primul să ceară un semn întreg, dacă există; al doilea, ca scriptul de probă să lase neatins semnul adevărat. Neschimbate, până la acord.
+- **Două teste sunt roșii de la înghețare** (`server/tests/adm-s36a.test.ts`, rândurile 1663 și 1749): cer ca semnul `INGHETAT.txt` să nu existe în depozit, iar el e acum pus cu bună știință. Scripturile și softul nu au nimic. Propunerea: primul să ceară un semn întreg, dacă există; al doilea, ca scriptul de probă să lase neatins semnul adevărat. Neschimbate, până la acord. *Acordul: FISA-SERVER v1.14, punctul 59.1; îndreptate la 26.12.2026 (`ffd56b5`), verzi.*
 - **Exportul a fost șters de pe server**, la sfârșit, de script. La birou rămâne în Descărcări și în `D:\ROOFDATA-COPII\mutare\`, alături de dovada de la birou, păstrată pentru compararea de după înghețare.
 - **Pe server sunt acum patru seturi de date de probă puse deoparte** (cam 2,9 GB). Rămân până după mutare (punctul 58.4).
 - **Versiunea `4bbf312` nu e încă pe GitHub**: pleacă la push-ul lui Ionuț de după mutare, după mesajul lui. Până atunci serverul refuză orice altă versiune care nu e pe GitHub.
-- **Mărunt, la următoarea lucrare pe scripturi**: `muta-datele` scrie în ieșire numele seriilor de oferte și ultimul lor număr. Au apărut și în sesiunea lui Code; din urmele puse în depozit le-am scos.
+- **Mărunt, la următoarea lucrare pe scripturi**: `muta-datele` scrie în ieșire numele seriilor de oferte și ultimul lor număr. Au apărut și în sesiunea lui Code; din urmele puse în depozit le-am scos. *Îndreptat la 26.12.2026 (`082ca78`): raportul spune doar câte serii sunt și câte diferă.*
 
 Urmele, întregi: folderul `docs/verificari/S36-mutarea/`.

@@ -548,7 +548,8 @@ esac
     // a patra o sterge pe prima; a cincea, doar pe a doua - prima e stearsa demult si nu mai e pomenita
     expect(iesiri).toEqual([[], [], [], ["aaa0001"], ["aaa0002"]]);
     for (const e of etichete) for (const [ce, este] of [["folderul", are(s, "versiuni", e)], ["imaginea", imagine(s, e)], ["arhiva", are(s, "arhive", `ofertare-${e}.tar.gz`)]] as const) expect(este, `${ce} ${e}`).toBe(etichete.indexOf(e) >= 2);
-  });
+    // cinci instalari la rand: pe calculatorul din birou, incarcat, trec de cele 30 de secunde obisnuite
+  }, 120_000);
 
   it("58.8 — o a doua copie în același minut: refuzată, cu ce e de făcut", () => {
     const s = server("vechi");
