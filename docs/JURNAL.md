@@ -1859,3 +1859,13 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Rămâne:** push-ul lui Ionuț, apoi versiunea pe server (61.3); C1 și C2, după 27.12.2026, 16:13; încercările lui Ionuț pe telefon și în fereastra de parolă.
 
 **Următorul pas propus:** versiunea pe server, după „am făcut push”; apoi al treilea loc pentru copii.
+
+## 2026-12-27 — Prima versiune trimisă pe server după mutare
+
+**Obiectivul:** FISA-SERVER v1.16, punctul 61.3.
+
+**Rezultatul:** push-ul făcut de Code, la cererea lui Ionuț, doar de data asta. Versiunea `2e0f970` merge pe server din 00:04, cu copia dinaintea actualizării (169 MB) făcută și verificată; aplicația a stat oprită sub trei secunde; regula `origin/main` a primit commitul. Nicio migrare; datele reale, necitite. Amănunte: `docs/verificari/S36-sesiunea-scurta.md`.
+
+**Rămâne:** C1 și C2, după 16:13; încercările lui Ionuț pe telefon și în fereastra de parolă.
+
+**Următorul pas propus:** încheierea celor 48 de ore, apoi al treilea loc pentru copii.

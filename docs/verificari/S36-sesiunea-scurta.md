@@ -53,4 +53,14 @@ Pe o instanță de probă, cu date de probă: 60 din 60 (`S36-aplicatia-pe-telef
 ## Ce rămâne
 
 - **C1 și C2**, după 27.12.2026, 16:13.
-- Push-ul, al lui Ionuț; apoi versiunea pe server, după verificarea lui Claude chat.
+- Încercările lui Ionuț: pe telefon și în fereastra de parolă.
+
+## Prima versiune trimisă după mutare (punctul 61.3, 27.12.2026)
+
+- Push-ul l-a făcut Code, la cererea lui Ionuț („Fa tu te rog push de data asta”).
+- **Versiunea `2e0f970` merge pe server** din 27.12.2026, 00:04. Instalarea a ținut un minut și 3 secunde.
+- **Regula `origin/main`** a primit commitul: „Serverul poartă date reale: commitul 2e0f970 e pe origin/main.”
+- **Copia dinaintea actualizării**: `2026-12-27_0004_actualizare_4bbf312`, 169 MB, făcută și verificată.
+- **Aplicația a stat oprită sub trei secunde** (un singur răspuns 502, la 00:04:21, dintr-o întrebare pe secundă). Trecută ca oprire anunțată la C1.
+- Nicio migrare de aplicat. Pe adresa adevărată: manifestul și iconițele sunt la locul lor, iar Chrome nu găsește niciun motiv pentru care aplicația nu s-ar putea instala. Verificat fără intrare în cont; datele reale, necitite.
+- Urma întreagă: `S36-mutarea/10-prima-versiune-dupa-mutare.txt`.

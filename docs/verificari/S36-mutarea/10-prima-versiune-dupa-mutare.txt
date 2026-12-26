@@ -1,0 +1,45 @@
+Serverul poartă date reale: commitul 2e0f970 e pe origin/main.
+Arhiva commitului 2e0f970: 3.6M, 540 fișiere.
+O trimit pe server…
+Pornesc instalarea…
+=== operatia instaleaza-versiunea · inceputa la 2026-12-27T00:03:21+02:00
+Versiunea 2e0f970 (din 2026-12-27T00:00:04+02:00)
+1. Despachetez
+2. Construiesc imaginea (versiunea veche merge în continuare)
+3. Copia dinaintea actualizării
+Copia 2026-12-27_0004_actualizare_4bbf312 e făcută și verificată (169M).
+4. Migrările bazei
+ Container ofertare-aplicatie-run-f0472f8c2f57 Creating
+ Container ofertare-aplicatie-run-f0472f8c2f57 Created
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "ofertare", schema "public" at "baza:5432"
+
+33 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+5. Comut la versiunea nouă
+ Container ofertare-baza-1 Running
+ Container ofertare-aplicatie-1 Recreate
+ Container ofertare-aplicatie-1 Recreated
+ Container ofertare-proxy-1 Recreate
+ Container ofertare-proxy-1 Recreated
+ Container ofertare-baza-1 Waiting
+ Container ofertare-baza-1 Healthy
+ Container ofertare-aplicatie-1 Starting
+ Container ofertare-aplicatie-1 Started
+ Container ofertare-proxy-1 Starting
+ Container ofertare-proxy-1 Started
+6. Aștept răspunsul sănătos (cel mult 90 de secunde)
+7. Păstrez ultimele 3 versiuni
+   am șters versiunea veche e4a644d.
+Gata: merge versiunea 2e0f970.
+{"status":"ok","versiune":{"commit":"2e0f970","data":"2026-12-27T00:00:04+02:00"}}
+
+=== incheiat: 2026-12-27T00:04:24+02:00 · cod 0
+Ce răspunde https://app.roofdata.ro/api/sanatate, de la birou:
+{"status":"ok","versiune":{"commit":"2e0f970","data":"2026-12-27T00:00:04+02:00"}}
+Gata: pe server merge versiunea 2e0f970.

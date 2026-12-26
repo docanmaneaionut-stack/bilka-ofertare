@@ -8,3 +8,4 @@ Opririle anunțate ale aplicației de pe server, în fereastra celor 48 de ore (
 2026-12-25 23:14:11 – 23:16:19 · repetiția S36: R7 (punerea deoparte, restaurarea copiei, instalarea versiunii 91473aa, care a pornit aplicația)
 2026-12-26 10:01:27 · instalarea versiunii 4bbf312 (oprire doar la comutare, sub un minut)
 2026-12-26 10:03 – 10:11:58 · ZIUA MUTĂRII: datele de probă puse deoparte, exportul lui Ionuț, mutarea datelor reale — oprire anunțată, nu o cădere a serverului
+2026-12-27 00:04:20 – 00:04:23 · instalarea versiunii 2e0f970, prima după mutare (oprire doar la comutare, sub trei secunde; văzută de un martor din afară, nu de urmărirea din minut în minut)
