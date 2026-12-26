@@ -1799,6 +1799,8 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 - Urmărirea de 48 de ore are un gol, 00:14 – 09:50: s-a repornit aplicația Claude de la birou, nu serverul. Repornită în același fișier. **De știut:** tab-urile Terminal din aplicație se închid odată cu ea.
 - Documentele lui Claude chat, comise neschimbate (`d1f66c1`): drumul de la punctul 56 e verificat și primit (FISA-SERVER v1.13, punctul 58).
 
-**Rămâne:** răspunsul lui Ionuț la cele zece minute de pe telefon; push-ul; C1 și C2, după 27.12.2026, 16:13.
+- Cele zece minute de pe telefon (proba D): „Merge ca la birou”.
+
+**Rămâne:** C1 și C2, după 27.12.2026, 16:13.
 
 **Următorul pas propus:** ziua mutării (FISA-SERVER, 8.4), când o pornește Ionuț.

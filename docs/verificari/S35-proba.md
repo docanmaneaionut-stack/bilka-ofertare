@@ -139,6 +139,6 @@ Uneltele de pe server au fost aduse la loc cu `trimite-versiunea.sh 1ca6328 --do
 
 ## Ce rămâne
 
-- Ionuț a intrat la 26.12.2026, cu parola lui, și a trimis cele două capturi. **Așteaptă răspunsul lui la D** (cele zece minute de pe telefon: merge ca la birou, sau nu).
+- Ionuț a intrat la 26.12.2026, cu parola lui, și a trimis cele două capturi. **D — cele zece minute de pe telefon: „Merge ca la birou”** (răspunsul lui, 26.12.2026).
 - C1 și C2: se completează pe 27.12.2026, după 16:13.
 - Cifrele lui B: primite de Claude chat la 26.12.2026 (FISA-SERVER v1.13, punctul 58.2).
