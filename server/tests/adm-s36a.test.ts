@@ -1648,6 +1648,9 @@ esac
     git("remote", "remove", "origin");
   });
 
+  // semnul de inghetare din depozitul adevarat: continutul lui sau null, daca nu exista
+  const semnulAdevarat = () => (existsSync(path.join(DEPOZIT, "INGHETAT.txt")) ? text(path.join(DEPOZIT, "INGHETAT.txt")) : null);
+
   it("înghețarea: pornire.cmd nu pornește nimic cât există semnul; fișierul rămâne CRLF", () => {
     const cmd = text(path.join(DEPOZIT, "pornire.cmd"));
     expect(cmd.includes("\r\n") && !/[^\r]\n/.test(cmd)).toBe(true);
@@ -1659,12 +1662,19 @@ esac
     expect(ramura).toMatch(/type "%~dp0INGHETAT\.txt"/);
     expect(ramura).toMatch(/exit \/b 1/);
     expect(ramura).not.toMatch(/\bstart\b/);
-    // semnul nu exista inainte de mutare
-    expect(existsSync(path.join(DEPOZIT, "INGHETAT.txt"))).toBe(false);
+    // semnul adevarat (pct. 59.1): de la mutare exista cu buna stiinta; daca exista, e intreg - adresa si data mutarii,
+    // apoi cele doua randuri de lamurire, fara diacritice, cu CRLF, cum il scrie ingheata.sh
+    const adevarat = semnulAdevarat();
+    if (adevarat !== null) {
+      expect(adevarat).toMatch(/^Softul s-a mutat la https:\/\/[a-z0-9.-]+, la \d{2}\.\d{2}\.\d{4}\.\r\nPe acest calculator nu se mai lucreaza[^\r\n]*\.\r\nDezghetarea se face doar [^\r\n]*\.\r\n$/);
+      expect(/^[\x00-\x7f]*$/.test(adevarat)).toBe(true);
+    }
   });
 
   it("ingheata.sh: doar la cuvântul „Merge”; oprește ce ascultă pe 4000 și 5173 cu fereastra care le-a pornit, arată că nu mai răspund și abia apoi pune semnul", () => {
-    // scriptul e incercat pe o copie, intr-un depozit de proba: semnul nu are voie sa ajunga in depozitul adevarat
+    // scriptul e incercat pe o copie, intr-un depozit de proba: semnul nu are voie sa ajunga in depozitul adevarat,
+    // iar cel de acolo, daca exista, ramane neatins (pct. 59.1)
+    const inainte = semnulAdevarat();
     cpSync(path.join(DE_LA_BIROU, "ingheata.sh"), path.join(depozit, "instalare", "de-la-birou", "ingheata.sh"));
     cpSync(path.join(DE_LA_BIROU, "comun.sh"), path.join(depozit, "instalare", "de-la-birou", "comun.sh"));
     const ingheata = (args: string) => ruleaza(path.join(depozit, "instalare", "de-la-birou", "ingheata.sh"), args);
@@ -1745,8 +1755,8 @@ esac
     expect(/^[\x00-\x7f]*$/.test(text(semn))).toBe(true);
     expect(ingheata("stare").out).toMatch(/Portul 4000: nu răspunde\.\nPortul 5173: nu răspunde\.\nSemnul de înghețare: pus\./);
     rmSync(semn);
-    // nimic din depozitul adevarat nu a fost atins
-    expect(existsSync(path.join(DEPOZIT, "INGHETAT.txt"))).toBe(false);
+    // nimic din depozitul adevarat nu a fost atins: aceeasi stare si acelasi continut ca inainte
+    expect(semnulAdevarat()).toBe(inainte);
     // scriptul nu atinge baza de date si nu opreste PostgreSQL
     const sursa = text(path.join(DE_LA_BIROU, "ingheata.sh"));
     const comenzi = sursa.split("\n").filter((rand) => !rand.trim().startsWith("#")).join("\n");
