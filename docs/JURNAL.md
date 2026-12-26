@@ -1791,3 +1791,14 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Rămâne:** intrarea lui Ionuț (parola lui, cele zece minute de pe telefon, cele două capturi „Server și copii”); C1 și C2, pe 27.12.2026; hotărârile de la sfârșitul lui `S36-repetitia.md` și cifrele lui B; push-ul, al lui Ionuț.
 
 **Următorul pas propus:** intrarea lui Ionuț, apoi verificarea lui Claude chat. Mutarea datelor reale (S36, oprirea 2) nu se începe până atunci.
+
+## 2026-12-26 — Intrarea lui Ionuț pe server; documentele v1.13
+
+- Ionuț a intrat la `https://app.roofdata.ro` cu contul de probă și și-a pus parola lui (aplicația nu lasă la nicio pagină înaintea schimbării). Fișierul cu parola de început, necitit de Code, e șters de la birou. Cele două capturi „Server și copii” sunt în `docs/verificari/S35-capturi/`.
+- Prima noapte: copia de la 03:00 și tragerea la birou, de la 07:30, s-au făcut singure și au ieșit bine (1,4 GB pe server, 1,1 GB criptată la birou).
+- Urmărirea de 48 de ore are un gol, 00:14 – 09:50: s-a repornit aplicația Claude de la birou, nu serverul. Repornită în același fișier. **De știut:** tab-urile Terminal din aplicație se închid odată cu ea.
+- Documentele lui Claude chat, comise neschimbate (`d1f66c1`): drumul de la punctul 56 e verificat și primit (FISA-SERVER v1.13, punctul 58).
+
+**Rămâne:** răspunsul lui Ionuț la cele zece minute de pe telefon; push-ul; C1 și C2, după 27.12.2026, 16:13.
+
+**Următorul pas propus:** ziua mutării (FISA-SERVER, 8.4), când o pornește Ionuț.

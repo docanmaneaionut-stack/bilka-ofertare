@@ -78,4 +78,6 @@ Fiecare cauză a apărut o singură dată (regula 57.2); la 1–3 testul a fost 
 
 **De știut pentru ziua mutării:** softul de la birou și cel de pe server trebuie să fie la același commit, deci înaintea exportului se trimite pe server ultima versiune. După mutare, pe server pleacă doar ce e pe GitHub: push-ul trebuie făcut înainte.
 
-**R8 — așteaptă intrarea lui Ionuț** (punctul 56.4).
+**R8 — Ionuț a intrat la 26.12.2026** (punctul 56.4), cu parola lui; capturile „Server și copii” sunt în `S35-capturi/`. Așteaptă răspunsul lui la cele zece minute de pe telefon.
+
+**Hotărât la 26.12.2026** (FISA-SERVER v1.13, punctul 58): fereastra de 48 de ore nu se prelungește; datele puse deoparte rămân până după mutare; data contorului de serie e BUG-45, fără grabă; mesajul instalării, la următoarea lucrare pe scripturi.

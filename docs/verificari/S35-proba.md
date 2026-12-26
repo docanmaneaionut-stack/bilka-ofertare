@@ -23,7 +23,7 @@
 | 5 | Restaurarea de probă (C4) | Reușită la a treia comandă (mai jos): 48 de tabele, 19 fișiere, numărul de rânduri și sumele de control la fel. |
 | 6 | Măsurătoarea B, pe server | 15:53:53–15:56:47. Mai jos. |
 | 7 | Măsurătoarea B, de la birou | 15:56:55–16:00:01. Mai jos. |
-| — | Cele două capturi „Server și copii” | **Așteaptă intrarea lui Ionuț** (la sfârșitul drumului, punctul 56.4). |
+| — | Cele două capturi „Server și copii” | Făcute de Ionuț la 26.12.2026: de pe telefon la 00:38, pe ecran lat la 09:43 (`S35-capturi/server-si-copii-telefon.png`, `server-si-copii-lat.webp`). Pe a doua se văd copia de noapte (03:01) și tragerea la birou (07:30), făcute singure. |
 | 8 | Versiunea stricată cu bună știință | Mai jos. Trei trimiteri; a treia, cu legătura închisă. |
 | 9 | Repornirea intenționată (C3) | 16:04:10 — aplicația a răspuns din nou după 18 secunde. Făcută între prima și a doua trimitere a versiunii stricate (mai jos, de ce). |
 | 10 | Pornirea celor 48 de ore (C1) | 16:13:09, într-un tab al panoului Terminal din aplicația Claude. |
@@ -129,6 +129,7 @@ Uneltele de pe server au fost aduse la loc cu `trimite-versiunea.sh 1ca6328 --do
 - **C1**: tab-ul „C1 - urmarirea de 48 de ore” din panoul Terminal al aplicației Claude, pe calculatorul din birou; scrie în `docs/verificari/S35-proba/c1-urmarire.log` (neurmărit de git până la sfârșit), câte un rând pe minut. Primul rând al ferestrei: `2026-12-25T16:13:09`. Se oprește singură pe 27.12.2026, la 16:13. Ține cât e deschisă aplicația și cât calculatorul e treaz; golurile se raportează ca „calculatorul din birou oprit”.
 - **C2**: pornită la 12:07 pentru 96 de ore; a trecut peste repornirea serverului și și-a continuat numărătoarea (238 de minute la 16:05, 246 la 16:13). De știut: suita de teste a încărcat procesorul între 15:21 și 15:42, înaintea ferestrei.
 - **Opriri anunțate în fereastră**: cele de la S36, în `docs/verificari/S35-proba/c1-opriri-anuntate.txt`. Cea mai lungă: 5 ore și 23 de minute (25.12, 17:47–23:10), la repetiția mutării — lucrul lui Code s-a întrerupt cu datele puse deoparte. Dacă fereastra se lungește cu acest timp e de hotărât (`S36-repetitia.md`).
+- **Gol în urmărire**: 26.12.2026, 00:14 – 09:50. Aplicația Claude de pe calculatorul din birou s-a repornit la 00:15 și a închis și tab-ul urmăririi. Repornită dimineața, în același fișier, până după sfârșitul ferestrei. În gol nimeni nu a întrebat aplicația din afară; de pe server se știe doar că ea merge fără oprire din 25.12, 23:16. Golul nu se pune pe seama serverului, dar nici nu se numără ca timp urmărit.
 - **Când se împlinesc**: `pe-server.sh proba-c rezumat`, apoi `pe-server.sh proba-c opreste`, și rândurile C1 și C2 din tabel se completează. Hotărârea asupra furnizorului: Claude chat și Ionuț, înaintea plății a doua (23.01.2027).
 
 ## Ce a rămas
@@ -138,6 +139,6 @@ Uneltele de pe server au fost aduse la loc cu `trimite-versiunea.sh 1ca6328 --do
 
 ## Ce rămâne
 
-- **Așteaptă intrarea lui Ionuț** (o singură dată, la sfârșitul drumului): parola lui, cele zece minute de pe telefon (D) și cele două capturi „Server și copii”.
+- Ionuț a intrat la 26.12.2026, cu parola lui, și a trimis cele două capturi. **Așteaptă răspunsul lui la D** (cele zece minute de pe telefon: merge ca la birou, sau nu).
 - C1 și C2: se completează pe 27.12.2026, după 16:13.
-- De hotărât de Claude chat și Ionuț: cifrele lui B (mai ales B4 măsurat de la birou).
+- Cifrele lui B: primite de Claude chat la 26.12.2026 (FISA-SERVER v1.13, punctul 58.2).
