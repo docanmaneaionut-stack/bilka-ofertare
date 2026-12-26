@@ -28,6 +28,7 @@ Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din bi
 | `pregateste-sistemul.sh [adresa-aplicației]` | Pregătește un server nou (vezi mai jos „Ce pune pregateste-sistemul”). |
 | `instaleaza-versiunea.sh <arhivă> [--doar-pregatire]` | Despachetează, construiește imaginea cât merge versiunea veche, face o copie, aplică migrările, comută, așteaptă sănătatea cel mult 90 de secunde; la eșec revine singură și spune de ce. Păstrează ultimele 3 versiuni; versiunea care n-a pornit nu rămâne pe disc. |
 | `copie.sh noapte \| actualizare \| programeaza` | O copie de siguranță (baza, folderul de date, versiunea, rândurile pe tabel, sumele de control) sau programarea ei de noapte. |
+| `parola-admin-general.sh` | Parola pierdută a unui Admin general (BUG-46), partea de pe server: ia de pe intrare adresa contului și parola nouă și le dă comenzii din containerul aplicației. Doar conturi Admin general; ridică blocajul, închide sesiunile contului, lasă un rând în jurnalul softului, fără valori. Nu se rulează de mână: îl pornește `parola-admin-general.cmd`. |
 | `da-copia.sh` | Singura comandă îngăduită cheii care trage copiile: `care`, `da <nume>`, `confirma <nume> <sumă>`. Nu se rulează de mână. |
 | `locul-2.sh cheie-criptare \| cheie-tragere` | Primește părțile publice ale celor două chei ale copiilor și le pune la locul lor. |
 | `restaureaza.sh [--de-proba] <copie>` · `--pune-deoparte` | Restaurarea, doar într-o bază goală și un folder de date gol; restaurarea de probă; pregătirea unei restaurări pe un server cu date (baza și fișierele de acum sunt puse deoparte — totul sau nimic). |
@@ -48,6 +49,7 @@ Adresa serverului stă în folderul `.ssh` al contului de pe calculatorul din bi
 | `comun.sh` | Partea comună: unde stau legătura și cheile, ce intră în arhiva unei versiuni, regula de păstrare a copiilor. |
 | `leaga-serverul.sh <adresa-serverului>` | Scrie fișierul de legătură (`config_roofdata_app`, în `.ssh`): singurul loc în care stă adresa serverului. |
 | `pune-cheia.cmd` (+ `pune-cheia.sh`) | Prima intrare pe un server nou, când furnizorul nu pune singur cheia. **Îl rulează Ionuț, cu dublu clic — niciodată Code.** |
+| `parola-admin-general.cmd` (+ `parola-admin-general.sh`) | O parolă nouă pentru un cont Admin general care și-a pierdut-o. **Îl rulează Ionuț, cu dublu clic — niciodată Code** (fără un om la tastatură, refuză). |
 | `trimite-versiunea.sh <commit> [--doar-uneltele]` | Face arhiva unui commit, o trimite, pornește instalarea, arată rezultatul și sănătatea. Refuză cu modificări necomise. **După mutare** (serverul poartă date reale) refuză un commit care nu e pe `origin/main`. |
 | `trimite-exportul.sh <fișier.zip> [--repetitie] [--doar-proba] [--ingaduie-gol-necompletat <tabel.coloană>]…` | **Mutarea datelor**: verifică exportul (doar din folderul de copii, din `mutare`), întreabă serverul dacă e pregătit, scoate dovada bazei de la birou (doar citire, o singură dată), arată propunerile de import neconfirmate, face **proba de la birou** (exportul restaurat pe o schemă de test și comparat cu dovada), apoi trimite exportul și aceeași dovadă — pe care o păstrează și la birou, în folderul mutării. Nu trimite nimic înainte ca toate verificările să fi trecut. Cu `--doar-proba`: aceiași pași, fără server — nimic întrebat, nimic trimis. |
 | `adu-intoarcerea.sh <folder>` | Încercarea drumului de întoarcere: aduce de pe server exportul de probă și dovada făcute de `export-de-proba.sh` și le verifică sumele de control. Refuză de pe un server cu date reale; nu scrie peste fișiere aduse deja. |
@@ -269,6 +271,17 @@ Dacă pornește, dar e greșită:
 `pe-server.sh instaleaza-versiunea /srv/ofertare/arhive/ofertare-<commitul-dinainte>.tar.gz`).
 Migrările rămân aplicate: sunt doar aditive, deci versiunea veche merge pe baza migrată. Datele nu se dau înapoi;
 copia dinaintea actualizării e în `/srv/ofertare/copii/actualizare`.
+
+### …un Admin general și-a pierdut parola
+
+Contul Admin general și cel de rezervă nu se modifică din ecran, nici unul de către celălalt. Ionuț, pe calculatorul
+din birou: dublu clic pe `instalare/de-la-birou/parola-admin-general.cmd`. Fereastra cere adresa de e-mail a contului
+și parola nouă, de două ori (cel puțin 10 caractere, fără diacritice; ce tastează nu se vede). La sfârșit spune
+„Gata” sau de ce nu a mers. Contul iese de pe toate dispozitivele, iar blocajul de după încercări greșite e ridicat.
+
+Parola trece doar pe intrarea comenzilor, prin legătura cu cheia: nu ajunge în linia de comandă, în vreun fișier sau
+în jurnalele serverului. De aceea scriptul nu merge ca operație și nu lasă jurnal; urma lui e rândul din jurnalul
+softului. Cât merge o operație pe server, refuză. Dacă legătura cade la mijloc, parola e ori cea veche, ori cea nouă.
 
 ### …certificatul nu s-a înnoit
 

@@ -96,6 +96,7 @@ const ASTEPTATE = [
   "pe-server/teste.sh",
   "pe-server/export-de-proba.sh",
   "pe-server/dovada.sh",
+  "pe-server/parola-admin-general.sh",
   "pe-server/proba-a.sh",
   "pe-server/proba-b.sh",
   "pe-server/proba-c.sh",
@@ -103,6 +104,8 @@ const ASTEPTATE = [
   "de-la-birou/leaga-serverul.sh",
   "de-la-birou/pune-cheia.sh",
   "de-la-birou/pune-cheia.cmd",
+  "de-la-birou/parola-admin-general.sh",
+  "de-la-birou/parola-admin-general.cmd",
   "de-la-birou/trimite-versiunea.sh",
   "de-la-birou/trimite-exportul.sh",
   "de-la-birou/adu-intoarcerea.sh",
@@ -131,7 +134,7 @@ descrie("S34, oprirea 3 — fișierele din instalare/", () => {
   });
 
   it("fiecare script trece verificarea de sintaxă a lui bash", () => {
-    expect(scripturi().length).toBe(36);
+    expect(scripturi().length).toBe(38);
     for (const s of scripturi()) {
       const r = bash(`bash -n "${px(s)}"`);
       expect(r.cod, `${relativ(s)}: ${r.err}`).toBe(0);
@@ -884,7 +887,7 @@ descrie("S34, oprirea 3 — legătura cu serverul și rularea scripturilor lui d
     const jurnal = readFileSync(path.join(urme, "ssh.log"), "utf8").trim().split(/\r?\n/);
     expect(jurnal[0]).toMatch(/config_roofdata_app roofdata-app \/srv\/ofertare\/unelte\/pe-server\/stare\.sh$/);
     expect(jurnal[1]).toMatch(/\/srv\/ofertare\/unelte\/pe-server\/pregateste-sistemul\.sh aplicatie\.exemplu\.local$/);
-    for (const refuzat of [["nu-exista"], ["../de-la-birou/comun"], ["comun"], ["da-copia", "care"], ["stare", "'; id'"], ["stare", "'$(id)'"], ["proba-b", "parola"], []]) {
+    for (const refuzat of [["nu-exista"], ["../de-la-birou/comun"], ["comun"], ["da-copia", "care"], ["stare", "'; id'"], ["stare", "'$(id)'"], ["proba-b", "parola"], ["parola-admin-general"], []]) {
       expect(ruleaza(...refuzat).cod, refuzat.join(" ")).not.toBe(0);
     }
     expect(readFileSync(path.join(urme, "ssh.log"), "utf8").trim().split(/\r?\n/)).toHaveLength(2);

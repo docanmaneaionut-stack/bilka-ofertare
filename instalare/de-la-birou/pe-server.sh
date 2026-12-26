@@ -13,6 +13,7 @@ principal() {
   local script="${1:-}" argument comanda
   [[ "$script" =~ ^[a-z0-9-]+$ && -f "$AICI/../pe-server/$script.sh" ]] || opreste "folosire: pe-server.sh <script> [argumente] — scripturile sunt cele din instalare/pe-server/."
   [[ "$script" != "comun" && "$script" != "da-copia" ]] || opreste "„$script” nu se rulează de mână."
+  [[ "$script" != "parola-admin-general" ]] || opreste "scriptul acesta îl pornește doar Ionuț, cu dublu clic pe parola-admin-general.cmd."
   shift
   # parola contului de măsurătoare nu se cere pe ecran: o citește doar masoara-b.sh, direct în mediul comenzii
   [[ "$script" != "proba-b" || "${1:-}" != "parola" ]] || opreste "parola contului de măsurătoare nu se afișează."
