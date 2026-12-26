@@ -5,6 +5,9 @@ import { clientGol, dinClient, FormularClient } from "../components/FormularClie
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { useUtilizator } from "../contextUtilizator";
 import { aziRo } from "../lib/dataAzi";
+import { PazaPlecarii } from "../lib/pazaPlecarii";
+
+const MOTIV_NESALVATA = "Oferta nouă nu e salvată: ce ai scris aici se pierde. Pleci din pagină?";
 
 // "+ Oferta noua" (FISA-OFERTARE cap. 1, 2): antetul (firma si agentul contului,
 // data, cele doua cursuri) + clientul -> oferta "In lucru" salvata si deschisa.
@@ -17,11 +20,23 @@ export function OfertaNoua() {
   // S27 (BUG-15): clientul ales din sugestii (pe telefon sau pe nume); alt nume scris dupa = nu mai e el
   const [ales, setAles] = useState<Client | null>(null);
   // ziua de azi dupa ora Romaniei (BUG-37)
-  const [data, setData] = useState(() => aziRo());
+  const [dataPropusa] = useState(() => aziRo());
+  const [data, setData] = useState(dataPropusa);
   const [sursaClient, setSursaClient] = useState("");
   // eroarea cererii, nu doar textul: motivele validarii se arata la camp (BUG-4)
   const [eroare, setEroare] = useState<unknown>(null);
   const [seSalveaza, setSeSalveaza] = useState(false);
+  // oferta facuta de o salvare reusita: de aici nu mai e nimic de pierdut
+  const [facuta, setFacuta] = useState<string | null>(null);
+
+  // punctul 61.1 (FISA-SERVER v1.16): plecarea si reincarcarea intreaba doar daca omul a scris ceva - data propusa,
+  // firma si cursurile le pune softul
+  const aScris = data !== dataPropusa || sursaClient.trim() !== "" || Object.values(client).some((v) => (v ?? "").trim() !== "");
+
+  // trecerea la oferta facuta vine dupa ce paza a fost scoasa din pagina: nu e oprita de ea
+  useEffect(() => {
+    if (facuta) navigate(`/oferte/${facuta}`);
+  }, [facuta, navigate]);
 
   useEffect(() => {
     apiOfertare
@@ -40,7 +55,7 @@ export function OfertaNoua() {
     setSeSalveaza(true);
     try {
       const { oferta } = await apiOferte.creeaza(client, { data, sursaClient: sursaClient || null }, ales?.id);
-      navigate(`/oferte/${oferta.id}`);
+      setFacuta(oferta.id);
     } catch (err) {
       setEroare(err);
     } finally {
@@ -50,6 +65,7 @@ export function OfertaNoua() {
 
   return (
     <>
+      {aScris && !facuta && <PazaPlecarii motiv={MOTIV_NESALVATA} />}
       <div className="antet-pagina">
         <h1>Ofertă nouă</h1>
       </div>
