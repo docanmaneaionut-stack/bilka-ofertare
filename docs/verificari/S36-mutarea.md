@@ -1,6 +1,6 @@
 # S36, oprirea 2 — ziua mutării
 
-26 decembrie 2026, 09:58–10:12 (ora României) · Scris de Claude Code, după `docs/FISA-SERVER.md` v1.13, capitolul 8.4 și capitolul 10, punctul 58. Raportul poartă doar numărători, sume de control și nume de tabele și coloane; nimic din conținutul datelor.
+26 decembrie 2026, 09:58–10:33 (ora României) · Scris de Claude Code, după `docs/FISA-SERVER.md` v1.13, capitolul 8.4 și capitolul 10, punctul 58. Raportul poartă doar numărători, sume de control și nume de tabele și coloane; nimic din conținutul datelor.
 
 ## Rezultatul
 
@@ -11,7 +11,7 @@
 - **Migrările**: 33 și 33, aceleași. **Contoarele** celor 5 serii: același ultim număr.
 - **Scris la birou după export: nimic.**
 
-**Se așteaptă cuvântul „Merge” al lui Ionuț.** Până atunci softul de la birou e neatins și neînghețat, iar prima copie a datelor reale nu e făcută (vine după „Merge”).
+**„Merge” a fost spus de Ionuț la 26.12.2026, după ce Claude chat a citit și a primit raportul.** Softul de la birou e înghețat, iar prima copie a datelor reale e făcută, în două locuri (capitolul „După „Merge””, mai jos).
 
 ## Pașii
 
@@ -94,8 +94,21 @@ Coloana „Pe server” e ce a spus restaurarea că a scris; verdictul e al comp
 | varianta_profil | 13 | 13 | `25f99951dce6` | la fel |
 | **Total** | **14.564** | **14.564** | | |
 
+## După „Merge”
+
+| Pasul | Când | Cum a ieșit |
+|---|---|---|
+| Înghețarea softului de la birou | 10:31:08 | porturile 4000 și 5173 nu răspund; semnul `INGHETAT.txt`, comis (`1d1b4ad`) |
+| Dovada de după înghețare (punctul 54.3) | 10:31:15–10:31:26 | **la fel**: 46 de tabele cu aceleași rânduri și sume, aceleași fișiere; nimic scris la birou între trimitere și înghețare |
+| Prima copie a datelor reale, pe server | 10:31:52–10:32:06 | `2026-12-26_1031_noapte_4bbf312`, făcută și verificată (169 MB) |
+| Aceeași copie, trasă la birou | 10:32:08–10:32:12 | criptată (147.810.012 octeți), verificată și confirmată |
+| Regula `origin/main` | 10:32 | un commit care nu e pe GitHub e **refuzat**, și întreg, și cu `--doar-uneltele`; serverul a rămas pe `4bbf312` |
+
+**De spus cinstit:** la înghețare nu a fost nimic de oprit. Instanța de lucru răspundea la 10:04, iar exportul s-a făcut din ea la 10:09, dar la 10:30 nu mai mergea: fereastra ei fusese închisă între timp, nu de Code. Dovada arată că baza a rămas neschimbată. Din regula `origin/main` s-a dovedit refuzul; primirea unui commit de pe GitHub se vede la prima versiune trimisă.
+
 ## De știut
 
+- **Două teste sunt roșii de la înghețare** (`server/tests/adm-s36a.test.ts`, rândurile 1663 și 1749): cer ca semnul `INGHETAT.txt` să nu existe în depozit, iar el e acum pus cu bună știință. Scripturile și softul nu au nimic. Propunerea: primul să ceară un semn întreg, dacă există; al doilea, ca scriptul de probă să lase neatins semnul adevărat. Neschimbate, până la acord.
 - **Exportul a fost șters de pe server**, la sfârșit, de script. La birou rămâne în Descărcări și în `D:\ROOFDATA-COPII\mutare\`, alături de dovada de la birou, păstrată pentru compararea de după înghețare.
 - **Pe server sunt acum patru seturi de date de probă puse deoparte** (cam 2,9 GB). Rămân până după mutare (punctul 58.4).
 - **Versiunea `4bbf312` nu e încă pe GitHub**: pleacă la push-ul lui Ionuț de după mutare, după mesajul lui. Până atunci serverul refuză orice altă versiune care nu e pe GitHub.

@@ -1804,3 +1804,23 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Rămâne:** C1 și C2, după 27.12.2026, 16:13.
 
 **Următorul pas propus:** ziua mutării (FISA-SERVER, 8.4), când o pornește Ionuț.
+
+## 2026-12-26 — S36, oprirea 2: ziua mutării. Softul lucrează pe server, cu datele reale
+
+**Obiectivul:** mutarea datelor reale pe server, după FISA-SERVER v1.13, capitolul 8.4 și punctul 58.
+
+**Rezultatul** (`docs/verificari/S36-mutarea.md`):
+- Serverul pregătit înaintea exportului: versiunea `4bbf312`, aceeași ca la birou; propuneri de import neconfirmate: 0; datele de probă puse deoparte.
+- Ionuț a dezactivat contul de test și a făcut exportul (10:09). Datele reale sunt pe server din **10:11:58**: 46 de tabele, 14.564 de rânduri, 182 de fișiere, la fel ca la birou. O singură diferență, cea îngăduită: `comanda.clientLocalitate`, 1 rând.
+- **„Merge”**, spus de Ionuț, cu raportul citit și primit de Claude chat. Softul de la birou e înghețat (`1d1b4ad`).
+- **Dovada de după înghețare: LA FEL** — la birou nu s-a scris nimic între trimitere și înghețare.
+- Prima copie a datelor reale (169 MB), pe server și, criptată, la birou.
+- Regula `origin/main`: un commit care nu e pe GitHub e refuzat.
+
+**De știut:** la înghețare instanța de lucru era deja închisă (nu de Code). Scriptul mutării scrie în ieșire numele seriilor și ultimul lor număr; au apărut în sesiune, nu și în depozit — de îndreptat la următoarea lucrare pe scripturi. Comanda `pornire.cmd` nu mai pornește nimic la birou.
+
+**Verificări:** softul nu s-a schimbat de la ultima rulare întreagă (969 de teste și 14 etaloane, verzi, 25.12.2026). Rulate din nou azi, după README și semnul de înghețare: testele instalării, ale exportului și ale importului — 185 trecute, **2 căzute** —, și etaloanele, 14 din 14. Cele două (`adm-s36a`, înghețarea) cer ca semnul `INGHETAT.txt` să nu existe în depozit („înainte de mutare”), iar de azi el există, cu bună știință; tot ce verifică ele înainte de rândul acela a trecut. Așteptarea unui test nu se schimbă fără acord: **se așteaptă răspunsul lui Ionuț**.
+
+**Rămâne:** push-ul, al lui Ionuț; C1 și C2, după 27.12.2026, 16:13; ce e la capitolul 8.6 — întâi locul 3 pentru copii; soarta datelor de probă puse deoparte, la o săptămână după mutare (punctul 58.4).
+
+**Următorul pas propus:** încheierea celor 48 de ore, apoi locul 3 pentru copii.

@@ -1,0 +1,6 @@
+# trimite-versiunea.sh cu un commit care nu e pe origin/main (se așteaptă refuzul)
+Oprit: serverul poartă date reale: pe el ajunge doar ce e pe GitHub, iar commitul 1d1b4ad nu e pe origin/main (fă întâi push).
+cod 1
+# la fel, cu --doar-uneltele
+Oprit: serverul poartă date reale: pe el ajunge doar ce e pe GitHub, iar commitul 1d1b4ad nu e pe origin/main (fă întâi push).
+cod 1

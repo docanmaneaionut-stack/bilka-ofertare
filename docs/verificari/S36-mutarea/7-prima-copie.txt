@@ -1,0 +1,10 @@
+2026-12-26_10:31:52
+=== operatia copie · inceputa la 2026-12-26T10:31:52+02:00
+Copia 2026-12-26_1031_noapte_4bbf312 e făcută și verificată (169M).
+=== incheiat: 2026-12-26T10:32:06+02:00 · cod 0
+cod copie 0
+2026-12-26_10:32:08
+Trag copia 2026-12-26_1031_noapte_4bbf312.tar.gpg (147810012 octeți)…
+Copia 2026-12-26_1031_noapte_4bbf312.tar.gpg e trasă, verificată și confirmată.
+cod tragere 0
+2026-12-26_10:32:12

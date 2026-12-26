@@ -1,0 +1,3 @@
+Portul 4000: nu mai răspunde.
+Portul 5173: nu mai răspunde.
+Semnul de înghețare e pus (INGHETAT.txt, la rădăcina depozitului): pornire.cmd nu mai pornește nimic. Comite-l.

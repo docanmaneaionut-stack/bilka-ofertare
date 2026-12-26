@@ -315,7 +315,14 @@ restaurarea de probă și la baza de test. O bază care există o păstrează pe
 Datele pleacă de la birou o singură dată, ca export complet făcut de Ionuț din ecran („Descarcă tot”). Datele de la
 birou nu sunt atinse: exportul și dovada doar citesc. **Mutarea nu costă nimic dacă nu reușește.**
 
-1. **Exportul**: Ionuț îl face din ecran, **o singură dată**, și îi spune lui Code numele fișierului; Code îl
+1. **Pe server, înaintea exportului** (Code): versiunea de pe server = commitul de la birou (`trimite-versiunea.sh`);
+   `pe-server.sh stare`; numărul propunerilor de import neconfirmate din baza de la birou (doar citire — dacă sunt,
+   Ionuț hotărăște întâi ce face cu ele); `pe-server.sh restaureaza --pune-deoparte` — datele de probă sunt puse
+   deoparte (nu șterse), aplicația e oprită, baza și folderul de date rămân goale. Baza goală poartă ordonarea din
+   setare. Abia când serverul e gol și gata e chemat Ionuț: între export și dovadă trec minute, nu ore. De aici până
+   la trimitere nu se mai comite nimic: softul de la birou trebuie să rămână la commitul de pe server.
+2. **La birou** (Ionuț), în ordinea aceasta: dezactivează contul de test, ca pe internet să nu ajungă activ nicio
+   clipă; face exportul din ecran, **o singură dată**, și îi spune lui Code numele fișierului. Code îl
    copiază în folderul de copii, în `mutare` (singurul fișier pe care îl atinge în Descărcări).
    `trimite-exportul.sh` primește doar fișiere de acolo. **După descărcare nimeni nu mai face nimic în softul de
    la birou — nici măcar o intrare în cont — până la cuvântul „Merge”**: orice rând scris după export oprește
@@ -323,8 +330,6 @@ birou nu sunt atinse: exportul și dovada doar citesc. **Mutarea nu costă nimic
    exportul și-a citit datele, deci nu e niciodată în export): dovada îl lasă deoparte, numit și numărat. Dacă între
    export și dovadă softul a luat singur cursul zilei, scriptul o spune limpede și se face un export nou: două
    minute.
-2. **Pe server**: `pe-server.sh restaureaza --pune-deoparte` — datele de probă sunt puse deoparte (nu șterse),
-   aplicația e oprită, baza și folderul de date rămân goale. Baza goală poartă ordonarea din setare.
 3. **De la birou**: `trimite-exportul.sh <fișier.zip>` — softul de la birou și cel de pe server trebuie să fie la
    același commit; migrările bazei de la birou trebuie să fie cele ale versiunii; exportul trebuie să fie la zi
    (aceleași numărători ca baza și nimic scris după el). Arată numărul **propunerilor de import neconfirmate**: după
@@ -354,6 +359,8 @@ birou nu sunt atinse: exportul și dovada doar citesc. **Mutarea nu costă nimic
    la Ionuț, care hotărăște (ce s-a scris la birou între dovadă și înghețare se trece de mână pe server); un curs nou
    luat singur de soft se spune, dar nu cere nimic. Apoi prima copie a datelor reale: `pe-server.sh copie noapte`,
    apoi `trage-copia.sh`.
+
+**Mutarea s-a făcut la 26 decembrie 2026** (`docs/verificari/S36-mutarea.md`).
 
 **Ce se face cu un export rămas pe server**: `muta-datele` șterge exportul la sfârșit, reușit sau nu; unul trimis și nefolosit
 (mutarea amânată după `trimite-exportul.sh`) rămâne în folderul mutării, citibil doar de root — și poartă parolele

@@ -1,0 +1,45 @@
+Portul 4000: nu răspunde.
+Portul 5173: nu răspunde.
+Semnul de înghețare: pus.
+   Softul s-a mutat la https://app.roofdata.ro, la 26.12.2026.
+   Pe acest calculator nu se mai lucreaza: datele de aici sunt cele din ziua mutarii.
+   Dezghetarea se face doar la intoarcerea la birou (instalare/README.md).
+1. Dovada bazei de la birou, din nou (doar citire), cu același export
+Dovada (Windows): 46 tabele, 14564 rânduri, 33 migrări, 182 fișiere (175426484 octeți); numite în bază și negăsite: 0.
+Lăsate deoparte (în afara numărătorilor și a sumelor): jurnal_intrare — 1 rând de jurnal al exporturilor (entitatea „Export”), scris la sau după clipa exportului (2026-12-26T08:09:47.452Z).
+Scrise sau schimbate în bază după clipa exportului: nimic.
+   în afara acestei întrebări: contor_serie.updatedAt — softul scrie clipa contorului direct în SQL, cu ora bazei, nu în UTC; un număr dat după export vine mereu cu oferta lui, care e prinsă.
+Propunerile de import, pe stări: ANULATA: 1; CONFIRMATA: 2.
+Propuneri de import NECONFIRMATE: 0.
+Migrările: 33 aplicate bazei, 33 în versiune.
+Exportul față de bază: aceleași numărători, la toate tabelele; fișierele: aceleași.
+2. Compararea cu dovada păstrată la trimitere
+Baza: 46 de tabele comparate (trimitere: 17.11, libc: English_United States.1252; înghețare: 17.11, libc: English_United States.1252).
+   toate tabelele: același număr de rânduri și aceeași sumă de control.
+Migrările: trimitere 33, înghețare 33 — aceleași.
+Contoarele seriilor: 5 serii — ultimul număr dat, la fel. [seriile și numerele, scoase din urmă: sunt date]
+Ce nu trece prin export:
+   _prisma_migrations: trimitere 33 rânduri, înghețare 33 — evidența migrărilor o scrie fiecare instalare pentru ea: se compară ca listă (numele și suma fiecărei migrări).
+   session: trimitere 2101 rânduri, înghețare 2101 — sesiunile de intrare nu se mută: după mutare fiecare intră din nou, cu parola lui.
+   coloana import_propunere.randuri (3 rânduri la trimitere): exportul nu poartă rândurile brute ale propunerilor de import (sunt mari; fișierele brute sunt pe disc); propunerea restaurată e marcată și nu se mai poate confirma.
+   jurnal_intrare: lăsate deoparte la trimitere 1 rând de jurnal al exporturilor (entitatea „Export”), scris la sau după clipa exportului (2026-12-26T08:09:47.452Z) — nu intră în numărători și în sume.
+Scrise sau schimbate la trimitere după clipa exportului: nimic.
+   jurnal_intrare: lăsate deoparte la înghețare 1 rând de jurnal al exporturilor (entitatea „Export”), scris la sau după clipa exportului (2026-12-26T08:09:47.452Z) — nu intră în numărători și în sume.
+Scrise sau schimbate la înghețare după clipa exportului: nimic.
+Fișierele: exportul (182 fișiere, 175426484 octeți) față de înghețare (182 fișiere, 175426484 octeți) — aceleași, cu aceleași sume.
+   folderul de date de la trimitere față de export: aceleași fișiere; fișiere de lucru (sărite de export): 0 (0 octeți).
+Fișierele numite în bază, la trimitere: 153, din care negăsite pe disc: 0.
+   oferta_document.fisier: 149 numite, 149 găsite, 0 negăsite (scrise ca pe Windows: 149; ca pe Linux: 0).
+   comanda_atasament.fisier: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 1; ca pe Linux: 0).
+   firma.logo: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 1).
+   firma.sablonBilka: 2 numite, 2 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 2).
+   pe disc, nenumite de niciun rând: import: 29.
+Fișierele numite în bază, la înghețare: 153, din care negăsite pe disc: 0.
+   oferta_document.fisier: 149 numite, 149 găsite, 0 negăsite (scrise ca pe Windows: 149; ca pe Linux: 0).
+   comanda_atasament.fisier: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 1; ca pe Linux: 0).
+   firma.logo: 1 numite, 1 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 1).
+   firma.sablonBilka: 2 numite, 2 găsite, 0 negăsite (scrise ca pe Windows: 0; ca pe Linux: 2).
+   pe disc, nenumite de niciun rând: import: 29.
+Propunerile de import la trimitere, pe stări: ANULATA: 1; CONFIRMATA: 2.
+REZULTAT: la fel — tot ce e în prima dovadă e și în a doua.
+LA FEL: între dovada trimisă și înghețare nu s-a scris nimic în baza de la birou. Se trece în JURNAL.
