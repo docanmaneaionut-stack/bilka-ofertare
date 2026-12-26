@@ -1,0 +1,83 @@
+Baza: ofertare_dev · schema test_proba_telefon
+Schema rulării: migrările…
+Datele de probă:
+    Baza: ofertare_dev · schema test_proba_telefon
+    Listele din seed: 9 categorii de ofertă, 27 valori în listele de opțiuni, 228 rânduri în corespondența formularului Bilka.
+    Conturi de Admin general: contul de probă al lui Ionuț (parola de început trebuie schimbată) și contul de rezervă.
+    Catalogul Bilka: 3425 produse, lista de preț „Bilka v10 — date de probă” activă; 87 rânduri în listele implicite.
+    Firme de probă: 2. Conturi de probă: 7, pe rolurile ADMINISTRATOR, AGENT, COLABORATOR, CONTABILITATE, GESTIUNE.
+    Parolele de început nu au fost scrise nicăieri (lipsește PROBA_FISIER_PAROLE): conturile de probă nu au parolă cunoscută.
+    Contul de măsurătoare: agent1@proba.local, cu parola dată prin PROBA_PAROLA.
+    Șablonul formularului Bilka: cel de referință din depozit (Formular comanda v10    03.06.2026.XLSM), la ambele firme.
+    Oferta-model E01: total 17000.00 lei — ca în etalon (zero diferențe).
+    Oferta-model E02: total 17205.32 lei — ca în etalon (zero diferențe).
+    Oferta-model E04: total 17000.00 lei — ca în etalon (zero diferențe).
+    Oferta-model E08: total 17000.00 lei — ca în etalon (zero diferențe).
+    Oferta-model E12: total 17281.75 lei — ca în etalon (zero diferențe).
+    Oferta lungă a probei: 68 linii, cu supliment.
+    Datele de probă sunt puse.
+Programul merge pe 4010.
+OK   Chrome citește manifestul, fără nicio eroare — []
+OK   Chrome nu găsește niciun motiv pentru care aplicația nu s-ar putea instala — []
+OK   (martor) fără manifest, Chrome spune de ce nu se poate — manifest-parsing-or-network-error, start-url-not-valid, manifest-missing-name-or-short-name, manifest-display-not-supported, manifest-missing-suitable-icon, no-acceptable-icon
+OK   Admin general · /zona-tehnica/compartimente: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Agent · /oferte: se iese din pagină — 3 legături, „Ieși din cont” la vedere
+OK   Admin general · /oferte: se iese din pagină — 4 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/liste: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Agent · /oferte/noua: se iese din pagină — 4 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/produse: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Agent · /oferte/afla-pret: se iese din pagină — 4 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/culori: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/import: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/variante-profil: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/garantii: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/trepte: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/liste-implicite: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Agent · /oferte/:id: se iese din pagină — 4 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/optiuni-liste: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/categorii-oferta: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Agent · /comenzi: se iese din pagină — 3 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/firme: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/referinte/corespondenta-formular-bilka: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Agent · /vanzari: se iese din pagină — 3 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/export: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Agent · /cont: se iese din pagină — 3 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/utilizatori: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/curs: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/calcul-proba: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /cont: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/server: se iese din pagină — 19 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/liste/:id: se iese din pagină — 20 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/compartimente/:id: se iese din pagină — 20 legături, „Ieși din cont” la vedere
+OK   Admin general · /comenzi: se iese din pagină — 4 legături, „Ieși din cont” la vedere
+OK   Admin general · /zona-tehnica/produse/nou: se iese din pagină — 20 legături, „Ieși din cont” la vedere
+OK   Admin general · /comenzi/fisa-soferului: se iese din pagină — 5 legături, „Ieși din cont” la vedere
+OK   Admin general · /comenzi/paleti: se iese din pagină — 5 legături, „Ieși din cont” la vedere
+OK   Admin general · /vanzari: se iese din pagină — 4 legături, „Ieși din cont” la vedere
+OK   pagina ofertei arată PDF-ul și formularul Bilka — Formular Bilka F6 · Descarcă · Formular Bilka F5 · Descarcă · Formular Bilka F4 · Descarcă · Formular Bilka F3 · Descarcă · Formular Bilka F2 · Descarcă · Formular Bilka F1 · Descarcă · Deviz ofertă · Descarcă
+OK   „Formular Bilka F6”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F6.xlsm"
+OK   „Descarcă”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F6.xlsm"
+OK   „Formular Bilka F5”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F5.xlsm"
+OK   „Descarcă”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F5.xlsm"
+OK   „Formular Bilka F4”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F4.xlsm"
+OK   „Descarcă”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F4.xlsm"
+OK   „Formular Bilka F3”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F3.xlsm"
+OK   „Descarcă”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F3.xlsm"
+OK   „Formular Bilka F2”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F2.xlsm"
+OK   „Descarcă”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F2.xlsm"
+OK   „Formular Bilka F1”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F1.xlsm"
+OK   „Descarcă”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-F1.xlsm"
+OK   „Deviz ofertă”: se deschide separat, softul rămâne pe pagina lui — inline; filename="DMG-0007-oferta-2026-12-26-23-25-16.pdf"
+OK   „Descarcă”: se descarcă, softul rămâne pe pagina lui — attachment; filename="DMG-0007-oferta-2026-12-26-23-25-16.pdf"
+OK   la revenire, cu aceeași versiune (răspunsul adevărat al serverului): nicio bandă
+OK   la revenire, fără răspuns: nicio bandă
+OK   la revenire, cu altă versiune: banda, cu butonul ei — A apărut o versiune nouă Reîncarcă
+OK   banda stă jos, în ecran, și nu acoperă sfârșitul paginii — {"banda":800,"jos":844,"ultim":756,"ecran":844,"latime":0}
+OK   nu reîncarcă singură
+OK   „Reîncarcă” reîncarcă pagina, iar banda dispare
+OK   pagina ofertei, cu ceva nesalvat: „Reîncarcă” întreabă întâi; dacă omul rămâne, nu pierde nimic — beforeunload; în câmp: FocșaniCeva nesalvat
+OK   „Ieși din cont” duce la intrare
+Schema test_proba_telefon: ștearsă.
+Folderul de date al rulării: șters.
+
+60 / 60 verificări trecute

@@ -51,6 +51,19 @@ async function cerere<T>(cale: string, optiuni?: RequestInit): Promise<T> {
   return raspuns.json() as Promise<T>;
 }
 
+// punctul 60.4: versiunea softului de pe server, sau null cand nu se poate afla (fara semnal, server oprit, baza care
+// nu raspunde). Nu trece prin „cerere”: o intrebare fara raspuns nu e o eroare de aratat omului.
+export async function versiuneaServerului(): Promise<string | null> {
+  try {
+    const raspuns = await fetch(`${BAZA_API}/api/sanatate`, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (!raspuns.ok) return null;
+    const corp = (await raspuns.json()) as { versiune?: { commit?: unknown } };
+    return typeof corp.versiune?.commit === "string" && corp.versiune.commit !== "" ? corp.versiune.commit : null;
+  } catch {
+    return null;
+  }
+}
+
 export function obtineUtilizatorCurent() {
   return cerere<{ utilizator: Utilizator }>("/api/auth/me");
 }
