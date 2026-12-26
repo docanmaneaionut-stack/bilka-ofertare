@@ -1,0 +1,3 @@
+Softul s-a mutat la https://app.roofdata.ro, la 26.12.2026.
+Pe acest calculator nu se mai lucreaza: datele de aici sunt cele din ziua mutarii.
+Dezghetarea se face doar la intoarcerea la birou (instalare/README.md).
