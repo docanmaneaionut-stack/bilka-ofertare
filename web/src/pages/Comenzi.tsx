@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   apiComenzi,
@@ -18,15 +18,19 @@ import {
   type RandComanda,
   type StatusLogistic,
 } from "../api";
+import { CardLista, Valoare } from "../components/CardLista";
 import { DialogLivrareBilka } from "../components/DialogLivrareBilka";
 import { LegaturaDocument } from "../components/LegaturaDocument";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { perioadaRo } from "../lib/dataAzi";
 import { euro, lei, textRo } from "../lib/numere";
+import { usePeTelefon } from "../lib/peTelefon";
+import { faraModelDublat } from "../lib/textLista";
 import { useRandTras } from "../lib/randTras";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
 import { CorectieComanda } from "./comenzi/CorectieComanda";
+import { Caseta, CaseteStranse, casetaDeLucru, RandCaseta, sumarCaseta, textFormulare, type Casete, type IdCaseta } from "./comenzi/Caseta";
 import { CasetaIncasari } from "./comenzi/Incasari";
 import { AlegeMetoda } from "./comenzi/AlegeMetoda";
 import { mentiuneOfertaVeche } from "./oferta/ofertaVeche";
@@ -52,8 +56,13 @@ function perioadaInDate(p: Perioada, deLa: string, panaLa: string): { deLa?: str
 
 const dataOra = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("ro-RO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
 
+// S37 (M23, pct. 5): „Doc. ▾” si „+ Încasare” de pe cardul de telefon deschid comanda la caseta lor. „nr” creste la fiecare
+// atingere, ca a doua sa duca tot acolo.
+type CerereCaseta = { id: string; caseta: "documente" | "incasari"; nr: number };
+
 export function Comenzi() {
   const eu = useUtilizator();
+  const telefon = usePeTelefon();
   const adminGeneral = eu.rol === "ADMIN_GENERAL";
   const administrator = eu.rol === "ADMINISTRATOR";
   const gestiune = eu.rol === "GESTIUNE";
@@ -83,6 +92,7 @@ export function Comenzi() {
   const [rezultat, setRezultat] = useState<ListaComenzi | null>(null);
   const [eroare, setEroare] = useState<string | null>(null);
   const [deschisa, setDeschisa] = useState<string | null>(null);
+  const [cerere, setCerere] = useState<CerereCaseta | null>(null);
   const [selectate, setSelectate] = useState<Set<string>>(new Set());
   const [formularManual, setFormularManual] = useState(false);
   const [versiune, setVersiune] = useState(0);
@@ -112,6 +122,14 @@ export function Comenzi() {
   const n = rezultat?.numaratori;
   const totalPagini = rezultat ? Math.max(1, Math.ceil(rezultat.total / rezultat.pageSize)) : 1;
   const reincarca = () => setVersiune((v) => v + 1);
+  const comuta = (id: string) => {
+    setCerere(null);
+    setDeschisa(deschisa === id ? null : id);
+  };
+  const deschideLa = (id: string, caseta: CerereCaseta["caseta"]) => {
+    setCerere({ id, caseta, nr: (cerere?.nr ?? 0) + 1 });
+    setDeschisa(id);
+  };
   const comutaSelectie = (id: string) =>
     setSelectate((s) => {
       const nou = new Set(s);
@@ -260,8 +278,8 @@ export function Comenzi() {
       {rezultat && rezultat.total > 0 && (
         <>
           <div className="tabel-invelis">
-            <table className="tabel tabel-comenzi">
-              <thead>
+            <table className={`tabel tabel-comenzi${telefon ? " cu-carduri" : ""}`}>
+              <thead hidden={telefon}>
                 <tr>
                   <th className="col-optional"></th>
                   <th>Nr. · data</th>
@@ -277,7 +295,7 @@ export function Comenzi() {
               </thead>
               <tbody>
                 {rezultat.comenzi.map((c) => (
-                  <RandComandaTr key={c.id} comanda={c} vedeAgent={vedeAgent} deschisa={deschisa === c.id} selectata={selectate.has(c.id)} onSelecteaza={() => comutaSelectie(c.id)} onComuta={() => setDeschisa(deschisa === c.id ? null : c.id)} onSchimbat={reincarca} />
+                  <RandComandaTr key={c.id} comanda={c} vedeAgent={vedeAgent} deschisa={deschisa === c.id} selectata={selectate.has(c.id)} onSelecteaza={() => comutaSelectie(c.id)} onComuta={() => comuta(c.id)} onSchimbat={reincarca} cerere={cerere?.id === c.id ? cerere : null} onDeschideLa={(caseta) => deschideLa(c.id, caseta)} />
                 ))}
               </tbody>
             </table>
@@ -352,10 +370,111 @@ function Responsabil({ c }: { c: RandComanda }) {
   );
 }
 
-function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaza, onComuta, onSchimbat }: { comanda: RandComanda; vedeAgent: boolean; deschisa: boolean; selectata: boolean; onSelecteaza: () => void; onComuta: () => void; onSchimbat: () => void }) {
+// S37 („Greșeli de afișare”, pct. 4): „T8 T8 perete” se arata „T8 perete”; rezumatul scris de om ramane cum e
+const rezumatPeEcran = (c: { manuala: boolean; rezumat: string }) => (c.manuala ? c.rezumat : faraModelDublat(c.rezumat));
+
+function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaza, onComuta, onSchimbat, cerere, onDeschideLa }: { comanda: RandComanda; vedeAgent: boolean; deschisa: boolean; selectata: boolean; onSelecteaza: () => void; onComuta: () => void; onSchimbat: () => void; cerere: CerereCaseta | null; onDeschideLa: (caseta: CerereCaseta["caseta"]) => void }) {
   void vedeAgent;
+  const eu = useUtilizator();
+  const telefon = usePeTelefon();
   // S30 (BUG-23): ce s-a corectat dupa creare la comanda manuala - asterisc rosu
   const corectat = campuriCorectate(c);
+  const rezumat = textRo(rezumatPeEcran(c));
+  const detaliu = deschisa && (
+    <tr className="detaliu-comanda">
+      <td colSpan={10}>
+        <DetaliuComanda id={c.id} onSchimbat={onSchimbat} cerere={cerere} />
+      </td>
+    </tr>
+  );
+  // S37 (M23): pe telefon, cardul. Numele agentului nu apare (il spune seria), in afara de comanda manuala a altui cont.
+  if (telefon) {
+    const corectare = <span className="asterisc">*</span>;
+    const cuRest = Number(c.incasare.restLei) > 0;
+    // incasarile le noteaza doar Administratorul firmei comenzii (regula serverului, care ramane cea care hotaraste)
+    const poateNota = eu.rol === "ADMINISTRATOR" && eu.firmaId === c.firma.id;
+    return (
+      <>
+        <tr className={`selectabil ${deschisa ? "deschisa" : ""}`} onClick={onComuta}>
+          <td>
+            <CardLista
+              bifa={
+                <label className="card-bifa" onClick={(e) => e.stopPropagation()}>
+                  <input type="checkbox" checked={selectata} onChange={onSelecteaza} aria-label={`selectează ${c.numarComplet}`} />
+                </label>
+              }
+              numar={c.numarComplet}
+              data={dataRo(c.data)}
+              marcaje={
+                <>
+                  {c.manuala && <span className="eticheta-manuala">manuală</span>}
+                  {c.neidentificata && <span className="eticheta-neidentificata">neidentificată</span>}
+                </>
+              }
+              status={<span className={`status-logistic ${c.statusLogistic}`}>{c.statusLogisticEticheta}</span>}
+              legatura={c.completareLa && `↳ completare la ${c.completareLa.numarComplet}`}
+              client={c.client.nume}
+              totalLei={
+                <>
+                  {lei(c.totalLei)}
+                  {(c.pretAjustat || corectat.total) && corectare}
+                </>
+              }
+              totalEur={Number(c.totalCuTvaEur) > 0 && euro(c.totalCuTvaEur)}
+              loc={
+                <>
+                  {[c.client.localitate, c.client.telefon].filter(Boolean).join(" · ")}
+                  {corectat.lucrare && corectare}
+                </>
+              }
+              rezumat={
+                <>
+                  {rezumat}
+                  {corectat.rezumat && corectare}
+                </>
+              }
+              butoane={
+                <>
+                  <button className="buton secundar mic" onClick={onComuta}>
+                    {deschisa ? "Închide ▴" : "Deschide ▾"}
+                  </button>
+                  <button className="buton secundar mic" onClick={() => onDeschideLa("documente")}>
+                    Doc. ▾
+                  </button>
+                  {cuRest && poateNota && (
+                    <button className="buton mic" onClick={() => onDeschideLa("incasari")}>
+                      + Încasare
+                    </button>
+                  )}
+                </>
+              }
+            >
+              {c.manuala && c.contAlocat && c.contAlocat.id !== eu.id && <Valoare nume="Pentru:">{c.contAlocat.nume}</Valoare>}
+              <div className="card-valoare">
+                {cuRest && (
+                  <>
+                    <span className="card-nume">Încasat</span> {lei(c.incasare.incasatLei)} · <span className="card-nume">rest</span> {lei(c.incasare.restLei)}{" "}
+                  </>
+                )}
+                <span className={`status-incasare ${c.incasare.status}`}>{c.incasare.eticheta}</span>
+              </div>
+              <Valoare nume="Avans propus">{c.incasare.propuse > 0 && `${lei(c.incasare.propuseLei)} — de confirmat`}</Valoare>
+              <Valoare nume="Metoda de plată:">{c.metodaPlata}</Valoare>
+              <Valoare nume="Livrare:">
+                {c.statusLogistic === "LIVRAT" ? `livrat ${dataRo(c.livratLa)}` : [c.livrare.indicatii ?? "de programat", c.livrare.data ? `ziua: ${dataRo(c.livrare.data)}` : null].filter(Boolean).join(" · ")}
+              </Valoare>
+              {c.livrareBilka?.text && <div className="eticheta-livrare-bilka">{c.livrareBilka.text}</div>}
+              <Valoare nume="Lipsă:">{c.statusLogistic === "RECEPTIONAT_PARTIAL" && c.notaLipsuri}</Valoare>
+              <Valoare nume="Montator:">{c.montator && [c.montator.nume, c.montator.telefon].filter(Boolean).join(" · ")}</Valoare>
+              <Valoare nume="Recomandare:">{c.recomandare?.nume}</Valoare>
+              <Valoare nume="Comision recomandare:">{c.comision && `${lei(c.comision.lei)} · ${c.comision.achitat ? "achitat" : "neachitat"}`}</Valoare>
+            </CardLista>
+          </td>
+        </tr>
+        {detaliu}
+      </>
+    );
+  }
   return (
     <>
       <tr className={`selectabil ${deschisa ? "deschisa" : ""}`}>
@@ -379,7 +498,7 @@ function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaz
           <div className="mic text-secundar">{c.client.telefon}</div>
         </td>
         <td className="rezumat-comanda" onClick={onComuta}>
-          {textRo(c.rezumat)}
+          {rezumat}
           {corectat.rezumat && <span className="asterisc" title="rezumat corectat după creare — valoarea inițială și schimbările sunt în rândul desfășurat, la „Vezi istoric”">*</span>}
         </td>
         <td className="col-optional" onClick={onComuta}>
@@ -438,13 +557,7 @@ function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaz
           </div>
         </td>
       </tr>
-      {deschisa && (
-        <tr className="detaliu-comanda">
-          <td colSpan={10}>
-            <DetaliuComanda id={c.id} onSchimbat={onSchimbat} />
-          </td>
-        </tr>
-      )}
+      {detaliu}
     </>
   );
 }
@@ -453,8 +566,12 @@ function RandComandaTr({ comanda: c, vedeAgent, deschisa, selectata, onSelecteaz
 
 const URMATOARELE: Record<StatusLogistic, StatusLogistic[]> = { COMANDAT: ["RECEPTIONAT", "RECEPTIONAT_PARTIAL"], RECEPTIONAT_PARTIAL: ["RECEPTIONAT", "LIVRAT"], RECEPTIONAT: ["LIVRAT"], LIVRAT: [] };
 
-function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void }) {
+function DetaliuComanda({ id, onSchimbat, cerere }: { id: string; onSchimbat: () => void; cerere: CerereCaseta | null }) {
+  const telefon = usePeTelefon();
   const [c, setC] = useState<ComandaDetaliu | null>(null);
+  // S37 (M24): ce casete sunt desfacute pe telefon. Se hotaraste o data, la deschidere; apoi doar omul le schimba.
+  const [desfacute, setDesfacute] = useState<Casete | null>(null);
+  const radacina = useRef<HTMLDivElement>(null);
   const [eroare, setEroare] = useState<string | null>(null);
   const [ocupat, setOcupat] = useState(false);
   // formularele din casete
@@ -483,6 +600,7 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
       .detaliu(id)
       .then((r) => {
         setC(r.comanda);
+        setDesfacute((d) => d ?? (cerere ? {} : casetaDeLucru(r.comanda)));
         setIndicatii(r.comanda.livrare.indicatii ?? "");
         setDataLivrarii(r.comanda.livrare.data ?? "");
         setFacturare({ firma: r.comanda.facturare?.firma ?? "", cui: r.comanda.facturare?.cui ?? "", adresa: r.comanda.facturare?.adresa ?? "" });
@@ -498,6 +616,17 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
     void incarca();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // S37 (M23, pct. 5): „Doc. ▾” si „+ Încasare” duc la caseta lor
+  const nr = cerere?.nr;
+  const gata = c !== null;
+  useEffect(() => {
+    if (!cerere || !gata) return;
+    setDesfacute((d) => ({ ...d, [cerere.caseta]: true }));
+    const cadru = requestAnimationFrame(() => radacina.current?.querySelector(`[data-caseta="${cerere.caseta}"]`)?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(cadru);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nr, gata]);
 
   const ruleaza = async (f: () => Promise<unknown>) => {
     setOcupat(true);
@@ -518,457 +647,520 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
   const istoricStatus = c.istoric.filter((i) => i.tip === "status" || i.tip === "lipsuri");
   const altIstoric = c.istoric.filter((i) => i.tip !== "status" && i.tip !== "lipsuri");
 
-  return (
-    <div className="casete-comanda">
-      <div style={{ gridColumn: "1 / -1" }}>
-        <Responsabil c={c} />
+  const butonFacturare = d.detalii && !editFacturare && (
+    <button className="buton secundar mic" onClick={() => setEditFacturare(true)}>
+      Date de facturare diferite
+    </button>
+  );
+  const formularFacturare = editFacturare && (
+    <form
+      className="formular-mic"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        void ruleaza(() => apiComenzi.facturare(c.id, { firma: facturare.firma.trim() || null, cui: facturare.cui.trim() || null, adresa: facturare.adresa.trim() || null })).then(() => setEditFacturare(false));
+      }}
+    >
+      <Camp eticheta="Firma">
+        <input value={facturare.firma} onChange={(e) => setFacturare({ ...facturare, firma: e.target.value })} />
+      </Camp>
+      <Camp eticheta="CUI">
+        <input value={facturare.cui} onChange={(e) => setFacturare({ ...facturare, cui: e.target.value })} />
+      </Camp>
+      <Camp eticheta="Adresa">
+        <input value={facturare.adresa} onChange={(e) => setFacturare({ ...facturare, adresa: e.target.value })} />
+      </Camp>
+      <div className="actiuni">
+        <button className="buton mic" disabled={ocupat}>
+          Salvează
+        </button>
+        <button type="button" className="buton secundar mic" onClick={() => setEditFacturare(false)}>
+          Renunță
+        </button>
       </div>
-      <CorectieComanda
-        c={c}
-        dupa={async () => {
-          await incarca();
-          onSchimbat();
-        }}
-      />
-      {eroare && (
+    </form>
+  );
+  const formulareBilka = c.ofertaId && (
+    <p>
+      <strong>Formular Bilka:</strong> {textFormulare(c.formulareBilka)}
+    </p>
+  );
+  const listaDocumente = c.documente.length > 0 && (
+    <ul className="lista-documente">
+      {c.documente.map((doc) => (
+        <li key={doc.id}>
+          <LegaturaDocument cale={apiComenzi.caleDocument(c.id, doc.id)} nume={doc.eticheta}>
+            {doc.eticheta}
+            {doc.formularNr ? ` F${doc.formularNr}` : ""}
+            {doc.versiune > 1 ? ` · v${doc.versiune}` : ""}
+          </LegaturaDocument>
+          <span className="mic text-secundar">
+            {" "}
+            · {dataRo(doc.generatLa)}
+            {doc.transmisLa ? ` · transmis ${dataRo(doc.transmisLa)}` : ""}
+            {doc.peOfertaVeche ? <span className="marcaj-oferta-veche"> · {mentiuneOfertaVeche(doc)}</span> : null}
+            {doc.peNecesarulVechi ? " · ⚠ generat pe necesarul vechi" : ""}
+            {doc.inainteDeSchimbareaLivrarii ? " · ⚠ generat înainte de schimbarea livrării" : ""}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  const butoaneDocumente = d.documente && (
+    <div className="actiuni" style={{ marginTop: 8, gap: 6, flexWrap: "wrap" }}>
+      <button className="buton secundar mic" disabled={ocupat} onClick={() => void ruleaza(() => apiComenzi.genereazaDocument(c.id, "TABEL_FACTURARE"))} title="generează tabelul de facturare al ofertei comandate">
+        Tabel de facturare
+      </button>
+      <button className="buton secundar mic" disabled={ocupat} onClick={() => void ruleaza(() => apiComenzi.genereazaDocument(c.id, "DETALIATA"))} title="generează oferta detaliată (cu panotaj și coloana „Primit”)">
+        Ofertă detaliată
+      </button>
+    </div>
+  );
+  const faraDocumente = !c.ofertaId && c.documente.length === 0 && <p className="mic text-secundar">Comandă manuală: documentele ofertei nu există; atașamentele sunt în caseta Observații.</p>;
+  const comuta = (caseta: IdCaseta) => setDesfacute((x) => ({ ...x, [caseta]: !x?.[caseta] }));
+
+  return (
+    <CaseteStranse value={{ desfacute: desfacute ?? {}, comuta }}>
+      <div className="casete-comanda" ref={radacina}>
         <div style={{ gridColumn: "1 / -1" }}>
-          <Mesaj tip="eroare">{eroare}</Mesaj>
+          <Responsabil c={c} />
+          {/* S37: pe cardul de telefon rezumatul are cel mult doua randuri, iar adresa nu e; aici sunt intregi */}
+          {telefon && (
+            <div className="despre-comanda">
+              {textRo(rezumatPeEcran(c))}
+              {c.client.adresa && (
+                <div>
+                  <strong>Adresa lucrării:</strong> {c.client.adresa}
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      )}
-      <CasetaIncasari
-        c={c}
-        ocupat={ocupat}
-        ruleaza={ruleaza}
-        ajustare={
-          <AjustarePret
+        <CorectieComanda
+          c={c}
+          dupa={async () => {
+            await incarca();
+            onSchimbat();
+          }}
+        />
+        {eroare && (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <Mesaj tip="eroare">{eroare}</Mesaj>
+          </div>
+        )}
+        <CasetaIncasari
+          c={c}
+          ocupat={ocupat}
+          ruleaza={ruleaza}
+          cerereFormular={cerere?.caseta === "incasari" ? cerere.nr : 0}
+          ajustare={
+            <AjustarePret
+              c={c}
+              dupa={async () => {
+                await incarca();
+                onSchimbat();
+              }}
+            />
+          }
+        />
+
+        <Caseta id="livrare" titlu="Livrare și facturare" sumar={sumarCaseta(c, "livrare")}>
+          <RandCaseta
+            nume="Livrare"
+            dedesubt
+            actiune={
+              d.livrare &&
+              !editLivrare && (
+                <button className="buton secundar mic" onClick={() => setEditLivrare(true)}>
+                  Programează livrarea
+                </button>
+              )
+            }
+          >
+            {c.livrare.indicatii ?? <span className="text-secundar">de programat</span>}
+            {c.livrare.data ? ` · ziua: ${dataRo(c.livrare.data)}` : ""}
+            {c.livrare.nume && (
+              <span className="mic text-secundar">
+                {" "}
+                — {c.livrare.nume}, {dataOra(c.livrare.la)}
+              </span>
+            )}
+            {c.livratLa ? <span className="mic text-secundar"> · livrat {dataOra(c.livratLa)}</span> : ""}
+          </RandCaseta>
+          {editLivrare && (
+            <form
+              className="formular-mic"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                void ruleaza(() => apiComenzi.livrare(c.id, indicatii.trim() || null, dataLivrarii || null)).then(() => setEditLivrare(false));
+              }}
+            >
+              <Camp eticheta="Indicații de livrare">
+                <input value={indicatii} onChange={(e) => setIndicatii(e.target.value)} placeholder="ex. marți după 14:00, sună înainte" />
+              </Camp>
+              <Camp eticheta="Ziua livrării">
+                <input type="date" value={dataLivrarii} onChange={(e) => setDataLivrarii(e.target.value)} />
+              </Camp>
+              <div className="actiuni">
+                <button className="buton mic" disabled={ocupat}>
+                  Salvează
+                </button>
+                <button type="button" className="buton secundar mic" onClick={() => setEditLivrare(false)}>
+                  Renunță
+                </button>
+              </div>
+            </form>
+          )}
+          {telefon && (c.livrareBilka?.text || d.livrareBilka) && (
+            <RandCaseta
+              nume="Livrarea de la Bilka"
+              actiune={
+                d.livrareBilka && (
+                  <button className="buton secundar mic" onClick={() => setDialogLivrareBilka(true)}>
+                    {c.livrareBilka?.text ? "Schimbă" : "Alege…"}
+                  </button>
+                )
+              }
+            >
+              {c.livrareBilka?.text ? <span className="eticheta-livrare-bilka">{c.livrareBilka.text}</span> : <span className="text-secundar">{c.livrareBilka ? "la depozit" : "nealeasă"}</span>}
+            </RandCaseta>
+          )}
+          {!telefon && (c.livrareBilka?.text || d.livrareBilka) && (
+            <p>
+              {c.livrareBilka?.text && <span className="eticheta-livrare-bilka">{c.livrareBilka.text}</span>}
+              {d.livrareBilka && (
+                <button className="buton secundar mic" style={{ marginLeft: c.livrareBilka?.text ? 8 : 0 }} onClick={() => setDialogLivrareBilka(true)}>
+                  {c.livrareBilka?.text ? "Schimbă" : "Livrarea de la Bilka…"}
+                </button>
+              )}
+            </p>
+          )}
+          <MontatorExecutie
             c={c}
             dupa={async () => {
               await incarca();
               onSchimbat();
             }}
           />
-        }
-      />
-
-      <section className="caseta">
-        <h4>Livrare și facturare</h4>
-        <p>
-          <strong>Livrare:</strong> {c.livrare.indicatii ?? <span className="text-secundar">de programat</span>}
-          {c.livrare.data ? ` · ziua: ${dataRo(c.livrare.data)}` : ""}
-          {c.livrare.nume && (
-            <span className="mic text-secundar">
-              {" "}
-              — {c.livrare.nume}, {dataOra(c.livrare.la)}
-            </span>
+          {dialogLivrareBilka && (
+            <DialogLivrareBilka
+              initial={c.livrareBilka}
+              localitateImplicita={c.client.localitate}
+              telefonImplicit={c.client.telefon}
+              etichetaConfirmare="Salvează"
+              cuMentiuni
+              nota="Schimbarea se notează în istoricul comenzii. Formularele Bilka generate până acum rămân, marcate."
+              onConfirma={async (alegere, mentiuni) => {
+                await apiComenzi.livrareBilka(c.id, alegere, mentiuni);
+                setDialogLivrareBilka(false);
+                await incarca();
+                onSchimbat();
+              }}
+              onRenunta={() => setDialogLivrareBilka(false)}
+            />
           )}
-          {c.livratLa ? <span className="mic text-secundar"> · livrat {dataOra(c.livratLa)}</span> : ""}
-        </p>
-        {d.livrare && !editLivrare && (
-          <button className="buton secundar mic" onClick={() => setEditLivrare(true)}>
-            Programează livrarea
-          </button>
-        )}
-        {editLivrare && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void ruleaza(() => apiComenzi.livrare(c.id, indicatii.trim() || null, dataLivrarii || null)).then(() => setEditLivrare(false));
-            }}
+          <RandCaseta
+            nume="Locația"
+            actiune={
+              d.locatie &&
+              !editLocatie && (
+                <button className="buton secundar mic" style={{ marginLeft: 8 }} onClick={() => setEditLocatie(true)}>
+                  {c.locatieUrl ? "Schimbă" : "Adaugă link"}
+                </button>
+              )
+            }
           >
-            <Camp eticheta="Indicații de livrare">
-              <input value={indicatii} onChange={(e) => setIndicatii(e.target.value)} placeholder="ex. marți după 14:00, sună înainte" />
-            </Camp>
-            <Camp eticheta="Ziua livrării">
-              <input type="date" value={dataLivrarii} onChange={(e) => setDataLivrarii(e.target.value)} />
-            </Camp>
-            <div className="actiuni">
-              <button className="buton mic" disabled={ocupat}>
-                Salvează
-              </button>
-              <button type="button" className="buton secundar mic" onClick={() => setEditLivrare(false)}>
-                Renunță
-              </button>
-            </div>
-          </form>
-        )}
-        {(c.livrareBilka?.text || d.livrareBilka) && (
-          <p>
-            {c.livrareBilka?.text && <span className="eticheta-livrare-bilka">{c.livrareBilka.text}</span>}
-            {d.livrareBilka && (
-              <button className="buton secundar mic" style={{ marginLeft: c.livrareBilka?.text ? 8 : 0 }} onClick={() => setDialogLivrareBilka(true)}>
-                {c.livrareBilka?.text ? "Schimbă" : "Livrarea de la Bilka…"}
-              </button>
+            {c.locatieUrl ? (
+              <a href={c.locatieUrl} target="_blank" rel="noreferrer">
+                locația pe hartă
+              </a>
+            ) : (
+              <span className="text-secundar">fără link</span>
             )}
-          </p>
+          </RandCaseta>
+          {editLocatie && (
+            <form
+              className="formular-mic"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                void ruleaza(() => apiComenzi.locatie(c.id, locatieUrl.trim() || null)).then(() => setEditLocatie(false));
+              }}
+            >
+              <Camp eticheta="Adresa web a locației (http / https — din Google Maps sau WhatsApp)">
+                <input value={locatieUrl} onChange={(e) => setLocatieUrl(e.target.value)} placeholder="https://maps.app.goo.gl/…" style={{ minWidth: 320 }} />
+              </Camp>
+              <div className="actiuni">
+                <button className="buton mic" disabled={ocupat}>
+                  Salvează
+                </button>
+                <button type="button" className="buton secundar mic" onClick={() => setEditLocatie(false)}>
+                  Renunță
+                </button>
+              </div>
+            </form>
+          )}
+          <RandCaseta nume="Facturare" actiune={telefon && butonFacturare}>
+            {c.facturare ? [c.facturare.firma, c.facturare.cui, c.facturare.adresa].filter(Boolean).join(" · ") : "ca în datele clientului"}
+          </RandCaseta>
+          {telefon && formularFacturare}
+          <RandCaseta
+            nume="Palet"
+            dedesubt
+            actiune={
+              d.notaPalet &&
+              !editPalet && (
+                <button className="buton secundar mic" onClick={() => setEditPalet(true)}>
+                  {c.palet ? "Modifică nota de palet" : "Notă palet"}
+                </button>
+              )
+            }
+          >
+            {c.palet ? (
+              <>
+                {c.palet.nota}
+                <span className="mic text-secundar">
+                  {" "}
+                  — {c.palet.notatDe}, {dataOra(c.palet.notatLa)}
+                </span>{" "}
+                <span className={`eticheta-palet ${c.palet.recuperat ? "recuperat" : "nerecuperat"}`}>{c.palet.recuperat ? "recuperat" : "nerecuperat"}</span>
+                {c.palet.recuperat && c.palet.recuperatDe && (
+                  <span className="mic text-secundar">
+                    {" "}
+                    de {c.palet.recuperatDe}, {dataOra(c.palet.recuperatLa)}
+                  </span>
+                )}
+                {d.statusPalet && (
+                  <label className="mic" style={{ marginLeft: 8 }}>
+                    <input type="checkbox" checked={c.palet.recuperat} disabled={ocupat} onChange={(e) => void ruleaza(() => apiComenzi.paletRecuperat(c.id, e.target.checked))} /> recuperat
+                  </label>
+                )}
+              </>
+            ) : (
+              <span className="text-secundar">fără notă de palet</span>
+            )}
+          </RandCaseta>
+          {editPalet && (
+            <form
+              className="formular-mic"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                void ruleaza(() => apiComenzi.notaPalet(c.id, notaPalet.trim() || null)).then(() => setEditPalet(false));
+              }}
+            >
+              <Camp eticheta="Nota de palet (ce palet a rămas și unde)">
+                <input value={notaPalet} onChange={(e) => setNotaPalet(e.target.value)} placeholder="ex. 2 paleți la client, în curte" />
+              </Camp>
+              <div className="actiuni">
+                <button className="buton mic" disabled={ocupat}>
+                  Salvează
+                </button>
+                <button type="button" className="buton secundar mic" onClick={() => setEditPalet(false)}>
+                  Renunță
+                </button>
+              </div>
+            </form>
+          )}
+          {!telefon && butonFacturare}
+          {!telefon && formularFacturare}
+          {!telefon && (
+            <>
+              {formulareBilka}
+              {butoaneDocumente}
+              {listaDocumente && (
+                <>
+                  <h4 style={{ marginTop: 10 }}>Documente</h4>
+                  {listaDocumente}
+                </>
+              )}
+              {faraDocumente}
+            </>
+          )}
+        </Caseta>
+        {telefon && (
+          <Caseta id="documente" titlu="Documente" sumar={sumarCaseta(c, "documente")}>
+            {formulareBilka}
+            {listaDocumente}
+            {butoaneDocumente}
+            {faraDocumente}
+          </Caseta>
         )}
-        <MontatorExecutie
-          c={c}
-          dupa={async () => {
-            await incarca();
-            onSchimbat();
-          }}
-        />
-        {dialogLivrareBilka && (
-          <DialogLivrareBilka
-            initial={c.livrareBilka}
-            localitateImplicita={c.client.localitate}
-            telefonImplicit={c.client.telefon}
-            etichetaConfirmare="Salvează"
-            cuMentiuni
-            nota="Schimbarea se notează în istoricul comenzii. Formularele Bilka generate până acum rămân, marcate."
-            onConfirma={async (alegere, mentiuni) => {
-              await apiComenzi.livrareBilka(c.id, alegere, mentiuni);
-              setDialogLivrareBilka(false);
+
+        <Caseta id="statusuri" titlu="Statusuri" sumar={sumarCaseta(c, "statusuri")}>
+          <ul className="lista-istoric">
+            {istoricStatus.map((i) => (
+              <li key={i.id}>
+                {i.tip === "lipsuri" ? (
+                  <>
+                    <span className="asterisc">*</span> lipsuri: {i.valoareDupa}
+                  </>
+                ) : (
+                  <strong>{i.valoareDupa}</strong>
+                )}{" "}
+                <span className="mic text-secundar">
+                  {dataOra(i.moment)} — {i.numeUtilizatorLaMoment}
+                  {i.mentiuni ? ` · ${i.mentiuni}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {d.logistic && URMATOARELE[c.statusLogistic].length > 0 && (
+            <form
+              className="formular-mic"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                if (!statusNou) return;
+                void ruleaza(() => apiComenzi.statusLogistic(c.id, statusNou, notaLipsuri.trim() || null, mentiuniStatus.trim() || null)).then(() => {
+                  setStatusNou("");
+                  setNotaLipsuri("");
+                  setMentiuniStatus("");
+                });
+              }}
+            >
+              <Camp eticheta="Status nou">
+                <select value={statusNou} onChange={(e) => setStatusNou(e.target.value as StatusLogistic | "")}>
+                  <option value="">alege…</option>
+                  {URMATOARELE[c.statusLogistic].map((s) => (
+                    <option key={s} value={s}>
+                      {ETICHETA_STATUS_LOGISTIC[s]}
+                    </option>
+                  ))}
+                </select>
+              </Camp>
+              {statusNou === "RECEPTIONAT_PARTIAL" && (
+                <Camp eticheta="Nota lipsurilor" obligatoriu>
+                  <input value={notaLipsuri} onChange={(e) => setNotaLipsuri(e.target.value)} placeholder="ce lipsește" />
+                </Camp>
+              )}
+              <Camp eticheta="Mențiuni">
+                <input value={mentiuniStatus} onChange={(e) => setMentiuniStatus(e.target.value)} />
+              </Camp>
+              <button className="buton mic" disabled={ocupat || !statusNou}>
+                Schimbă statusul
+              </button>
+            </form>
+          )}
+          <Recomandare
+            c={c}
+            dupa={async () => {
               await incarca();
               onSchimbat();
             }}
-            onRenunta={() => setDialogLivrareBilka(false)}
           />
-        )}
-        <p>
-          <strong>Locația:</strong>{" "}
-          {c.locatieUrl ? (
-            <a href={c.locatieUrl} target="_blank" rel="noreferrer">
-              locația pe hartă
-            </a>
-          ) : (
-            <span className="text-secundar">fără link</span>
-          )}
-          {d.locatie && !editLocatie && (
-            <button className="buton secundar mic" style={{ marginLeft: 8 }} onClick={() => setEditLocatie(true)}>
-              {c.locatieUrl ? "Schimbă" : "Adaugă link"}
-            </button>
-          )}
-        </p>
-        {editLocatie && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void ruleaza(() => apiComenzi.locatie(c.id, locatieUrl.trim() || null)).then(() => setEditLocatie(false));
-            }}
-          >
-            <Camp eticheta="Adresa web a locației (http / https — din Google Maps sau WhatsApp)">
-              <input value={locatieUrl} onChange={(e) => setLocatieUrl(e.target.value)} placeholder="https://maps.app.goo.gl/…" style={{ minWidth: 320 }} />
-            </Camp>
-            <div className="actiuni">
-              <button className="buton mic" disabled={ocupat}>
-                Salvează
-              </button>
-              <button type="button" className="buton secundar mic" onClick={() => setEditLocatie(false)}>
-                Renunță
-              </button>
-            </div>
-          </form>
-        )}
-        <p>
-          <strong>Facturare:</strong> {c.facturare ? [c.facturare.firma, c.facturare.cui, c.facturare.adresa].filter(Boolean).join(" · ") : "ca în datele clientului"}
-        </p>
-        <p>
-          <strong>Palet:</strong>{" "}
-          {c.palet ? (
-            <>
-              {c.palet.nota}
-              <span className="mic text-secundar">
-                {" "}
-                — {c.palet.notatDe}, {dataOra(c.palet.notatLa)}
-              </span>{" "}
-              <span className={`eticheta-palet ${c.palet.recuperat ? "recuperat" : "nerecuperat"}`}>{c.palet.recuperat ? "recuperat" : "nerecuperat"}</span>
-              {c.palet.recuperat && c.palet.recuperatDe && (
-                <span className="mic text-secundar">
-                  {" "}
-                  de {c.palet.recuperatDe}, {dataOra(c.palet.recuperatLa)}
-                </span>
-              )}
-              {d.statusPalet && (
-                <label className="mic" style={{ marginLeft: 8 }}>
-                  <input type="checkbox" checked={c.palet.recuperat} disabled={ocupat} onChange={(e) => void ruleaza(() => apiComenzi.paletRecuperat(c.id, e.target.checked))} /> recuperat
-                </label>
-              )}
-            </>
-          ) : (
-            <span className="text-secundar">fără notă de palet</span>
-          )}
-        </p>
-        {d.notaPalet && !editPalet && (
-          <button className="buton secundar mic" onClick={() => setEditPalet(true)}>
-            {c.palet ? "Modifică nota de palet" : "Notă palet"}
-          </button>
-        )}
-        {editPalet && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void ruleaza(() => apiComenzi.notaPalet(c.id, notaPalet.trim() || null)).then(() => setEditPalet(false));
-            }}
-          >
-            <Camp eticheta="Nota de palet (ce palet a rămas și unde)">
-              <input value={notaPalet} onChange={(e) => setNotaPalet(e.target.value)} placeholder="ex. 2 paleți la client, în curte" />
-            </Camp>
-            <div className="actiuni">
-              <button className="buton mic" disabled={ocupat}>
-                Salvează
-              </button>
-              <button type="button" className="buton secundar mic" onClick={() => setEditPalet(false)}>
-                Renunță
-              </button>
-            </div>
-          </form>
-        )}
-        {d.detalii && !editFacturare && (
-          <button className="buton secundar mic" onClick={() => setEditFacturare(true)}>
-            Date de facturare diferite
-          </button>
-        )}
-        {editFacturare && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void ruleaza(() => apiComenzi.facturare(c.id, { firma: facturare.firma.trim() || null, cui: facturare.cui.trim() || null, adresa: facturare.adresa.trim() || null })).then(() => setEditFacturare(false));
-            }}
-          >
-            <Camp eticheta="Firma">
-              <input value={facturare.firma} onChange={(e) => setFacturare({ ...facturare, firma: e.target.value })} />
-            </Camp>
-            <Camp eticheta="CUI">
-              <input value={facturare.cui} onChange={(e) => setFacturare({ ...facturare, cui: e.target.value })} />
-            </Camp>
-            <Camp eticheta="Adresa">
-              <input value={facturare.adresa} onChange={(e) => setFacturare({ ...facturare, adresa: e.target.value })} />
-            </Camp>
-            <div className="actiuni">
-              <button className="buton mic" disabled={ocupat}>
-                Salvează
-              </button>
-              <button type="button" className="buton secundar mic" onClick={() => setEditFacturare(false)}>
-                Renunță
-              </button>
-            </div>
-          </form>
-        )}
-        {c.ofertaId && (
-          <p>
-            <strong>Formular Bilka:</strong> {c.formulareBilka.generate === 0 ? "negenerat încă" : `${c.formulareBilka.generate} formular${c.formulareBilka.generate === 1 ? "" : "e"}, ${c.formulareBilka.transmise === 0 ? "netrimise" : `${c.formulareBilka.transmise} trimis${c.formulareBilka.transmise === 1 ? "" : "e"}${c.formulareBilka.ultimaTrimitere ? ` ${dataRo(c.formulareBilka.ultimaTrimitere)}` : ""}`}`}
-          </p>
-        )}
-        {d.documente && (
-          <div className="actiuni" style={{ marginTop: 8, gap: 6, flexWrap: "wrap" }}>
-            <button className="buton secundar mic" disabled={ocupat} onClick={() => void ruleaza(() => apiComenzi.genereazaDocument(c.id, "TABEL_FACTURARE"))} title="generează tabelul de facturare al ofertei comandate">
-              Tabel de facturare
-            </button>
-            <button className="buton secundar mic" disabled={ocupat} onClick={() => void ruleaza(() => apiComenzi.genereazaDocument(c.id, "DETALIATA"))} title="generează oferta detaliată (cu panotaj și coloana „Primit”)">
-              Ofertă detaliată
-            </button>
-          </div>
-        )}
-        {c.documente.length > 0 && (
-          <>
-            <h4 style={{ marginTop: 10 }}>Documente</h4>
-            <ul className="lista-documente">
-              {c.documente.map((doc) => (
-                <li key={doc.id}>
-                  <LegaturaDocument cale={apiComenzi.caleDocument(c.id, doc.id)} nume={doc.eticheta}>
-                    {doc.eticheta}
-                    {doc.formularNr ? ` F${doc.formularNr}` : ""}
-                    {doc.versiune > 1 ? ` · v${doc.versiune}` : ""}
-                  </LegaturaDocument>
-                  <span className="mic text-secundar">
-                    {" "}
-                    · {dataRo(doc.generatLa)}
-                    {doc.transmisLa ? ` · transmis ${dataRo(doc.transmisLa)}` : ""}
-                    {doc.peOfertaVeche ? <span className="marcaj-oferta-veche"> · {mentiuneOfertaVeche(doc)}</span> : null}
-                    {doc.peNecesarulVechi ? " · ⚠ generat pe necesarul vechi" : ""}
-                    {doc.inainteDeSchimbareaLivrarii ? " · ⚠ generat înainte de schimbarea livrării" : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {!c.ofertaId && c.documente.length === 0 && <p className="mic text-secundar">Comandă manuală: documentele ofertei nu există; atașamentele sunt în caseta Observații.</p>}
-      </section>
-
-      <section className="caseta">
-        <h4>Statusuri</h4>
-        <ul className="lista-istoric">
-          {istoricStatus.map((i) => (
-            <li key={i.id}>
-              {i.tip === "lipsuri" ? (
-                <>
-                  <span className="asterisc">*</span> lipsuri: {i.valoareDupa}
-                </>
-              ) : (
-                <strong>{i.valoareDupa}</strong>
-              )}{" "}
-              <span className="mic text-secundar">
-                {dataOra(i.moment)} — {i.numeUtilizatorLaMoment}
-                {i.mentiuni ? ` · ${i.mentiuni}` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {d.logistic && URMATOARELE[c.statusLogistic].length > 0 && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              if (!statusNou) return;
-              void ruleaza(() => apiComenzi.statusLogistic(c.id, statusNou, notaLipsuri.trim() || null, mentiuniStatus.trim() || null)).then(() => {
-                setStatusNou("");
-                setNotaLipsuri("");
-                setMentiuniStatus("");
-              });
-            }}
-          >
-            <Camp eticheta="Status nou">
-              <select value={statusNou} onChange={(e) => setStatusNou(e.target.value as StatusLogistic | "")}>
-                <option value="">alege…</option>
-                {URMATOARELE[c.statusLogistic].map((s) => (
-                  <option key={s} value={s}>
-                    {ETICHETA_STATUS_LOGISTIC[s]}
-                  </option>
+          <Comision c={c} ocupat={ocupat} ruleaza={ruleaza} />
+          {altIstoric.length > 0 && (
+            <details>
+              <summary className="mic">Istoric complet ({c.istoric.length})</summary>
+              <ul className="lista-istoric mic">
+                {altIstoric.map((i) => (
+                  <li key={i.id}>
+                    {i.tip}
+                    {i.camp ? ` · ${i.camp === "livrareBilka" ? "livrarea de la Bilka" : i.camp === "metodaPlata" ? "metoda de plată" : i.camp}` : ""}: {i.valoareInainte ?? "—"} → {i.valoareDupa ?? "—"}
+                    {i.mentiuni ? ` — ${i.mentiuni}` : ""} <span className="text-secundar">({dataOra(i.moment)}, {i.numeUtilizatorLaMoment})</span>
+                  </li>
                 ))}
-              </select>
-            </Camp>
-            {statusNou === "RECEPTIONAT_PARTIAL" && (
-              <Camp eticheta="Nota lipsurilor" obligatoriu>
-                <input value={notaLipsuri} onChange={(e) => setNotaLipsuri(e.target.value)} placeholder="ce lipsește" />
-              </Camp>
-            )}
-            <Camp eticheta="Mențiuni">
-              <input value={mentiuniStatus} onChange={(e) => setMentiuniStatus(e.target.value)} />
-            </Camp>
-            <button className="buton mic" disabled={ocupat || !statusNou}>
-              Schimbă statusul
-            </button>
-          </form>
-        )}
-        <Recomandare
-          c={c}
-          dupa={async () => {
-            await incarca();
-            onSchimbat();
-          }}
-        />
-        <Comision c={c} ocupat={ocupat} ruleaza={ruleaza} />
-        {altIstoric.length > 0 && (
-          <details>
-            <summary className="mic">Istoric complet ({c.istoric.length})</summary>
-            <ul className="lista-istoric mic">
-              {altIstoric.map((i) => (
-                <li key={i.id}>
-                  {i.tip}
-                  {i.camp ? ` · ${i.camp === "livrareBilka" ? "livrarea de la Bilka" : i.camp === "metodaPlata" ? "metoda de plată" : i.camp}` : ""}: {i.valoareInainte ?? "—"} → {i.valoareDupa ?? "—"}
-                  {i.mentiuni ? ` — ${i.mentiuni}` : ""} <span className="text-secundar">({dataOra(i.moment)}, {i.numeUtilizatorLaMoment})</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        {d.alocare && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void ruleaza(() => apiComenzi.alocare(c.id, contNou || null, null));
-            }}
-          >
-            <Camp eticheta="Contul alocat (pentru:)">
-              <select value={contNou} onChange={(e) => setContNou(e.target.value)}>
-                <option value="">neidentificată</option>
-                {conturi.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.nume} ({ETICHETA_ROL[x.rol] ?? x.rol})
-                  </option>
-                ))}
-              </select>
-            </Camp>
-            <button className="buton secundar mic" disabled={ocupat || contNou === (c.contAlocat?.id ?? "")}>
-              Schimbă alocarea
-            </button>
-          </form>
-        )}
-      </section>
-
-      <section className="caseta">
-        <h4>Observații</h4>
-        <ul className="lista-istoric">
-          {c.observatii.map((o) => (
-            <li key={o.id}>
-              „{o.text}”{" "}
-              <span className="mic text-secundar">
-                — {o.numeUtilizatorLaMoment}, {dataOra(o.moment)}
-              </span>
-            </li>
-          ))}
-          {c.observatii.length === 0 && <li className="text-secundar mic">nicio observație încă</li>}
-        </ul>
-        {d.detalii && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              if (!observatie.trim()) return;
-              void ruleaza(() => apiComenzi.observatie(c.id, observatie.trim())).then(() => setObservatie(""));
-            }}
-          >
-            <input value={observatie} onChange={(e) => setObservatie(e.target.value)} placeholder="+ adaugă observație" aria-label="Observație nouă" />
-            <button className="buton secundar mic" disabled={ocupat || !observatie.trim()}>
-              Adaugă
-            </button>
-          </form>
-        )}
-        <p className="mic">
-          <strong>Atașamente:</strong>{" "}
-          {c.atasamente.length === 0 && c.atasamenteOferta.length === 0 && <span className="text-secundar">niciunul</span>}
-          {c.atasamente.map((a) => (
-            <span key={a.id}>
-              <LegaturaDocument cale={apiComenzi.caleAtasament(c.id, a.id)} nume={a.nume}>
-                {a.nume}
-              </LegaturaDocument>{" "}
-            </span>
-          ))}
-          {c.atasamenteOferta.map((a) => (
-            <span key={a.id}>
-              <LegaturaDocument cale={apiComenzi.caleAtasamentOferta(c.id, a.id)} nume={a.nume} title="atașament al ofertei">
-                {a.nume}
-              </LegaturaDocument>{" "}
-            </span>
-          ))}
-        </p>
-        {d.detalii && (
-          <label className="mic">
-            <input
-              type="file"
-              aria-label="Adaugă atașament"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void ruleaza(() => apiComenzi.atasament(c.id, f));
-                e.target.value = "";
+              </ul>
+            </details>
+          )}
+          {d.alocare && (
+            <form
+              className="formular-mic"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                void ruleaza(() => apiComenzi.alocare(c.id, contNou || null, null));
               }}
-            />
-          </label>
-        )}
-        {c.notiteOferta.length > 0 && (
-          <details>
-            <summary className="mic">Notițele ofertei ({c.notiteOferta.length})</summary>
-            <ul className="lista-istoric mic">
-              {c.notiteOferta.map((o) => (
-                <li key={o.id}>
-                  „{o.text}” <span className="text-secundar">— {o.numeUtilizatorLaMoment}, {dataOra(o.moment)}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-      </section>
+            >
+              <Camp eticheta="Contul alocat (pentru:)">
+                <select value={contNou} onChange={(e) => setContNou(e.target.value)}>
+                  <option value="">neidentificată</option>
+                  {conturi.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.nume} ({ETICHETA_ROL[x.rol] ?? x.rol})
+                    </option>
+                  ))}
+                </select>
+              </Camp>
+              <button className="buton secundar mic" disabled={ocupat || contNou === (c.contAlocat?.id ?? "")}>
+                Schimbă alocarea
+              </button>
+            </form>
+          )}
+        </Caseta>
 
-      <CasetaRetururi c={c} ocupat={ocupat} ruleaza={ruleaza} />
-      <CasetaAviz c={c} ocupat={ocupat} ruleaza={ruleaza} />
-    </div>
+        <Caseta id="observatii" titlu="Observații" sumar={sumarCaseta(c, "observatii")}>
+          <ul className="lista-istoric">
+            {c.observatii.map((o) => (
+              <li key={o.id}>
+                „{o.text}”{" "}
+                <span className="mic text-secundar">
+                  — {o.numeUtilizatorLaMoment}, {dataOra(o.moment)}
+                </span>
+              </li>
+            ))}
+            {c.observatii.length === 0 && <li className="text-secundar mic">nicio observație încă</li>}
+          </ul>
+          {d.detalii && (
+            <form
+              className="formular-mic"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                if (!observatie.trim()) return;
+                void ruleaza(() => apiComenzi.observatie(c.id, observatie.trim())).then(() => setObservatie(""));
+              }}
+            >
+              <input value={observatie} onChange={(e) => setObservatie(e.target.value)} placeholder="+ adaugă observație" aria-label="Observație nouă" />
+              <button className="buton secundar mic" disabled={ocupat || !observatie.trim()}>
+                Adaugă
+              </button>
+            </form>
+          )}
+          <p className="mic">
+            <strong>Atașamente:</strong>{" "}
+            {c.atasamente.length === 0 && c.atasamenteOferta.length === 0 && <span className="text-secundar">niciunul</span>}
+            {c.atasamente.map((a) => (
+              <span key={a.id}>
+                <LegaturaDocument cale={apiComenzi.caleAtasament(c.id, a.id)} nume={a.nume}>
+                  {a.nume}
+                </LegaturaDocument>{" "}
+              </span>
+            ))}
+            {c.atasamenteOferta.map((a) => (
+              <span key={a.id}>
+                <LegaturaDocument cale={apiComenzi.caleAtasamentOferta(c.id, a.id)} nume={a.nume} title="atașament al ofertei">
+                  {a.nume}
+                </LegaturaDocument>{" "}
+              </span>
+            ))}
+          </p>
+          {d.detalii && (
+            <label className="mic">
+              <input
+                type="file"
+                aria-label="Adaugă atașament"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void ruleaza(() => apiComenzi.atasament(c.id, f));
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+          {c.notiteOferta.length > 0 && (
+            <details>
+              <summary className="mic">Notițele ofertei ({c.notiteOferta.length})</summary>
+              <ul className="lista-istoric mic">
+                {c.notiteOferta.map((o) => (
+                  <li key={o.id}>
+                    „{o.text}” <span className="text-secundar">— {o.numeUtilizatorLaMoment}, {dataOra(o.moment)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </Caseta>
+
+        <CasetaRetururi c={c} ocupat={ocupat} ruleaza={ruleaza} />
+        <CasetaAviz c={c} ocupat={ocupat} ruleaza={ruleaza} sumar={sumarCaseta(c, "aviz")} />
+      </div>
+    </CaseteStranse>
   );
 }
 
@@ -998,8 +1190,7 @@ function CasetaRetururi({ c, ocupat, ruleaza }: { c: ComandaDetaliu; ocupat: boo
   };
   const alese = Object.entries(cantitati).filter(([, q]) => q.trim() !== "" && Number(q.replace(",", ".")) > 0);
   return (
-    <section className="caseta" style={{ gridColumn: "1 / -1" }}>
-      <h4>Retururi</h4>
+    <Caseta id="retururi" titlu="Retururi" sumar={sumarCaseta(c, "retururi")} peToataLatimea>
       {c.tip === "MANUALA" && (
         <p className="mic text-secundar">
           Retur: comanda manuală n-are linii cu prețuri — returul se reflectă prin corecția sumelor manuale (cost și vânzare) de către Administratorul firmei, cu istoric, în <Link to="/vanzari">tabelul de vânzări</Link> („corectează sumele”).
@@ -1137,7 +1328,7 @@ function CasetaRetururi({ c, ocupat, ruleaza }: { c: ComandaDetaliu; ocupat: boo
           </div>
         </form>
       )}
-    </section>
+    </Caseta>
   );
 }
 
@@ -1145,7 +1336,7 @@ function CasetaRetururi({ c, ocupat, ruleaza }: { c: ComandaDetaliu; ocupat: boo
 
 // S23 - avizul de insotire a marfii (cap. 9): avizele comenzii (unul per livrare, cu data livrarii si
 // "partial") si formularul de generare cu cantitatile propuse (restul de livrat), ajustabile
-export function CasetaAviz({ c, ocupat, ruleaza, deschisInitial = false }: { c: { id: string; tip: RandComanda["tip"]; avize: AvizComanda[]; drepturi: { aviz: boolean } }; ocupat: boolean; ruleaza: (f: () => Promise<unknown>) => Promise<void>; deschisInitial?: boolean }) {
+export function CasetaAviz({ c, ocupat, ruleaza, deschisInitial = false, sumar }: { sumar?: string; c: { id: string; tip: RandComanda["tip"]; avize: AvizComanda[]; drepturi: { aviz: boolean } }; ocupat: boolean; ruleaza: (f: () => Promise<unknown>) => Promise<void>; deschisInitial?: boolean }) {
   const [formular, setFormular] = useState(false);
   const [linii, setLinii] = useState<LinieDeAvizat[]>([]);
   const [dataLivrarii, setDataLivrarii] = useState("");
@@ -1178,10 +1369,9 @@ export function CasetaAviz({ c, ocupat, ruleaza, deschisInitial = false }: { c: 
   // S25 BUG-5: la comanda manuala nu exista rezultat salvat, deci nici cantitati de propus - se spune pe ecran
   if (c.tip === "MANUALA")
     return (
-      <section className="caseta" style={{ gridColumn: "1 / -1" }}>
-        <h4>Aviz de însoțire a mărfii</h4>
+      <Caseta id="aviz" titlu="Aviz de însoțire a mărfii" sumar={sumar} peToataLatimea>
         <p className="mic text-secundar">Comanda manuală n-are rezultat salvat (linii cu cantități), deci nu există cantități de propus pe aviz: avizul ei se scrie în afara softului.</p>
-      </section>
+      </Caseta>
     );
   const genereaza = () =>
     ruleaza(() =>
@@ -1193,8 +1383,7 @@ export function CasetaAviz({ c, ocupat, ruleaza, deschisInitial = false }: { c: 
     ).then(() => setFormular(false));
   let banda: string | null = null;
   return (
-    <section className="caseta" style={{ gridColumn: "1 / -1" }}>
-      <h4>Aviz de însoțire a mărfii</h4>
+    <Caseta id="aviz" titlu="Aviz de însoțire a mărfii" sumar={sumar} peToataLatimea>
       {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
       {c.avize.length === 0 && <p className="text-secundar mic">niciun aviz generat</p>}
       {c.avize.length > 0 && (
@@ -1302,7 +1491,7 @@ export function CasetaAviz({ c, ocupat, ruleaza, deschisInitial = false }: { c: 
           </div>
         </form>
       )}
-    </section>
+    </Caseta>
   );
 }
 
@@ -1615,8 +1804,33 @@ function MontatorExecutie({ c, dupa }: { c: ComandaDetaliu; dupa: () => Promise<
   };
   return (
     <div>
-      <p>
-        <strong>Montator (execuție):</strong>{" "}
+      <RandCaseta
+        nume="Montator (execuție)"
+        actiune={
+          c.drepturi.montator &&
+          !edit && (
+            <>
+              <button
+                className="buton secundar mic"
+                style={{ marginLeft: 8 }}
+                disabled={ocupat}
+                onClick={() => {
+                  setNume(c.montator?.nume ?? "");
+                  setTelefon(c.montator?.telefon ?? "");
+                  setEdit(true);
+                }}
+              >
+                {c.montator ? "Schimbă" : "Completează"}
+              </button>
+              {!c.montator && c.recomandare && (
+                <button className="buton secundar mic" style={{ marginLeft: 6 }} disabled={ocupat} onClick={caRecomandarea}>
+                  același ca recomandarea
+                </button>
+              )}
+            </>
+          )
+        }
+      >
         {c.montator ? (
           <>
             {c.montator.nume}
@@ -1630,28 +1844,7 @@ function MontatorExecutie({ c, dupa }: { c: ComandaDetaliu; dupa: () => Promise<
         ) : (
           <span className="text-secundar">necompletat</span>
         )}
-        {c.drepturi.montator && !edit && (
-          <>
-            <button
-              className="buton secundar mic"
-              style={{ marginLeft: 8 }}
-              disabled={ocupat}
-              onClick={() => {
-                setNume(c.montator?.nume ?? "");
-                setTelefon(c.montator?.telefon ?? "");
-                setEdit(true);
-              }}
-            >
-              {c.montator ? "Schimbă" : "Completează"}
-            </button>
-            {!c.montator && c.recomandare && (
-              <button className="buton secundar mic" style={{ marginLeft: 6 }} disabled={ocupat} onClick={caRecomandarea}>
-                același ca recomandarea
-              </button>
-            )}
-          </>
-        )}
-      </p>
+      </RandCaseta>
       {edit && (
         <form
           className="formular-mic"
@@ -1718,8 +1911,25 @@ function Recomandare({ c, dupa }: { c: ComandaDetaliu; dupa: () => Promise<void>
   };
   return (
     <div>
-      <p>
-        <strong>Recomandare:</strong>{" "}
+      <RandCaseta
+        nume="Recomandare"
+        actiune={
+          c.drepturi.recomandare &&
+          !edit && (
+            <button
+              className="buton secundar mic"
+              style={{ marginLeft: 8 }}
+              onClick={() => {
+                setNume(c.recomandare?.nume ?? "");
+                setTelefon(c.recomandare?.telefon ?? "");
+                setEdit(true);
+              }}
+            >
+              {c.recomandare ? "Schimbă" : "Completează"}
+            </button>
+          )
+        }
+      >
         {c.recomandare ? (
           <>
             {c.recomandare.nume}
@@ -1728,20 +1938,7 @@ function Recomandare({ c, dupa }: { c: ComandaDetaliu; dupa: () => Promise<void>
         ) : (
           <span className="text-secundar">fără recomandare</span>
         )}
-        {c.drepturi.recomandare && !edit && (
-          <button
-            className="buton secundar mic"
-            style={{ marginLeft: 8 }}
-            onClick={() => {
-              setNume(c.recomandare?.nume ?? "");
-              setTelefon(c.recomandare?.telefon ?? "");
-              setEdit(true);
-            }}
-          >
-            {c.recomandare ? "Schimbă" : "Completează"}
-          </button>
-        )}
-      </p>
+      </RandCaseta>
       {edit && (
         <form
           className="formular-mic"
@@ -1801,8 +1998,18 @@ function Comision({ c, ocupat, ruleaza }: { c: ComandaDetaliu; ocupat: boolean; 
   const modificat = c.istoric.some((i) => i.tip === "suma" && i.camp === "comisionLei");
   return (
     <div className="comision">
-      <p>
-        <strong>Comision recomandare:</strong>{" "}
+      <RandCaseta
+        nume="Comision recomandare"
+        dedesubt
+        actiune={
+          c.drepturi.comision &&
+          !edit && (
+            <button className="buton secundar mic" onClick={() => setEdit(true)}>
+              Modifică comisionul
+            </button>
+          )
+        }
+      >
         {c.comision ? (
           <>
             {lei(c.comision.lei)}
@@ -1828,12 +2035,7 @@ function Comision({ c, ocupat, ruleaza }: { c: ComandaDetaliu; ocupat: boolean; 
         ) : (
           <span className="text-secundar">fără comision</span>
         )}
-      </p>
-      {c.drepturi.comision && !edit && (
-        <button className="buton secundar mic" onClick={() => setEdit(true)}>
-          Modifică comisionul
-        </button>
-      )}
+      </RandCaseta>
       {edit && (
         <form
           className="formular-mic"

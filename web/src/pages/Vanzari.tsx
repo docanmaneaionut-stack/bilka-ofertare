@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { apiComenzi, apiVanzari, dataRo, type ContScurt, type FiltreVanzari, type RandVanzari, type StatisticiVanzari } from "../api";
+import { CardLista, SumeCard, Valoare } from "../components/CardLista";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { perioadaRo } from "../lib/dataAzi";
-import { lei } from "../lib/numere";
+import { lei, procent } from "../lib/numere";
+import { usePeTelefon } from "../lib/peTelefon";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
 
@@ -24,6 +26,7 @@ function perioadaInDate(p: Perioada, deLa: string, panaLa: string): { deLa?: str
 
 export function Vanzari() {
   const eu = useUtilizator();
+  const telefon = usePeTelefon();
   const administrator = eu.rol === "ADMINISTRATOR";
   const adminGeneral = eu.rol === "ADMIN_GENERAL";
   const alegeAgenti = administrator || adminGeneral;
@@ -138,27 +141,27 @@ export function Vanzari() {
         <div className="statistici-vanzari">
           <div>
             <span className="mic text-secundar">Total cost achiziție</span>
-            <strong>{lei(statistici.costAchizitieLei)} lei</strong>
+            <strong>{lei(statistici.costAchizitieLei)}</strong>
           </div>
           <div>
             <span className="mic text-secundar">Total preț vânzare</span>
-            <strong>{lei(statistici.pretVanzareLei)} lei</strong>
+            <strong>{lei(statistici.pretVanzareLei)}</strong>
           </div>
           <div>
             <span className="mic text-secundar">Total adaos net</span>
-            <strong>{lei(statistici.adaosNetLei)} lei</strong>
+            <strong>{lei(statistici.adaosNetLei)}</strong>
           </div>
           <div>
             <span className="mic text-secundar">Total adaos brut</span>
-            <strong>{lei(statistici.adaosBrutLei)} lei</strong>
+            <strong>{lei(statistici.adaosBrutLei)}</strong>
           </div>
           <div>
             <span className="mic text-secundar">Total comisioane</span>
-            <strong>{lei(statistici.comisioaneLei)} lei</strong>
+            <strong>{lei(statistici.comisioaneLei)}</strong>
           </div>
           <div>
             <span className="mic text-secundar">Procent de adaos</span>
-            <strong>{statistici.procentAdaos ? `${statistici.procentAdaos} %` : "—"}</strong>
+            <strong>{procent(statistici.procentAdaos)}</strong>
           </div>
           <div>
             <span className="mic text-secundar">Comenzi în selecție</span>
@@ -173,8 +176,8 @@ export function Vanzari() {
       {randuri && randuri.length === 0 && <Mesaj>Nicio vânzare pentru filtrele alese.</Mesaj>}
       {randuri && randuri.length > 0 && (
         <div className="tabel-invelis">
-          <table className="tabel tabel-vanzari">
-            <thead>
+          <table className={`tabel tabel-vanzari${telefon ? " cu-carduri" : ""}`}>
+            <thead hidden={telefon}>
               <tr>
                 <th>Data</th>
                 <th>Client</th>
@@ -213,18 +216,55 @@ export function Vanzari() {
   );
 }
 
+// S37 (M23, pct. 7): cele patru sume, doua cate doua, cu numele deasupra
+const sumele = (r: { costAchizitieLei: string | null; pretVanzareLei: string | null; adaosNetLei: string | null; adaosBrutLei: string | null }, dupaPret?: ReactNode) => [
+  { nume: "Cost achiziție", suma: r.costAchizitieLei && lei(r.costAchizitieLei) },
+  {
+    nume: "Preț vânzare",
+    suma: r.pretVanzareLei && (
+      <>
+        {lei(r.pretVanzareLei)}
+        {dupaPret}
+      </>
+    ),
+  },
+  { nume: "Adaos net", suma: r.adaosNetLei && lei(r.adaosNetLei) },
+  { nume: "Adaos brut", suma: r.adaosBrutLei && lei(r.adaosBrutLei) },
+];
+
 function RandGrup({ rand, poateScrie, alegeAgenti, onSchimbat }: { rand: RandVanzari; poateScrie: boolean; alegeAgenti: boolean; onSchimbat: () => void }) {
+  const telefon = usePeTelefon();
+  const cuRetururi = rand.copii.some((k) => k.retur);
   return (
     <>
       <RandTr r={rand} poateScrie={poateScrie} alegeAgenti={alegeAgenti} onSchimbat={onSchimbat} />
       {rand.copii.map((k) => (
         <RandTr key={k.retur ? k.retur.id : k.comandaId} r={k} poateScrie={poateScrie} alegeAgenti={alegeAgenti} onSchimbat={onSchimbat} completare={!k.retur} />
       ))}
-      {rand.lucrare && (
+      {rand.lucrare && telefon && (
+        <tr className="rand-lucrare">
+          <td>
+            <div className="card-lista">
+              <div className="card-rand card-principal">
+                <div className="card-stanga">
+                  <strong className="card-client">Lucrarea {rand.numarComplet}</strong>
+                </div>
+                <strong className="card-dreapta card-total">{lei(rand.lucrare.pretVanzareLei)}</strong>
+              </div>
+              <div className="card-valoare text-secundar">
+                {rand.lucrare.comenzi} {rand.lucrare.comenzi === 1 ? "comandă" : "comenzi"}
+                {cuRetururi ? ", cu retururile" : ""}: adaosul pe lucrare
+              </div>
+              <SumeCard sume={sumele(rand.lucrare)} />
+            </div>
+          </td>
+        </tr>
+      )}
+      {rand.lucrare && !telefon && (
         <tr className="rand-lucrare">
           <td colSpan={3} className="mic text-secundar">
             Lucrarea {rand.numarComplet} ({rand.lucrare.comenzi} {rand.lucrare.comenzi === 1 ? "comandă" : "comenzi"}
-            {rand.copii.some((k) => k.retur) ? ", cu retururile" : ""}): adaosul pe lucrare
+            {cuRetururi ? ", cu retururile" : ""}): adaosul pe lucrare
           </td>
           <td className="dreapta">{lei(rand.lucrare.costAchizitieLei)}</td>
           <td className="dreapta">{lei(rand.lucrare.pretVanzareLei)}</td>
@@ -242,7 +282,19 @@ function RandGrup({ rand, poateScrie, alegeAgenti, onSchimbat }: { rand: RandVan
   );
 }
 
+// „achitat”: bifa cu nume, pentru cine o poate pune; pentru ceilalti, textul
+function Achitat({ nume, achitat, poateScrie, onSchimba }: { nume: string; achitat: boolean; poateScrie: boolean; onSchimba: (achitat: boolean) => void }) {
+  if (!poateScrie) return <span className="text-secundar">{achitat ? "achitat" : "neachitat"}</span>;
+  return (
+    <label className="card-achitat">
+      <input type="checkbox" checked={achitat} onChange={(e) => onSchimba(e.target.checked)} aria-label={nume} /> achitat
+    </label>
+  );
+}
+
 function RandTr({ r, poateScrie, alegeAgenti, onSchimbat, completare }: { r: RandVanzari; poateScrie: boolean; alegeAgenti: boolean; onSchimbat: () => void; completare?: boolean }) {
+  const eu = useUtilizator();
+  const telefon = usePeTelefon();
   const [edit, setEdit] = useState(false);
   const [suma, setSuma] = useState(r.comisionAgent?.lei ?? "");
   const [mentiuni, setMentiuni] = useState("");
@@ -262,6 +314,34 @@ function RandTr({ r, poateScrie, alegeAgenti, onSchimbat, completare }: { r: Ran
   // S22: randul de retur - sub comanda, cu minus, fara comision; "de regularizat" cu bifa Administratorului
   if (r.retur) {
     const ret = r.retur;
+    if (telefon)
+      return (
+        <tr className="completare retur">
+          <td>
+            <CardLista
+              numar={r.numarComplet}
+              data={dataRo(r.data)}
+              legatura={ret.deRegularizat && <span className="eticheta-regularizat">de regularizat — comisionul era achitat</span>}
+              client={r.client.nume}
+              totalLei={r.pretVanzareLei && lei(r.pretVanzareLei)}
+              loc={r.client.localitate}
+            >
+              {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
+              <SumeCard sume={sumele(r)} />
+              {ret.deRegularizat && poateScrie && (
+                <label className="card-valoare card-achitat">
+                  <input type="checkbox" checked={false} onChange={() => void ruleaza(() => apiComenzi.regularizat(r.comandaId, ret.id))} /> regularizat
+                </label>
+              )}
+              {!ret.deRegularizat && ret.regularizatDe && (
+                <div className="card-valoare text-secundar">
+                  regularizat de {ret.regularizatDe}, {dataRo(ret.regularizatLa)}
+                </div>
+              )}
+            </CardLista>
+          </td>
+        </tr>
+      );
     return (
       <tr className="completare retur">
         <td>
@@ -296,6 +376,137 @@ function RandTr({ r, poateScrie, alegeAgenti, onSchimbat, completare }: { r: Ran
       </tr>
     );
   }
+  const pretAjustat = r.pretAjustat && (
+    <span className="asterisc" title={`preț ajustat pe comandă: ${lei(r.pretAjustat.totalInitialLei)} la „Comandat” — ${r.pretAjustat.motiv} (${r.pretAjustat.de}); vezi istoricul comenzii`}>
+      *
+    </span>
+  );
+  const formularSume = editSume && r.faraSume && (
+    <form
+      className="formular-mic"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        void ruleaza(() => apiVanzari.sumeVanzare(r.comandaId, pret.trim(), cost.trim(), null));
+      }}
+    >
+      <input value={cost} onChange={(e) => setCost(e.target.value)} placeholder="cost achiziție (lei)" inputMode="decimal" style={{ minWidth: 140 }} />
+      <input value={pret} onChange={(e) => setPret(e.target.value)} placeholder="preț vânzare (lei)" inputMode="decimal" style={{ minWidth: 140 }} />
+      <button className="buton mic" disabled={!pret.trim() || !cost.trim()}>
+        Salvează
+      </button>
+      <button type="button" className="buton secundar mic" onClick={() => setEditSume(false)}>
+        Renunță
+      </button>
+    </form>
+  );
+  const formularCorectie = r.manuala && !r.faraSume && editSume && (
+    <form
+      className="formular-mic"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        void ruleaza(() => apiVanzari.sumeVanzare(r.comandaId, pret.trim(), cost.trim(), mentiuni.trim() || "retur: corecția sumelor"));
+      }}
+    >
+      <input value={cost} onChange={(e) => setCost(e.target.value)} placeholder={`cost achiziție (acum ${lei(r.costAchizitieLei)})`} inputMode="decimal" style={{ minWidth: 160 }} />
+      <input value={pret} onChange={(e) => setPret(e.target.value)} placeholder={`preț vânzare (acum ${lei(r.pretVanzareLei)})`} inputMode="decimal" style={{ minWidth: 160 }} />
+      <input value={mentiuni} onChange={(e) => setMentiuni(e.target.value)} placeholder="mențiuni (ex. retur 2 coame)" style={{ minWidth: 160 }} />
+      <button className="buton mic" disabled={!pret.trim() || !cost.trim()}>
+        Salvează
+      </button>
+      <button type="button" className="buton secundar mic" onClick={() => setEditSume(false)}>
+        Renunță
+      </button>
+    </form>
+  );
+  const formularComision = edit && (
+    <form
+      className="formular-mic"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        void ruleaza(() => apiVanzari.comisionAgent(r.comandaId, suma.trim() === "" ? null : suma.trim(), mentiuni.trim() || null));
+      }}
+    >
+      <input value={suma} onChange={(e) => setSuma(e.target.value)} inputMode="decimal" placeholder="lei" style={{ minWidth: 90 }} aria-label="Comision agent (lei)" />
+      <input value={mentiuni} onChange={(e) => setMentiuni(e.target.value)} placeholder="mențiuni" style={{ minWidth: 120 }} />
+      <button className="buton mic">Salvează</button>
+      <button type="button" className="buton secundar mic" onClick={() => setEdit(false)}>
+        Renunță
+      </button>
+    </form>
+  );
+  // S37 (M23, pct. 7): pe telefon, cardul
+  if (telefon) {
+    const cuComision = r.comisionAgent !== null && Number(r.comisionAgent.lei) > 0;
+    const cuRecomandare = r.comisionRecomandare !== null && Number(r.comisionRecomandare.lei) > 0;
+    return (
+      <tr className={completare ? "completare" : undefined}>
+        <td>
+          <CardLista
+            numar={r.numarComplet}
+            data={dataRo(r.data)}
+            marcaje={
+              <>
+                {r.manuala && <span className="eticheta-manuala">manuală</span>}
+                {r.faraSume && <span className="eticheta-neidentificata">fără sume</span>}
+              </>
+            }
+            status={<span className={`status-incasare ${r.incasare.status}`}>{r.incasare.eticheta}</span>}
+            legatura={r.completareLa && `↳ completare la ${r.completareLa.numarComplet}`}
+            client={r.client.nume}
+            totalLei={
+              r.pretVanzareLei && (
+                <>
+                  {lei(r.pretVanzareLei)}
+                  {pretAjustat}
+                </>
+              )
+            }
+            loc={r.client.localitate}
+            butoane={
+              poateScrie &&
+              r.manuala &&
+              !editSume &&
+              (r.agent || !r.faraSume) && (
+                <button className="buton secundar mic" onClick={() => setEditSume(true)}>
+                  {r.faraSume ? "Completează sumele" : "Retur: corectează sumele"}
+                </button>
+              )
+            }
+          >
+            {eroare && <Mesaj tip="eroare">{eroare}</Mesaj>}
+            <Valoare nume="Pentru:">{r.manuala && r.agent && r.agent.id !== eu.id && r.agent.nume}</Valoare>
+            {r.tabel === "administrator" && <div className="card-valoare text-secundar">colaborator → tabelul Administratorului</div>}
+            {r.faraSume && !r.agent && <div className="card-valoare text-secundar">neidentificată: întâi se alocă unui cont</div>}
+            <SumeCard sume={sumele(r, pretAjustat)} />
+            <Valoare nume="Sursa recomandării:">{r.sursaRecomandarii}</Valoare>
+            {cuRecomandare && r.comisionRecomandare && (
+              <div className="card-valoare card-actiune">
+                <span>
+                  <span className="card-nume">Comision recomandare:</span> {lei(r.comisionRecomandare.lei)}
+                </span>
+                <Achitat nume="comision recomandare achitat" achitat={r.comisionRecomandare.achitat} poateScrie={poateScrie} onSchimba={(a) => void ruleaza(() => apiComenzi.comisionAchitat(r.comandaId, a))} />
+              </div>
+            )}
+            <div className="card-valoare card-actiune">
+              <span>
+                <span className="card-nume">Comision agent:</span> {r.comisionAgent ? lei(r.comisionAgent.lei) : "nu e trecut"}
+                {r.comisionAgentModificat && <span className="asterisc">*</span>}
+              </span>
+              {cuComision && r.comisionAgent && <Achitat nume="comision agent achitat" achitat={r.comisionAgent.achitat} poateScrie={poateScrie} onSchimba={(a) => void ruleaza(() => apiVanzari.comisionAgentAchitat(r.comandaId, a))} />}
+              {poateScrie && !edit && (
+                <button className="buton secundar mic" onClick={() => setEdit(true)}>
+                  {r.comisionAgent ? "Modifică" : "Trece"}
+                </button>
+              )}
+            </div>
+            {formularComision}
+            {formularSume}
+            {formularCorectie}
+          </CardLista>
+        </td>
+      </tr>
+    );
+  }
   return (
     <tr className={completare ? "completare" : undefined}>
       <td>
@@ -324,24 +535,7 @@ function RandTr({ r, poateScrie, alegeAgenti, onSchimbat, completare }: { r: Ran
                 Completează sumele
               </button>
             )}
-            {editSume && (
-              <form
-                className="formular-mic"
-                onSubmit={(e: FormEvent) => {
-                  e.preventDefault();
-                  void ruleaza(() => apiVanzari.sumeVanzare(r.comandaId, pret.trim(), cost.trim(), null));
-                }}
-              >
-                <input value={cost} onChange={(e) => setCost(e.target.value)} placeholder="cost achiziție (lei)" inputMode="decimal" style={{ minWidth: 140 }} />
-                <input value={pret} onChange={(e) => setPret(e.target.value)} placeholder="preț vânzare (lei)" inputMode="decimal" style={{ minWidth: 140 }} />
-                <button className="buton mic" disabled={!pret.trim() || !cost.trim()}>
-                  Salvează
-                </button>
-                <button type="button" className="buton secundar mic" onClick={() => setEditSume(false)}>
-                  Renunță
-                </button>
-              </form>
-            )}
+            {formularSume}
             {!r.agent && <span className="mic text-secundar"> — neidentificată: întâi se alocă unui cont</span>}
           </div>
         )}
@@ -353,36 +547,14 @@ function RandTr({ r, poateScrie, alegeAgenti, onSchimbat, completare }: { r: Ran
               retur: corectează sumele
             </button>
           )}
-          {r.manuala && !r.faraSume && editSume && (
-            <form
-              className="formular-mic"
-              onSubmit={(e: FormEvent) => {
-                e.preventDefault();
-                void ruleaza(() => apiVanzari.sumeVanzare(r.comandaId, pret.trim(), cost.trim(), mentiuni.trim() || "retur: corecția sumelor"));
-              }}
-            >
-              <input value={cost} onChange={(e) => setCost(e.target.value)} placeholder={`cost achiziție (acum ${lei(r.costAchizitieLei)})`} inputMode="decimal" style={{ minWidth: 160 }} />
-              <input value={pret} onChange={(e) => setPret(e.target.value)} placeholder={`preț vânzare (acum ${lei(r.pretVanzareLei)})`} inputMode="decimal" style={{ minWidth: 160 }} />
-              <input value={mentiuni} onChange={(e) => setMentiuni(e.target.value)} placeholder="mențiuni (ex. retur 2 coame)" style={{ minWidth: 160 }} />
-              <button className="buton mic" disabled={!pret.trim() || !cost.trim()}>
-                Salvează
-              </button>
-              <button type="button" className="buton secundar mic" onClick={() => setEditSume(false)}>
-                Renunță
-              </button>
-            </form>
-          )}
+          {formularCorectie}
         </div>
       </td>
       <td className="col-optional">{r.client.localitate ?? "—"}</td>
       <td className="dreapta">{lei(r.costAchizitieLei)}</td>
       <td className="dreapta">
         {lei(r.pretVanzareLei)}
-        {r.pretAjustat && (
-          <span className="asterisc" title={`preț ajustat pe comandă: ${lei(r.pretAjustat.totalInitialLei)} la „Comandat” — ${r.pretAjustat.motiv} (${r.pretAjustat.de}); vezi istoricul comenzii`}>
-            *
-          </span>
-        )}
+        {pretAjustat}
       </td>
       <td className="col-optional">{r.sursaRecomandarii ?? "—"}</td>
       <td className="dreapta col-optional">{r.comisionRecomandare ? lei(r.comisionRecomandare.lei) : "—"}</td>
@@ -415,22 +587,7 @@ function RandTr({ r, poateScrie, alegeAgenti, onSchimbat, completare }: { r: Ran
             )}
           </>
         )}
-        {edit && (
-          <form
-            className="formular-mic"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void ruleaza(() => apiVanzari.comisionAgent(r.comandaId, suma.trim() === "" ? null : suma.trim(), mentiuni.trim() || null));
-            }}
-          >
-            <input value={suma} onChange={(e) => setSuma(e.target.value)} inputMode="decimal" placeholder="lei" style={{ minWidth: 90 }} aria-label="Comision agent (lei)" />
-            <input value={mentiuni} onChange={(e) => setMentiuni(e.target.value)} placeholder="mențiuni" style={{ minWidth: 120 }} />
-            <button className="buton mic">Salvează</button>
-            <button type="button" className="buton secundar mic" onClick={() => setEdit(false)}>
-              Renunță
-            </button>
-          </form>
-        )}
+        {formularComision}
       </td>
       <td>
         {r.comisionAgent && Number(r.comisionAgent.lei) > 0 ? (

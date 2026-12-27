@@ -12,6 +12,7 @@ import {
   type Produs,
 } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { TabelLista } from "../components/TabelLista";
 
 const PRODUS_GOL = {
   compartimentId: "",
@@ -378,7 +379,7 @@ export function ProdusFormular() {
             {mesajPret && <Mesaj tip={mesajPret.startsWith("Preț salvat") ? "ok" : "eroare"}>{mesajPret}</Mesaj>}
             {istoricPret.length > 0 && (
               <div className="tabel-invelis" style={{ maxWidth: 720 }}>
-                <table className="tabel">
+                <TabelLista>
                   <thead>
                     <tr>
                       <th>Versiune</th>
@@ -402,7 +403,7 @@ export function ProdusFormular() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </TabelLista>
               </div>
             )}
           </>

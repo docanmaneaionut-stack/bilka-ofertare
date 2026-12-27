@@ -1,5 +1,5 @@
 import type { OfertaDetaliu } from "../../api";
-import { nr } from "../../lib/numere";
+import { cuVirgula, nr } from "../../lib/numere";
 import type { Problema } from "./probleme";
 import type { IdRubrica } from "./rubrici";
 
@@ -78,7 +78,7 @@ function valoriRand(s: Pick<Salt, "inainte" | "dupa" | "um">): [string, string] 
 export function textSalt(s: Salt): { titlu: string; rand: string; sume: string; coada: string | null } {
   const [inainte, dupa] = valoriRand(s);
   return {
-    titlu: `${s.fel === "cost" ? "Costul de achiziție" : "Totalul"} a ${s.sens === "crescut" ? "crescut" : "scăzut"} cu ${s.procent} %`,
+    titlu: `${s.fel === "cost" ? "Costul de achiziție" : "Totalul"} a ${s.sens === "crescut" ? "crescut" : "scăzut"} cu ${cuVirgula(String(s.procent))} %`,
     rand: `${s.nume}: ${inainte} → ${dupa} ${s.um}`,
     sume: `${nr(s.baniInainte / 100)} → ${nr(s.baniDupa / 100)} lei`,
     coada: s.fel === "cost" ? "totalul rămâne cel discutat" : null,

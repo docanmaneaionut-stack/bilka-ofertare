@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { apiComenzi, type ComandaDetaliu } from "../../api";
 import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
+import { Caseta, sumarCaseta } from "./Caseta";
 import { corpCorectie, formularCorectie, istoricCorectii, textCorectat } from "./corectie";
 
 // S30 (BUG-23, docs/CERERI-BUG-S25.md): comanda manuala se poate corecta dupa creare - rezumatul, totalul (lei si
@@ -39,8 +40,7 @@ export function CorectieComanda({ c, dupa }: { c: ComandaDetaliu; dupa: () => Pr
   };
 
   return (
-    <section className="caseta corectie-comanda" style={{ gridColumn: "1 / -1" }}>
-      <h4>Datele comenzii manuale</h4>
+    <Caseta id="date" titlu="Datele comenzii manuale" sumar={sumarCaseta(c, "date")} peToataLatimea className="corectie-comanda">
       {c.corectat.length > 0 && (
         <p className="mic">
           <span className="asterisc">*</span> corectat după creare: {textCorectat(c.corectat)}.
@@ -130,6 +130,6 @@ export function CorectieComanda({ c, dupa }: { c: ComandaDetaliu; dupa: () => Pr
           )}
         </form>
       )}
-    </section>
+    </Caseta>
   );
 }

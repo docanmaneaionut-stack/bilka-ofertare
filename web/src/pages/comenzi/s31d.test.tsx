@@ -8,7 +8,7 @@ import { incasareFisa, ramaneDupa, textDupaFel } from "./plata";
 
 // S31, oprirea 4 (docs/MODIFICARI-S31.md v1.9, M16 si M17; „Decizii la planul S31” pct. 10 si 16):
 // - M16: metoda de plata pe fiecare suma (la notare si la confirmarea unei incasari propuse) si pe comanda
-//   (deasupra listei de incasari, schimbata de cine are dreptul); la „Comandat”, fereastra PAGINII cu textul
+//   (sub lista de incasari de la S37, schimbata de cine are dreptul); la „Comandat”, fereastra PAGINII cu textul
 //   „e ireversibil…” si campul optional „Metoda de plată” ia locul intrebarii browserului, dupa intrebarea de la
 //   BUG-28; fisa soferului pe cele trei cazuri.
 // - M17: trei bife rapide (Avans · Plată parțială · Rest de plată), cel mult una; completeaza textul „ce
@@ -44,6 +44,12 @@ const ruleaza = async (f: () => Promise<unknown>) => {
   await f();
 };
 const caseta = (c: ComandaDetaliu) => render(<CasetaIncasari c={c} ocupat={false} ruleaza={ruleaza} />);
+// S37 (M25): formularul se deschide din „+ Notează o încasare”
+const cuFormular = async (u: ReturnType<typeof userEvent.setup>, c: ComandaDetaliu) => {
+  caseta(c);
+  await u.click(screen.getByRole("button", { name: "+ Notează o încasare" }));
+};
+const salveaza = () => screen.getByRole("button", { name: /^Salvează/ }) as HTMLButtonElement;
 const feluri = () => within(screen.getByRole("group", { name: "Felul încasării" }));
 const metodeSuma = () => within(screen.getByRole("group", { name: "Metoda încasării" }));
 const apasat = (b: HTMLElement) => b.getAttribute("aria-pressed") === "true";
@@ -94,7 +100,7 @@ describe("caseta Încasări (M16, M17)", () => {
 
   it("trei bife, cel mult una: bifa completeaza „Ce reprezintă”, al doilea clic pe aceeasi o scoate", async () => {
     const u = userEvent.setup();
-    caseta(comanda());
+    await cuFormular(u, comanda());
     const ce = screen.getByLabelText(/Ce reprezintă/) as HTMLInputElement;
     expect(feluri().getAllByRole("button").map((b) => b.textContent)).toEqual(["Avans", "Plată parțială", "Rest de plată"]);
     await u.click(feluri().getByRole("button", { name: "Avans" }));
@@ -109,24 +115,29 @@ describe("caseta Încasări (M16, M17)", () => {
 
   it("exemplul din fisa: 5.000 → „Plată parțială” → „card” → se noteaza cu felul, metoda si textul bifei", async () => {
     const u = userEvent.setup();
-    caseta(comanda());
+    await cuFormular(u, comanda());
     // metoda sumei porneste de la cea a comenzii
     expect(metodeSuma().getAllByRole("button").filter(apasat).map((b) => b.textContent)).toEqual(["transfer bancar (OP)"]);
     await u.type(screen.getByLabelText(/Suma \(lei\)/), "5000");
     await u.click(feluri().getByRole("button", { name: "Plată parțială" }));
     await u.click(metodeSuma().getByRole("button", { name: "card" }));
-    await u.click(screen.getByRole("button", { name: "+ Notează încasare" }));
+    // S37 (M25): suma e peste restul de 3.400 lei - intreaba o data, cu diferenta
+    await u.click(salveaza());
+    expect(mocks.incasare).not.toHaveBeenCalled();
+    await u.click(screen.getByRole("button", { name: "Da, notează 5.000,00 lei" }));
     await waitFor(() => expect(mocks.incasare).toHaveBeenCalledTimes(1));
     expect(mocks.incasare.mock.calls[0]).toEqual(["c1", expect.objectContaining({ sumaLei: "5000", ceReprezinta: "Plată parțială", fel: "PLATA_PARTIALA", metodaPlata: "card" })]);
-    // dupa salvare formularul se goleste si metoda revine la cea a comenzii
-    await waitFor(() => expect((screen.getByLabelText(/Suma \(lei\)/) as HTMLInputElement).value).toBe(""));
+    // dupa salvare formularul se inchide (S37); deschis iar, e gol si metoda revine la cea a comenzii
+    await waitFor(() => expect(screen.queryByLabelText(/Suma \(lei\)/)).toBeNull());
+    await u.click(screen.getByRole("button", { name: "+ Notează o încasare" }));
+    expect((screen.getByLabelText(/Suma \(lei\)/) as HTMLInputElement).value).toBe("");
     expect(feluri().getAllByRole("button").filter(apasat)).toHaveLength(0);
     expect(metodeSuma().getAllByRole("button").filter(apasat).map((b) => b.textContent)).toEqual(["transfer bancar (OP)"]);
   });
 
   it("„Rest de plată” pe o suma necompletata pune restul de incasat; sub suma se vede cat ramane; suma se poate schimba", async () => {
     const u = userEvent.setup();
-    caseta(comanda());
+    await cuFormular(u, comanda());
     const suma = screen.getByLabelText(/Suma \(lei\)/) as HTMLInputElement;
     expect(screen.queryByText(/rămâne după această încasare/)).toBeNull();
     await u.click(feluri().getByRole("button", { name: "Rest de plată" }));
@@ -136,14 +147,14 @@ describe("caseta Încasări (M16, M17)", () => {
     await u.type(suma, "1000");
     expect(screen.getByText("rămâne după această încasare: 2.400,00 lei")).toBeTruthy();
     await u.click(metodeSuma().getByRole("button", { name: "numerar" }));
-    await u.click(screen.getByRole("button", { name: "+ Notează încasare" }));
+    await u.click(salveaza());
     await waitFor(() => expect(mocks.incasare).toHaveBeenCalledTimes(1));
     expect(mocks.incasare.mock.calls[0][1]).toMatchObject({ sumaLei: "1000", fel: "REST_DE_PLATA", ceReprezinta: "Rest de plată", metodaPlata: "numerar" });
   });
 
   it("„Rest de plată” pe o suma deja scrisa nu o schimba", async () => {
     const u = userEvent.setup();
-    caseta(comanda());
+    await cuFormular(u, comanda());
     const suma = screen.getByLabelText(/Suma \(lei\)/) as HTMLInputElement;
     await u.type(suma, "500");
     await u.click(feluri().getByRole("button", { name: "Rest de plată" }));
@@ -152,12 +163,12 @@ describe("caseta Încasări (M16, M17)", () => {
 
   it("fara bifa si fara text nu se poate nota; cu text scris de mana si fara bifa, ca pana acum; metoda se poate scoate", async () => {
     const u = userEvent.setup();
-    caseta(comanda());
+    await cuFormular(u, comanda());
     await u.type(screen.getByLabelText(/Suma \(lei\)/), "600");
-    expect((screen.getByRole("button", { name: "+ Notează încasare" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(salveaza().disabled).toBe(true);
     await u.type(screen.getByLabelText(/Ce reprezintă/), "600 € la 5,05");
     await u.click(metodeSuma().getByRole("button", { name: "transfer bancar (OP)" })); // al doilea clic pe cea aleasa o scoate
-    await u.click(screen.getByRole("button", { name: "+ Notează încasare" }));
+    await u.click(salveaza());
     await waitFor(() => expect(mocks.incasare).toHaveBeenCalledTimes(1));
     expect(mocks.incasare.mock.calls[0][1]).toMatchObject({ sumaLei: "600", ceReprezinta: "600 € la 5,05", fel: null, metodaPlata: null });
   });
@@ -182,13 +193,13 @@ describe("caseta Încasări (M16, M17)", () => {
     await waitFor(() => expect(mocks.confirma).toHaveBeenCalledWith("c1", "p1", null));
   });
 
-  it("metoda comenzii sta deasupra listei; cine are dreptul o schimba cu un clic", async () => {
+  it("metoda comenzii sta sub lista (S37, M25); cine are dreptul o schimba cu un clic", async () => {
     const u = userEvent.setup();
     caseta(comanda());
     const rand = screen.getByText("Metoda de plată:").closest("div")!;
     expect(rand.textContent).toContain("transfer bancar (OP)");
-    // e deasupra listei de incasari
-    expect(rand.compareDocumentPosition(document.querySelector("table.tabel-incasari")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // e sub lista de incasari
+    expect(rand.compareDocumentPosition(document.querySelector("table.tabel-incasari")!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     await u.click(within(rand).getByRole("button", { name: "Schimbă" }));
     const grup = within(screen.getByRole("group", { name: "Metoda de plată a comenzii" }));
     expect(grup.getAllByRole("button").filter(apasat).map((b) => b.textContent)).toEqual(["transfer bancar (OP)"]);
@@ -196,17 +207,19 @@ describe("caseta Încasări (M16, M17)", () => {
     await waitFor(() => expect(mocks.metodaPlata).toHaveBeenCalledWith("c1", "numerar"));
   });
 
-  it("comanda fara metoda: „nealeasă”, cu „Alege”; fara drept, fara buton; cine nu noteaza incasari nu vede formularul", () => {
+  it("comanda fara metoda: „nealeasă”, cu „Alege”; fara drept, fara buton; cine nu noteaza incasari nu vede formularul", async () => {
+    const u = userEvent.setup();
     const { unmount } = caseta(comanda({ metodaPlata: null }));
     const rand = screen.getByText("Metoda de plată:").closest("div")!;
     expect(rand.textContent).toContain("nealeasă");
     expect(within(rand).getByRole("button", { name: "Alege" })).toBeTruthy();
     // metoda sumei: nimic ales de la sine
+    await u.click(screen.getByRole("button", { name: "+ Notează o încasare" }));
     expect(metodeSuma().getAllByRole("button").filter(apasat)).toHaveLength(0);
     unmount();
     caseta(comanda({ drepturi: { bani: false, metodaPlata: false } }));
     expect(within(screen.getByText("Metoda de plată:").closest("div")!).queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("button", { name: "+ Notează încasare" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Notează o încasare|Altă încasare|^Salvează/ })).toBeNull();
     expect(screen.getByText(/Încasările le notează și le confirmă doar Administratorul firmei/)).toBeTruthy();
   });
 });

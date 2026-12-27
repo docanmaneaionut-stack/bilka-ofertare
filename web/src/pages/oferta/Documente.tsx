@@ -5,6 +5,7 @@ import { Mesaj, textEroare } from "../../components/ui";
 import { deschideDocument } from "../../lib/documente";
 import { cerereRegenerare } from "./formulareVechi";
 import { mentiuneOfertaVeche } from "./ofertaVeche";
+import { TabelLista } from "../../components/TabelLista";
 
 // Documentele ofertei (FISA-OFERTARE cap. 13.6, 14): generate pe server din
 // rezultatul motorului (la "Comandat" din cel salvat), pastrate cu tipul, varianta,
@@ -99,7 +100,7 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, onTransmis
       {oferta.status === "COMANDAT" && <p className="mic text-secundar">Oferta e comandată: documentele se generează din rezultatul salvat la „Comandat”, fără recalcul.</p>}
       {documente.length > 0 && (
         <div className="tabel-invelis" style={{ marginTop: 8 }}>
-          <table className="tabel">
+          <TabelLista>
             <thead>
               <tr>
                 <th>Document</th>
@@ -164,7 +165,7 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, onTransmis
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
       <p className="mic text-secundar">Fiecare generare rămâne atașată ofertei (tip, variantă, dată-oră). „Marchează ca transmis” notează canalul în istoric; trimiterea efectivă pe e-mail / WhatsApp vine după punerea în funcțiune. Formularele de comandă Bilka (.xlsm, cu macro-urile Bilka) se generează din „Formulare Bilka” de sus, de la „De comandat”. Deschide fișierul în Excel, verifică-l și salvează-l înainte de a-l trimite: foaia de import a Bilka („Portal”) se completează abia la salvarea din Excel, cu macro-urile active.</p>

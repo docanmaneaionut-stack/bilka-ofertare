@@ -62,7 +62,7 @@ Versiunea `80700c3` merge pe server din 27.12.2026, 10:03, după push-ul făcut 
 
 ## De încercat de Ionuț pe iPhone
 
-Simularea nu ține loc de iPhone.
+**Încercat de Ionuț la 27.12.2026, pe versiunea `80700c3` de pe server: toți cei 7 pași sunt în regulă.** Cele două texte tăiate de la „De știut”, punctul 1, sunt îndreptate în S37.
 
 1. Ofertă, PDF, „‹ Înapoi”. Apoi la fel, cu gestul de întoarcere al telefonului.
 2. Mărește PDF-ul cu două degete.

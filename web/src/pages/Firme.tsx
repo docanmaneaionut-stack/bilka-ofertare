@@ -3,6 +3,7 @@ import { apiFirme, type Firma } from "../api";
 import { LegaturaDocument } from "../components/LegaturaDocument";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { useUtilizator } from "../contextUtilizator";
+import { TabelLista } from "../components/TabelLista";
 
 const FIRMA_GOALA = {
   denumire: "",
@@ -297,7 +298,7 @@ export function Firme() {
       {firme && firme.length === 0 && <Mesaj>Nicio firmă încă.</Mesaj>}
       {firme && firme.length > 0 && (
         <div className="tabel-invelis">
-          <table className="tabel">
+          <TabelLista>
             <thead>
               <tr>
                 <th>Firma</th>
@@ -336,7 +337,7 @@ export function Firme() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
 

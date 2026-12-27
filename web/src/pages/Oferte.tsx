@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   apiFirme,
@@ -19,12 +19,15 @@ import {
   type StatusOferta,
   type UtilizatorAdmin,
 } from "../api";
+import { CardLista, Valoare } from "../components/CardLista";
 import { MeniuActiuni } from "../components/MeniuActiuni";
 import { deschideDocument } from "../lib/documente";
 import { ButonCiorna, CiorneleMele } from "./oferta/Ciorna";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { perioadaRo } from "../lib/dataAzi";
 import { euro, lei, textRo } from "../lib/numere";
+import { usePeTelefon } from "../lib/peTelefon";
+import { faraBucatiGoale } from "../lib/textLista";
 import { useRandTras } from "../lib/randTras";
 import { useUtilizator } from "../contextUtilizator";
 
@@ -47,6 +50,7 @@ export function Oferte() {
   const adminGeneral = eu.rol === "ADMIN_GENERAL";
   const administrator = eu.rol === "ADMINISTRATOR";
   const faceOferte = administrator || eu.rol === "AGENT" || eu.rol === "COLABORATOR";
+  const telefon = usePeTelefon();
   const vedeAgent = adminGeneral || administrator;
 
   const [q, setQ] = useState("");
@@ -209,8 +213,8 @@ export function Oferte() {
       {rezultat && rezultat.total > 0 && (
         <>
           <div className="tabel-invelis">
-            <table className="tabel">
-              <thead>
+            <table className={`tabel${telefon ? " cu-carduri" : ""}`}>
+              <thead hidden={telefon}>
                 <tr>
                   <th>Nr. · data</th>
                   <th>Client</th>
@@ -295,8 +299,92 @@ function RandOfertaTr({ oferta: o, vedeAgent, adminGeneral, onDeschide, completa
   const eu = useUtilizator();
   const faceOferte = eu.rol === "ADMINISTRATOR" || eu.rol === "AGENT" || eu.rol === "COLABORATOR";
   void apiStatus;
+  const telefon = usePeTelefon();
+  const invelitoare = o.invelitoare ? textRo(faraBucatiGoale(o.invelitoare)) : null;
+  const marcajeClient = (
+    <>
+      {o.faraTelefon && (
+        <span className="eticheta-fara-telefon" title="clientul n-are telefon; se completează înainte de „Comandat”">
+          fără telefon
+        </span>
+      )}
+      {adminGeneral && o.telefonDublat && (
+        <span className="eticheta-telefon-dublat" title="același telefon ca alt client din bază (legarea a fost refuzată)">
+          telefon dublat
+        </span>
+      )}
+    </>
+  );
+  const status = <span className={`status-oferta ${o.status}`}>{ETICHETA_STATUS[o.status]}</span>;
+  const laCurs = o.avertizareCurs && (
+    <div className="mic" style={{ color: "var(--avertizare-text)" }}>
+      ⚠ {o.avertizareCurs.split(":")[0]}
+    </div>
+  );
+  const rand = { className: `selectabil ${completare ? "completare" : ""}`, tabIndex: 0, onClick: () => onDeschide(o.id), onKeyDown: (e: KeyboardEvent) => e.key === "Enter" && onDeschide(o.id) };
+  const actiuni = (
+    <>
+      <button className="buton secundar mic" onClick={() => onDeschide(o.id)}>
+        Deschide
+      </button>
+      <MeniuActiuni
+        eticheta="PDF ▾"
+        actiuni={(["OFERTA", "REZUMAT", "DETALIATA", "TABEL_FACTURARE"] as TipDocument[]).map((tip) => ({
+          eticheta: { OFERTA: "Ofertă", REZUMAT: "Rezumat", DETALIATA: "Ofertă detaliată", TABEL_FACTURARE: "Tabel de facturare" }[tip],
+          onClick: () =>
+            void apiDocumente
+              .genereaza(o.id, tip)
+              .then((r) => deschideDocument(apiDocumente.cale(o.id, r.document.id), r.document.nume))
+              .catch((e) => window.alert(textEroare(e))),
+          dezactivat: tip === "TABEL_FACTURARE" && eu.rol === "COLABORATOR" ? "nu e disponibil colaboratorilor" : undefined,
+        }))}
+      />
+      <MeniuActiuni
+        actiuni={[
+          { eticheta: "Copiază oferta", onClick: () => onDeschide(`${o.id}?actiune=copie`), dezactivat: faceOferte ? undefined : "doar conturile care fac oferte" },
+          { eticheta: "Creează variantă", onClick: () => void apiPreturi.varianta(o.id).then((r) => onDeschide(r.oferta.id)).catch((e) => window.alert(textEroare(e))), dezactivat: o.status === "COMANDAT" ? "oferta e comandată" : faceOferte ? undefined : "doar conturile care fac oferte" },
+          { eticheta: "Completare la această ofertă", onClick: () => onDeschide(`${o.id}?actiune=completare`), dezactivat: o.completareLa ? "e ea însăși o completare" : faceOferte ? undefined : "doar conturile care fac oferte" },
+          { eticheta: "Leagă ca completare la…", onClick: () => onDeschide(`${o.id}?actiune=legare`), dezactivat: o.completareLa ? `e deja completare la ${o.completareLa.numarComplet}` : faceOferte ? undefined : "doar conturile care fac oferte" },
+          { eticheta: "Preia prețurile în altă ofertă", onClick: () => onDeschide(`${o.id}?actiune=preia-in`) },
+          { eticheta: "Formulare Bilka", explicatie: "formularele de comandă (.xlsm) din șablonul firmei — deschide fișierul în Excel, verifică-l și salvează-l înainte de a-l trimite", onClick: () => onDeschide(`${o.id}?actiune=formulare`), dezactivat: eu.rol === "COLABORATOR" ? "nu e disponibil colaboratorilor" : o.status === "DE_COMANDAT" || o.status === "COMANDAT" ? undefined : "de la „De comandat”" },
+          { eticheta: "Istoric", onClick: () => onDeschide(`${o.id}#istoric`) },
+          { eticheta: "Notițe și atașamente", onClick: () => onDeschide(`${o.id}#notite`) },
+        ]}
+      />
+    </>
+  );
+  // S37 (M23): pe telefon, cardul; numele agentului nu apare (il spune seria)
+  if (telefon)
+    return (
+      <tr {...rand}>
+        <td>
+          <CardLista
+            numar={`${o.numarComplet}${o.versiune > 1 ? ` · v${o.versiune}` : ""}`}
+            data={dataRo(o.data)}
+            status={status}
+            legatura={o.completareLa && `↳ completare la ${o.completareLa.numarComplet}${o.completareLa.motiv ? ` · ${o.completareLa.motiv}` : ""}`}
+            client={
+              <>
+                {adminGeneral && o.clientMultiplu && <span className="punct-client" title="client cu mai multe oferte" />}
+                {o.client.nume}
+              </>
+            }
+            marcajeClient={marcajeClient}
+            totalLei={o.totalLei && lei(o.totalLei)}
+            totalEur={Number(o.totalCuTvaEur) > 0 && euro(o.totalCuTvaEur)}
+            loc={[o.client.localitate, o.client.telefon].filter(Boolean).join(" · ")}
+            rezumat={invelitoare}
+            butoane={actiuni}
+          >
+            <Valoare nume="Avans">{o.status === "AVANS_LUAT" && o.avansLei !== null && lei(o.avansLei)}</Valoare>
+            {laCurs}
+            <Valoare nume="Modificată">{momentRelativ(o.modificatLa)}</Valoare>
+          </CardLista>
+        </td>
+      </tr>
+    );
   return (
-    <tr className={`selectabil ${completare ? "completare" : ""}`} tabIndex={0} onClick={() => onDeschide(o.id)} onKeyDown={(e) => e.key === "Enter" && onDeschide(o.id)}>
+    <tr {...rand}>
       <td className="numar-oferta">
         {completare ? "↳ " : ""}
         {o.numarComplet}
@@ -308,65 +396,26 @@ function RandOfertaTr({ oferta: o, vedeAgent, adminGeneral, onDeschide, completa
       <td>
         {adminGeneral && o.clientMultiplu && <span className="punct-client" title="client cu mai multe oferte" />}
         <strong>{o.client.nume}</strong>
-        {o.faraTelefon && (
-          <span className="eticheta-fara-telefon" title="clientul n-are telefon; se completează înainte de „Comandat”">
-            fără telefon
-          </span>
-        )}
-        {adminGeneral && o.telefonDublat && (
-          <span className="eticheta-telefon-dublat" title="același telefon ca alt client din bază (legarea a fost refuzată)">
-            telefon dublat
-          </span>
-        )}
+        {marcajeClient}
         <div className="mic text-secundar">
           {o.completareLa ? `completare la ${o.completareLa.numarComplet}${o.completareLa.motiv ? ` · ${o.completareLa.motiv}` : ""}` : [o.client.localitate, o.client.telefon].filter(Boolean).join(" · ")}
         </div>
       </td>
-      <td className="col-optional text-secundar">{o.invelitoare ? textRo(o.invelitoare) : "—"}</td>
+      <td className="col-optional text-secundar">{invelitoare ?? "—"}</td>
       <td className="total-oferta">
         <span className="numar-mare">{o.totalCuTvaEur ? euro(o.totalCuTvaEur) : "—"}</span>
         <div className="mic text-secundar">{o.totalLei ? lei(o.totalLei) : ""}</div>
       </td>
       <td>
-        <span className={`status-oferta ${o.status}`}>{ETICHETA_STATUS[o.status]}</span>
+        {status}
         {o.status === "AVANS_LUAT" && o.avansLei !== null && <div className="mic">avans {lei(o.avansLei)}</div>}
-        {o.avertizareCurs && (
-          <div className="mic" style={{ color: "var(--avertizare-text)" }}>
-            ⚠ {o.avertizareCurs.split(":")[0]}
-          </div>
-        )}
+        {laCurs}
       </td>
       {vedeAgent && <td className="col-optional">{o.agent.nume}</td>}
       <td className="col-optional mic text-secundar">{momentRelativ(o.modificatLa)}</td>
       <td className="col-optional" onClick={(e) => e.stopPropagation()}>
         <div className="actiuni" style={{ gap: 6 }}>
-          <button className="buton secundar mic" onClick={() => onDeschide(o.id)}>
-            Deschide
-          </button>
-          <MeniuActiuni
-            eticheta="PDF ▾"
-            actiuni={(["OFERTA", "REZUMAT", "DETALIATA", "TABEL_FACTURARE"] as TipDocument[]).map((tip) => ({
-              eticheta: { OFERTA: "Ofertă", REZUMAT: "Rezumat", DETALIATA: "Ofertă detaliată", TABEL_FACTURARE: "Tabel de facturare" }[tip],
-              onClick: () =>
-                void apiDocumente
-                  .genereaza(o.id, tip)
-                  .then((r) => deschideDocument(apiDocumente.cale(o.id, r.document.id), r.document.nume))
-                  .catch((e) => window.alert(textEroare(e))),
-              dezactivat: tip === "TABEL_FACTURARE" && eu.rol === "COLABORATOR" ? "nu e disponibil colaboratorilor" : undefined,
-            }))}
-          />
-          <MeniuActiuni
-            actiuni={[
-              { eticheta: "Copiază oferta", onClick: () => onDeschide(`${o.id}?actiune=copie`), dezactivat: faceOferte ? undefined : "doar conturile care fac oferte" },
-              { eticheta: "Creează variantă", onClick: () => void apiPreturi.varianta(o.id).then((r) => onDeschide(r.oferta.id)).catch((e) => window.alert(textEroare(e))), dezactivat: o.status === "COMANDAT" ? "oferta e comandată" : faceOferte ? undefined : "doar conturile care fac oferte" },
-              { eticheta: "Completare la această ofertă", onClick: () => onDeschide(`${o.id}?actiune=completare`), dezactivat: o.completareLa ? "e ea însăși o completare" : faceOferte ? undefined : "doar conturile care fac oferte" },
-              { eticheta: "Leagă ca completare la…", onClick: () => onDeschide(`${o.id}?actiune=legare`), dezactivat: o.completareLa ? `e deja completare la ${o.completareLa.numarComplet}` : faceOferte ? undefined : "doar conturile care fac oferte" },
-              { eticheta: "Preia prețurile în altă ofertă", onClick: () => onDeschide(`${o.id}?actiune=preia-in`) },
-              { eticheta: "Formulare Bilka", explicatie: "formularele de comandă (.xlsm) din șablonul firmei — deschide fișierul în Excel, verifică-l și salvează-l înainte de a-l trimite", onClick: () => onDeschide(`${o.id}?actiune=formulare`), dezactivat: eu.rol === "COLABORATOR" ? "nu e disponibil colaboratorilor" : o.status === "DE_COMANDAT" || o.status === "COMANDAT" ? undefined : "de la „De comandat”" },
-              { eticheta: "Istoric", onClick: () => onDeschide(`${o.id}#istoric`) },
-              { eticheta: "Notițe și atașamente", onClick: () => onDeschide(`${o.id}#notite`) },
-            ]}
-          />
+          {actiuni}
         </div>
       </td>
     </tr>

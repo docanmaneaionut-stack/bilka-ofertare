@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComandaDetaliu } from "../api";
@@ -63,6 +63,8 @@ describe("BUG-37 - „azi” după ora României", () => {
   it.each(CEASURI)("„Notează încasare” propune ziua de azi — %s", (_nume, clipa, zi) => {
     vi.setSystemTime(new Date(clipa));
     const { container } = render(<CasetaIncasari c={comanda()} ocupat={false} ruleaza={async (f) => void (await f())} />);
+    // S37 (M25): formularul se deschide din buton
+    fireEvent.click(screen.getByRole("button", { name: "+ Notează o încasare" }));
     expect(campData(container)?.value).toBe(zi);
   });
 

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { TabelLista } from "./TabelLista";
 
 const PE_PAGINA = 100;
 
@@ -15,7 +16,7 @@ export function TabelPaginat<T>({ randuri, coloane, cheie }: { randuri: T[]; col
   return (
     <>
       <div className="tabel-invelis">
-        <table className="tabel">
+        <TabelLista>
           <thead>
             <tr>
               {coloane.map((c) => (
@@ -34,7 +35,7 @@ export function TabelPaginat<T>({ randuri, coloane, cheie }: { randuri: T[]; col
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelLista>
       </div>
       {totalPagini > 1 && (
         <div className="paginare">

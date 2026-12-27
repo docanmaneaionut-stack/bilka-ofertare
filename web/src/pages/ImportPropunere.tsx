@@ -5,6 +5,8 @@ import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { Sectiune, TabelPaginat } from "../components/TabelPaginat";
 import { aziRo } from "../lib/dataAzi";
 import { dataRo } from "./ListePret";
+import { TabelLista } from "../components/TabelLista";
+import { cuVirgula } from "../lib/numere";
 
 const TITLU_REFERINTA: Record<string, string> = {
   "variante-profil": "Variante de profil",
@@ -77,7 +79,7 @@ export function RaportFisiere({ raport }: { raport: RaportImport }) {
         </div>
       </div>
       <div className="tabel-invelis">
-        <table className="tabel">
+        <TabelLista>
           <thead>
             <tr>
               <th>Fișier</th>
@@ -104,7 +106,7 @@ export function RaportFisiere({ raport }: { raport: RaportImport }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelLista>
       </div>
     </>
   );
@@ -249,7 +251,7 @@ export function ImportPropunere() {
                 { titlu: "Denumire", celula: (r) => r.denumire },
                 { titlu: "Vechi", celula: (r) => pret(r.vechi), latime: "100px" },
                 { titlu: "Nou", celula: (r) => <strong>{pret(r.nou)}</strong>, latime: "100px" },
-                { titlu: "Diferență", celula: (r) => `${r.diferenta > 0 ? "+" : ""}${pret(r.diferenta)} (${r.procent > 0 ? "+" : ""}${r.procent}%)`, latime: "180px" },
+                { titlu: "Diferență", celula: (r) => `${r.diferenta > 0 ? "+" : ""}${pret(r.diferenta)} (${r.procent > 0 ? "+" : ""}${cuVirgula(String(r.procent))} %)`, latime: "180px" },
               ]}
             />
           </Sectiune>

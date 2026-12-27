@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiComenzi, dataRo, type RandComanda } from "../api";
 import { Ajutor, Mesaj, textEroare } from "../components/ui";
+import { TabelLista } from "../components/TabelLista";
 
 // Evidenta paletilor (S22; FISA-COMENZI cap. 8): comenzile cu nota de palet - numarul
 // comenzii, clientul, localitatea, nota, cine / cand a scris-o, statusul nerecuperat /
@@ -65,7 +66,7 @@ export function Paleti() {
       {!rezultat && !eroare && <div className="text-secundar">Se încarcă…</div>}
       {rezultat && rezultat.paleti.length === 0 && <p className="text-secundar">Niciun palet {recuperati === "nu" ? "nerecuperat" : recuperati === "da" ? "recuperat" : "notat"}.</p>}
       {rezultat && rezultat.paleti.length > 0 && (
-        <table className="tabel tabel-vanzari">
+        <TabelLista className="tabel-vanzari">
           <thead>
             <tr>
               <th>Comanda</th>
@@ -108,7 +109,7 @@ export function Paleti() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelLista>
       )}
       <Ajutor>
         <ul>

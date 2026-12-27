@@ -2,7 +2,7 @@
 // pe BAZA DE TEST (datele lasate de tests/com-s31d.test.ts: oferta „Probă S31d Browser”, gata de „Comandat”, cu
 // avans 4.000 lei din 17.000; comanda „Probă S31d Fără Metodă”, fara metoda de plata):
 //   M16 - „Comandat”: fereastra paginii cu „e ireversibil…” si campul optional „Metoda de plată” (in locul
-//         intrebarii browserului); metoda comenzii in coloana „Încasat” si deasupra listei de incasari, schimbata
+//         intrebarii browserului); metoda comenzii in coloana „Încasat” si sub lista de incasari (S37), schimbata
 //         de agentul comenzii si de Administratorul firmei; metoda pe fiecare suma, la notare si la confirmarea
 //         avansului propus; campul din „+ Comandă manuală”; fisa soferului pe cele trei cazuri; lista
 //         „metoda_plata” in Zona tehnica -> Referinte.
@@ -157,9 +157,9 @@ const COMANDAT = "Comandat";
   const metodaSus = await AD.page.evaluate(() => {
     const m = document.querySelector("#caseta-incasari .metoda-comenzii");
     const t = document.querySelector("#caseta-incasari table.tabel-incasari");
-    return { text: (m?.innerText ?? "").replace(/\s+/g, " "), deasupra: Boolean(m && t && m.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) };
+    return { text: (m?.innerText ?? "").replace(/\s+/g, " "), sub: Boolean(m && t && m.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING) };
   });
-  v.verifica("M16: în caseta Încasări, „Metoda de plată” a comenzii stă deasupra listei", /Metoda de plată: transfer bancar \(OP\)/.test(metodaSus.text) && metodaSus.deasupra, metodaSus.text);
+  v.verifica("M16: în caseta Încasări, „Metoda de plată” a comenzii stă sub listă (S37, M25)", /Metoda de plată: transfer bancar \(OP\)/.test(metodaSus.text) && metodaSus.sub, metodaSus.text);
   let randuri = await randuriIncasari(AD);
   v.verifica("M17: avansul propus la „Comandat” are singur felul „Avans” și încă nicio metodă", randuri.length === 1 && /4\.000,00 lei Avans/.test(randuri[0]) && /propusă — de confirmat/.test(randuri[0]) && !/numerar|card|transfer/.test(randuri[0]), randuri[0]);
 
@@ -174,10 +174,12 @@ const COMANDAT = "Comandat";
   await pauza(900);
   await marcheaza(AD);
   randuri = await randuriIncasari(AD);
-  v.verifica("M16: avansul confirmat apare „4.000,00 lei · Avans · numerar”, iar restul e 13.000,00 lei", /4\.000,00 lei Avans numerar/.test(randuri[0]) && /Rest de încasat: 13\.000,00 lei/.test(await text(AD, C)), randuri[0]);
+  v.verifica("M16: avansul confirmat apare „4.000,00 lei · Avans · numerar”, iar restul e 13.000,00 lei", /4\.000,00 lei Avans numerar/.test(randuri[0]) && /Rest de încasat\s+13\.000,00 lei/.test(await text(AD, C)), randuri[0]);
 
   // ---- o suma noua: 5.000 → „Plată parțială” → „card”
   const FORM = `${C} form.formular-incasare`;
+  // S37 (M25): formularul se deschide din buton
+  await apasa(AD, C, "+ Notează o încasare");
   const G_FEL = `${FORM} ${grup("Felul încasării")}`;
   const G_METODA = `${FORM} ${grup("Metoda încasării")}`;
   v.verifica("M17: lângă sumă sunt cele trei bife — Avans · Plată parțială · Rest de plată —, niciuna aleasă", JSON.stringify(await butoane(AD, G_FEL)) === JSON.stringify(["Avans", "Plată parțială", "Rest de plată"]) && (await apasate(AD, G_FEL)).length === 0);
@@ -191,7 +193,7 @@ const COMANDAT = "Comandat";
   await apasa(AD, G_METODA, CARD);
   v.verifica("M17 (propunere): sub sumă se vede cât rămâne după încasare", /rămâne după această încasare: 8\.000,00 lei/.test(await text(AD, FORM)), await text(AD, `${FORM} .ramane-dupa`));
   await capt(AD, "h-05-m17-suma-noua-cu-bifa-si-metoda", inCadru(AD, FORM, "center"));
-  await apasa(AD, FORM, "+ Notează încasare");
+  await apasa(AD, FORM, "Salvează: 5.000,00 lei · card");
   await asteapta(async () => (await detaliu(AD, cmd.id)).incasari.length === 2);
   await pauza(900);
   await marcheaza(AD);
@@ -199,6 +201,8 @@ const COMANDAT = "Comandat";
   const dupaPartiala = await detaliu(AD, cmd.id);
   v.verifica("M16 + M17: suma se notează „5.000,00 lei · Plată parțială · card”; metoda comenzii rămâne transfer bancar (OP)", /5\.000,00 lei Plată parțială card/.test(randuri[1]) && dupaPartiala.incasari[1].ceReprezinta === "Plată parțială" && dupaPartiala.metodaPlata === TRANSFER && dupaPartiala.incasare.restLei === "8000.00", randuri[1]);
   v.verifica("M17: textul egal cu numele felului nu se repetă în rând", (randuri[1].match(/Plată parțială/g) ?? []).length === 1);
+  v.verifica("S37: după salvare formularul se închide", !(await AD.page.$(FORM)));
+  await apasa(AD, C, "+ Notează o încasare");
   v.verifica("M16: după salvare formularul se golește, iar metoda revine la cea a comenzii", (await valoare("Suma")) === "" && (await apasate(AD, G_FEL)).length === 0 && JSON.stringify(await apasate(AD, G_METODA)) === JSON.stringify([TRANSFER]));
   await capt(AD, "h-06-m16-m17-lista-cu-felul-si-metoda-langa-suma", inCadru(AD, C, "start"));
 

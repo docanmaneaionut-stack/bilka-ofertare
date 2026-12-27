@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiCompartimente, apiProduse, type Compartiment, type FiltreProduse, type Grup, type Produs } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { TabelLista } from "../components/TabelLista";
 
 const PAGE_SIZE = 50;
 
@@ -104,7 +105,7 @@ export function Produse() {
         <>
           <p className="text-secundar mic">{rezultat.total} produse</p>
           <div className="tabel-invelis">
-            <table className="tabel">
+            <TabelLista>
               <thead>
                 <tr>
                   <th>Cod intern</th>
@@ -146,7 +147,7 @@ export function Produse() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelLista>
           </div>
           <div className="paginare">
             <button className="buton secundar mic" disabled={(filtre.page ?? 1) <= 1} onClick={() => setFiltre((f) => ({ ...f, page: (f.page ?? 1) - 1 }))}>

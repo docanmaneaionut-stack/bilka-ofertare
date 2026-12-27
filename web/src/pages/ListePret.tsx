@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiCompartimente, apiListe, type Compartiment, type ListaPret } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { TabelLista } from "../components/TabelLista";
 
 export const ETICHETA_STATUS: Record<ListaPret["status"], string> = {
   SCHITA: "schiță",
@@ -105,7 +106,7 @@ export function ListePret() {
 
       {liste && liste.length > 0 && (
         <div className="tabel-invelis">
-          <table className="tabel">
+          <TabelLista>
             <thead>
               <tr>
                 <th>Versiune</th>
@@ -156,7 +157,7 @@ export function ListePret() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
 

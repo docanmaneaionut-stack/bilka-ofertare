@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { apiPreturi, EroareGarda, type DatePreturi, type LiniePret, type OfertaDetaliu, type SursaPreluare, type TipPretFixIntrare } from "../../api";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
-import { cantitate, nr } from "../../lib/numere";
+import { cantitate, cuVirgula, nr } from "../../lib/numere";
 import { PreturiVechi } from "./PreturiVechi";
 import { useAcordTransmisa } from "./Transmisa";
+import { TabelLista } from "../../components/TabelLista";
 
 // Zona de preturi (FISA-OFERTARE cap. 11, 11.9): modul de prezentare, "Preia preturi
 // din oferta ...", cursul; tabelul liniilor cu achizitia contului in lei cu TVA,
@@ -226,7 +227,7 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
       </div>
 
       <div className="tabel-invelis">
-        <table className="tabel">
+        <TabelLista>
           <thead>
             <tr>
               <th>Produs</th>
@@ -248,7 +249,7 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
               }} fix={fix} setFix={setFix} fixeaza={() => void salveaza({ linii: [{ id: l.id, pretFix: { tip: fix.tip, valoare: fix.valoare.trim().replace(",", ".") } }] })} scoateFix={() => void salveaza({ linii: [{ id: l.id, pretFix: null }] })} />
             ))}
           </tbody>
-        </table>
+        </TabelLista>
       </div>
 
       {oferta.status === "COMANDAT" && oferta.rezultatSalvatLa && <Mesaj>Prețurile sunt cele salvate la „Comandat” ({new Date(oferta.rezultatSalvatLa).toLocaleString("ro-RO")}); nu se mai recalculează.</Mesaj>}
@@ -274,7 +275,7 @@ export function Preturi({ oferta, onOferta, mentiuni = "", inainteDeActiune }: {
           </Camp>
           {oferta.tinta.tip === "ADAOS_PCT_PASTRAT" && (
             <Camp eticheta="Varianta">
-              <input type="text" value={`adaosul bazei păstrat: ${oferta.tinta.valoare} %`} readOnly />
+              <input type="text" value={`adaosul bazei păstrat: ${cuVirgula(oferta.tinta.valoare)} %`} readOnly />
             </Camp>
           )}
         </div>

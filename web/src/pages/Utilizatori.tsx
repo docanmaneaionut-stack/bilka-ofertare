@@ -4,6 +4,8 @@ import { ContorSerie } from "../components/ContorSerie";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
+import { TabelLista } from "../components/TabelLista";
+import { cuVirgula } from "../lib/numere";
 
 const ROLURI_CU_OFERTE: RolCont[] = ["ADMINISTRATOR", "AGENT", "COLABORATOR"];
 const ROLURI_ACCES: RolCont[] = ["CONTABILITATE", "GESTIUNE"];
@@ -306,7 +308,7 @@ export function Utilizatori() {
 
       {utilizatori && (
         <div className="tabel-invelis">
-          <table className="tabel">
+          <TabelLista>
             <thead>
               <tr>
                 <th>Nume</th>
@@ -335,7 +337,7 @@ export function Utilizatori() {
                     <td className="mic">{ROLURI_ACCES.includes(u.rol) ? (u.accesGeneralFirme ? "toate firmele" : `${u.firmeAcces.length} firme`) : (u.firma ?? "—")}</td>
                     <td className="mic">{u.email}</td>
                     <td>{u.serieOferta ?? "—"}</td>
-                    <td>{u.adaosProcent === null ? "—" : `${u.adaosProcent} %`}</td>
+                    <td>{u.adaosProcent === null ? "—" : `${cuVirgula(String(u.adaosProcent))} %`}</td>
                     <td>
                       <span className={`eticheta ${u.activ ? "" : "inactiv"}`}>{u.activ ? "activ" : "inactiv"}</span>
                       {blocat && <span className="eticheta inactiv" style={{ marginLeft: 6 }}>blocat</span>}
@@ -359,7 +361,7 @@ export function Utilizatori() {
                 );
               })}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
 

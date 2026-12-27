@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiCompartimente, type Compartiment } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { TabelLista } from "../components/TabelLista";
 
 export function AjutorCampuriCompartiment() {
   return (
@@ -206,7 +207,7 @@ export function Compartimente() {
 
       {compartimente && compartimente.length > 0 && (
         <div className="tabel-invelis">
-          <table className="tabel">
+          <TabelLista>
             <thead>
               <tr>
                 <th>Denumire</th>
@@ -243,7 +244,7 @@ export function Compartimente() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
 

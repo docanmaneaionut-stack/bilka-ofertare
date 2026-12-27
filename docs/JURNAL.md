@@ -1898,3 +1898,17 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Pe server:** versiunea `80700c3`, din 10:03, cu copia dinaintea actualizării (169 MB) făcută și verificată; push-ul făcut de Code, la cererea lui Ionuț; aplicația a stat oprită sub trei secunde. Nicio migrare; datele reale, necitite.
 
 **Rămâne:** proba lui Ionuț pe iPhone; C1 și C2, după 16:21.
+
+## 2026-12-27 — S37: listele și comanda deschisă pe telefon; încasarea, mai vizibilă
+
+**Obiectivul:** MODIFICARI-S37 v1.0, întreg: M23, M24, M25 și cele șase greșeli de afișare. O singură oprire, la sfârșit, odată cu C1 și C2.
+
+**Proba pe iPhone** (punctele 62 și 63): făcută de Ionuț, toți cei 7 pași în regulă.
+
+**Rezultatul** (`docs/verificari/S37-telefon-si-incasare.md`):
+- Pe telefon, Oferte, Comenzi și Vânzări arată fiecare rând ca pe un card, cu aceeași așezare. Orice valoare care nu se înțelege singură are numele lângă ea; ce e gol nu apare. Celelalte tabele care devin carduri poartă și ele numele coloanelor.
+- Comanda deschisă are, pe telefon, casete care se strâng, cu un rezumat pe titlu.
+- Încasarea: „+ Notează o încasare” doar deschide formularul; butonul de salvare spune exact ce se notează; o sumă peste rest întreabă o dată; două apăsări rapide notează o singură încasare.
+- Serverul, baza de date, documentele și regulile încasărilor, neatinse.
+
+**Schimbat în teste, cerut de M25:** testele casetei Încasări deschid întâi formularul și caută metoda de plată sub listă.

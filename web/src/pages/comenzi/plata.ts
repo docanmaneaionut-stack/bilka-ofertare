@@ -42,6 +42,14 @@ export function ramaneDupa(restLei: string, suma: string): string | null {
   return ramane < 0 ? `depășește restul de încasat cu ${lei(-ramane)}` : `rămâne după această încasare: ${lei(ramane)}`;
 }
 
+// S37 (M25, pct. 4): ce mai trebuie ca incasarea sa se poata nota, spus sub butonul de salvare; null = nimic
+export function lipsesteLaIncasare(i: { suma: string; ce: string; data: string }): string | null {
+  const n = sumaNumar(i.suma);
+  if (i.suma.trim() !== "" && (n === null || n <= 0)) return "Suma nu se înțelege: scrie-o, de pildă, 2.000,00.";
+  const lipsa = [n === null && "suma", !i.ce.trim() && "felul sau ce reprezintă", !i.data && "data"].filter(Boolean);
+  return lipsa.length === 0 ? null : `Mai lipsește: ${lipsa.join("; ")}.`;
+}
+
 // ------------------------------------------------------------------ M16: fisa soferului, cele trei cazuri
 
 // numerar -> „De încasat”, mare, cu metoda langa suma; card / transfer bancar -> „Rest … — nu se încasează la

@@ -1428,8 +1428,16 @@ table.tabel.editabil tbody tr:focus-within td:last-child {
     background: transparent;
     border-radius: 0;
   }
-  table.tabel:not(.editabil) td:empty {
+  table.tabel:not(.editabil) td:empty,
+  table.tabel:not(.editabil) td[data-gol],
+  table.tabel:not(.editabil) .col-optional {
     display: none;
+  }
+  table.tabel:not(.editabil) td[data-nume]::before {
+    content: attr(data-nume) ": ";
+    color: var(--text-secundar);
+    font-weight: 400;
+    font-size: var(--text-sec);
   }
   table.tabel:not(.editabil) td.numar-oferta {
     width: 100%;
@@ -3233,6 +3241,437 @@ button.fata-de-legatura {
     border-radius: 0 0 8px 8px;
   }
 }
+/* --- S37 (docs/MODIFICARI-S37.md) ---------------------------------------------------------------------------------- */
+
+/* M25: caseta Încasări, pe telefon si pe calculator */
+.rest-incasat {
+  margin: 0 0 8px;
+}
+.rest-eticheta {
+  display: block;
+  font-size: var(--text-sec);
+  color: var(--text-secundar);
+}
+.rest-suma {
+  font-size: 20px;
+  line-height: 1.2;
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.buton-incasare {
+  min-height: 34px;
+  margin-bottom: 8px;
+}
+.formular-incasare {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--contur);
+  border-radius: 6px;
+  background: var(--fundal);
+}
+.formular-incasare .camp input {
+  width: 100%;
+  min-width: 0;
+}
+.formular-incasare .mesaj,
+.formular-incasare p {
+  margin: 0;
+}
+/* „Renunță” la distanta de „Salvează” */
+.incasare-butoane {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 28px;
+}
+.incasare-lipseste {
+  flex: 1 1 100%;
+}
+.formular-incasare .buton-salveaza {
+  height: auto;
+  padding: 4px 14px;
+  white-space: normal;
+}
+.incasare-butoane .buton {
+  min-height: 34px;
+}
+.buton-discret {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--text-secundar);
+  font: inherit;
+  font-size: var(--text-sec);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.buton-discret:hover {
+  color: var(--text);
+}
+.buton-discret:disabled {
+  color: #9aa1ab;
+  cursor: default;
+}
+.metoda-comenzii {
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  /* M23: cardul din Oferte, Comenzi si Vânzări */
+  table.tabel.cu-carduri:not(.editabil),
+  table.tabel.cu-carduri:not(.editabil) > tbody,
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr,
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr > td {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    white-space: normal;
+  }
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr {
+    margin: 0 0 8px;
+    padding: 10px;
+    background: var(--card);
+    border-radius: 8px;
+  }
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr.completare {
+    margin-left: 14px;
+    border-left: 3px solid var(--contur);
+  }
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr.completare > td {
+    color: inherit;
+  }
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr.rand-lucrare {
+    background: var(--banda-categorie);
+  }
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr.rand-lucrare > td {
+    font-weight: 400;
+  }
+  /* titlul de grup („Comandate — la sfârșitul listei…”) trece pe randul al doilea, intreg */
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr.bloc-comandate {
+    padding: 6px 10px;
+    background: var(--banda-categorie);
+  }
+  /* comanda deschisa continua cardul ei */
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr.deschisa {
+    margin-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    background: #f3f5f8;
+  }
+  table.tabel.cu-carduri:not(.editabil) > tbody > tr.detaliu-comanda {
+    padding: 0 6px 8px;
+    border-radius: 0 0 8px 8px;
+    background: #f3f5f8;
+  }
+
+  .card-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .card-rand {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .card-stanga {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .card-dreapta {
+    flex: none;
+    max-width: 55%;
+    text-align: right;
+  }
+  .card-numar,
+  .card-data {
+    white-space: nowrap;
+  }
+  .card-data,
+  .card-nume,
+  .card-secundar,
+  .card-rezumat,
+  .card-legatura {
+    color: var(--text-secundar);
+  }
+  .card-legatura,
+  .card-rezumat,
+  .card-secundar,
+  .card-valoare {
+    font-size: 13px;
+  }
+  .card-cap .card-stanga [class^="eticheta-"] {
+    margin-left: 0;
+    margin-right: 4px;
+  }
+  .card-client,
+  .card-total {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .card-total {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-rezumat {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .card-lista .eticheta-livrare-bilka {
+    align-self: flex-start;
+    white-space: normal;
+  }
+  .card-bifa {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: -10px -6px -10px -10px;
+  }
+  .card-bifa input,
+  .card-achitat input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+  .card-achitat {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+  }
+  .card-actiune {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+  }
+  .card-actiune > .buton {
+    margin-left: auto;
+  }
+  .card-sume {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    margin: 0;
+    padding: 6px 8px;
+    background: var(--fundal);
+    border-radius: 6px;
+  }
+  .card-sume dt {
+    font-size: var(--text-sec);
+  }
+  .card-sume dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  tr.retur .card-total,
+  tr.retur .card-sume dd {
+    color: var(--rosu);
+  }
+  .card-butoane {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 3px;
+  }
+  .card-lista .buton,
+  .casete-comanda .buton,
+  .incasare-butoane .buton {
+    min-height: 40px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .card-lista .formular-mic,
+  .casete-comanda .formular-mic {
+    gap: 10px;
+  }
+  .card-lista .formular-mic input,
+  .casete-comanda input:not([type="checkbox"], [type="file"]),
+  .casete-comanda select,
+  .casete-comanda textarea,
+  .casete-comanda .camp {
+    flex: 1 1 100%;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px;
+  }
+  .casete-comanda .camp {
+    min-height: 0;
+  }
+  .casete-comanda input[type="file"] {
+    max-width: 100%;
+  }
+
+  /* M24: casetele comenzii deschise */
+  .casete-comanda {
+    scroll-margin-top: 8px;
+  }
+  .casete-comanda > .caseta {
+    min-width: 0;
+    scroll-margin-top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+  .despre-comanda {
+    padding: 4px 4px 2px;
+    overflow-wrap: anywhere;
+  }
+  .caseta h4.cap-caseta {
+    margin: -8px;
+    padding: 0;
+    background: none;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .cap-caseta button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--banda-categorie);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .cap-titlu {
+    flex: 1 1 auto;
+  }
+  .cap-sumar {
+    font-weight: 400;
+    font-size: 13px;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .cap-caseta + div:not([hidden]) {
+    padding-top: 18px;
+  }
+  .rand-caseta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--banda-categorie);
+  }
+  .rand-caseta-text {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rand-caseta-actiune {
+    flex: 0 1 auto;
+    max-width: 48%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .rand-caseta-actiune .buton {
+    margin: 0 !important;
+  }
+  .casete-comanda .actiuni,
+  .casete-comanda .bife-rapide {
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+  .casete-comanda label:has(> input[type="checkbox"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+  }
+  .casete-comanda .lista-documente li {
+    margin-bottom: 8px;
+  }
+
+  /* M25, pe telefon */
+  .incasare-butoane {
+    row-gap: 18px;
+  }
+  .incasari-telefon .eticheta-propusa {
+    margin-left: 0;
+  }
+  .incasare-lipseste {
+    margin-top: -10px !important;
+  }
+  .casete-comanda .buton-incasare {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .casete-comanda .buton-salveaza {
+    flex: 1 1 100%;
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .rest-suma {
+    font-size: 24px;
+  }
+  .casete-comanda .buton-discret {
+    min-height: 40px;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .incasari-telefon {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .incasari-telefon li {
+    padding: 8px 0;
+    border-top: 1px solid var(--banda-categorie);
+  }
+  .incasare-cap {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .incasare-cap strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .incasari-telefon .anulata .incasare-cap,
+  .incasari-telefon .anulata .incasare-text {
+    text-decoration: line-through;
+    color: var(--text-secundar);
+  }
+  .incasare-actiuni {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 4px;
+  }
+
+  /* pct. 5 al greselilor de afisare: numarul ofertei din capul paginii se vede intreg. Cand randul nu incape, partea din
+     dreapta trece dedesubt; pe ecranele inguste, „salvat” nu mai ocupa loc (butonul „Salvează” stins spune acelasi lucru) */
+  .rand-oferta {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 389px) {
+  .stare-salvare.salvat {
+    display: none;
+  }
+}
+
 /* fila a treia se numeste scurt („Prețuri”) cat timp numele lung nu incape */
 @media (max-width: 620px) {
   .fila-nume .nume-lung {

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { apiCurs, dataRo, type CursAzi, type CursZi, type IncercareCurs } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { aziRo } from "../lib/dataAzi";
+import { TabelLista } from "../components/TabelLista";
 
 // Zona tehnica - Curs BNR (FISA-OFERTARE 11.8): cursul valabil acum, ultimele
 // cursuri, preluare manuala (BNR, rezerva cursbnr.ro) si introducere manuala
@@ -110,7 +111,7 @@ export function CursBnr() {
 
       {ultimele.length > 0 && (
         <div className="tabel-invelis" style={{ maxWidth: 560 }}>
-          <table className="tabel">
+          <TabelLista>
             <thead>
               <tr>
                 <th>Data</th>
@@ -127,7 +128,7 @@ export function CursBnr() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
 

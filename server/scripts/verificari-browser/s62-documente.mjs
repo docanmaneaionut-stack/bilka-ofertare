@@ -192,7 +192,8 @@ await cuDatele("telefon62b", webDist, async ({ adresa, cont, parola, contAdmin, 
 
     // ---- comanda
     await T.mergi("/comenzi");
-    await p.evaluate(() => document.querySelector("tr.selectabil td.numar-oferta").click());
+    // S37 (M24): pe telefon documentele stau in caseta lor, strânsa; „Doc. ▾” de pe card o desface
+    await p.evaluate(() => [...document.querySelectorAll("tr.selectabil .card-butoane button")].find((b) => b.textContent.startsWith("Doc.")).click());
     await asteapta(() => p.evaluate(() => Boolean(document.querySelector('.casete-comanda a[href*="/documente/"]'))), 5000);
     await clic("Deviz ofertă detaliat", ".lista-documente");
     v.verifica("documentul comenzii se deschide; înapoi, comanda deschisă", (await desenat()) && (await inapoi("telefon")) && (await p.evaluate(() => Boolean(document.querySelector(".casete-comanda")))));

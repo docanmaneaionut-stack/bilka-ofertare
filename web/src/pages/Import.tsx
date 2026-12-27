@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiCompartimente, apiImport, type Compartiment, type ImportPropunere } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { dataRo } from "./ListePret";
+import { TabelLista } from "../components/TabelLista";
 
 export function Import() {
   const navigate = useNavigate();
@@ -92,7 +93,7 @@ export function Import() {
         <>
           <h2>Importuri anterioare</h2>
           <div className="tabel-invelis">
-            <table className="tabel">
+            <TabelLista>
               <thead>
                 <tr>
                   <th>Data</th>
@@ -124,7 +125,7 @@ export function Import() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelLista>
           </div>
         </>
       )}

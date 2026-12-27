@@ -11,7 +11,8 @@ import {
   type RezultatProba,
 } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
-import { nr } from "../lib/numere";
+import { cuVirgula, nr } from "../lib/numere";
+import { TabelLista } from "../components/TabelLista";
 
 // Ecran tehnic de proba (doar Admin general): produse din catalogul real,
 // cantitati, cont, grupa, tinta, mod de prezentare, preturi fixe; rezultatul
@@ -328,7 +329,7 @@ export function CalculProba() {
       </div>
       {gasite.length > 0 && (
         <div className="tabel-invelis" style={{ marginBottom: 16 }}>
-          <table className="tabel">
+          <TabelLista>
             <tbody>
               {gasite.map((p) => (
                 <tr key={p.produsId} className="selectabil" tabIndex={0} onClick={() => adaugaProdus(p)} onKeyDown={(e) => e.key === "Enter" && adaugaProdus(p)}>
@@ -342,7 +343,7 @@ export function CalculProba() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
 
@@ -588,7 +589,7 @@ function LinieRand({
         )}
         <td>{rezultat?.achizitieContLeiCuTva ?? "–"}</td>
         {(lista || perLinie) && <td>{rezultat?.pretListaEur ?? "–"}</td>}
-        {perLinie && <td>{rezultat?.discountPct !== undefined ? `${rezultat.discountPct} %` : "–"}</td>}
+        {perLinie && <td>{rezultat?.discountPct !== undefined ? `${cuVirgula(String(rezultat.discountPct))} %` : "–"}</td>}
         <td>
           {rezultat ? (lista ? rezultat.pretNetEur : rezultat.pretDocumentEur) : "–"}
           {rezultat?.pretFix && <span className="eticheta"> fix</span>}

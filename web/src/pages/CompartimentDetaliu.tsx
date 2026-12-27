@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiCompartimente, type CompartimentDetaliu as TipDetaliu, type Familie, type Grup } from "../api";
 import { Ajutor, Mesaj, textEroare } from "../components/ui";
 import { AjutorCampuriCompartiment, FormularCompartiment, type DateCompartiment } from "./Compartimente";
+import { TabelLista } from "../components/TabelLista";
 
 function spreFormular(c: TipDetaliu): DateCompartiment {
   return {
@@ -107,7 +108,7 @@ function BlocGrup({ grup, onSchimbat }: { grup: Grup; onSchimbat: () => Promise<
       {grup.familii.length === 0 && !adaugaFamilie && <p className="text-secundar mic">Fără familii încă.</p>}
 
       {grup.familii.length > 0 && (
-        <table className="tabel" style={{ marginTop: 8 }}>
+        <TabelLista style={{ marginTop: 8 }}>
           <thead>
             <tr>
               <th>Familie</th>
@@ -146,7 +147,7 @@ function BlocGrup({ grup, onSchimbat }: { grup: Grup; onSchimbat: () => Promise<
               ),
             )}
           </tbody>
-        </table>
+        </TabelLista>
       )}
 
       {adaugaFamilie && (

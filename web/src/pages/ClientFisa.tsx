@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiClienti, dataRo, ETICHETA_STATUS, momentRelativ, type Client } from "../api";
 import { BtnSterge } from "../components/BtnSterge";
 import { Ajutor, Mesaj, textEroare } from "../components/ui";
+import { TabelLista } from "../components/TabelLista";
 
 type Fisa = Awaited<ReturnType<typeof apiClienti.fisa>>;
 
@@ -97,7 +98,7 @@ export function ClientFisa() {
       {fisa.oferte.length === 0 && <Mesaj>Nicio ofertă vizibilă pentru contul tău.</Mesaj>}
       {fisa.oferte.length > 0 && (
         <div className="tabel-invelis">
-          <table className="tabel">
+          <TabelLista>
             <thead>
               <tr>
                 <th>Nr. · data</th>
@@ -124,7 +125,7 @@ export function ClientFisa() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelLista>
         </div>
       )}
 

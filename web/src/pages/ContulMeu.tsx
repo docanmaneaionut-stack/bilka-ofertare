@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiCont, type Conectare, type Utilizator } from "../api";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { TabelLista } from "../components/TabelLista";
 
 export const ETICHETA_ROL: Record<string, string> = {
   ADMIN_GENERAL: "Admin general",
@@ -123,7 +124,7 @@ export function ContulMeu() {
 
       <h2>Ultimele conectări</h2>
       <div className="tabel-invelis" style={{ maxWidth: 900 }}>
-        <table className="tabel">
+        <TabelLista>
           <thead>
             <tr>
               <th>Când</th>
@@ -144,7 +145,7 @@ export function ContulMeu() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelLista>
       </div>
 
       <Ajutor>
