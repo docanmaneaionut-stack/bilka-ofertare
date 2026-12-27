@@ -1915,6 +1915,6 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 
 **Verificări** (commit `a52051b`): suita de server 988 din 988, etaloanele 14 din 14, interfața 421 din 421; în browser, 29 din 29 la S37, 7 din 7 la texte și meniuri, 35 din 35 la documente, 36 din 36 la rândurile trase, 60 din 60 la punctul 60.
 
-**Pe server:** S37, verificată și primită de Claude chat (MODIFICARI-S37 v1.1). Versiunea `dcc5a62`, din 12:23, cu copia dinaintea actualizării (172 MB) făcută și verificată; push-ul făcut de Code, la cererea lui Ionuț; aplicația a stat oprită sub trei secunde. Nicio migrare; datele reale, necitite.
+**Pe server:** S37, verificată și primită de Claude chat (MODIFICARI-S37 v1.1). Versiunea `dcc5a62`, din 12:23, cu copia dinaintea actualizării (172 MB) făcută și verificată; push-ul făcut de Code, la cererea lui Ionuț; aplicația a stat oprită sub două secunde. Nicio migrare; datele reale, necitite.
 
 **Rămâne:** proba lui Ionuț pe iPhone; C1 și C2, după 16:21; „T8 T8 perete” din documente, BUG-43 și BUG-45, la următoarea lucrare pe server.
