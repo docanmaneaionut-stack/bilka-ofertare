@@ -10,3 +10,4 @@ Opririle anunțate ale aplicației de pe server, în fereastra celor 48 de ore (
 2026-12-26 10:03 – 10:11:58 · ZIUA MUTĂRII: datele de probă puse deoparte, exportul lui Ionuț, mutarea datelor reale — oprire anunțată, nu o cădere a serverului
 2026-12-27 00:04:20 – 00:04:23 · instalarea versiunii 2e0f970, prima după mutare (oprire doar la comutare, sub trei secunde; văzută de un martor din afară, nu de urmărirea din minut în minut)
 2026-12-27 10:03:34 – 10:03:37 · instalarea versiunii 80700c3 (punctele 62 și 63), cu copia dinaintea actualizării (oprire doar la comutare, sub trei secunde; văzută de un martor din afară)
+2026-12-27 12:23:15 – 12:23:15 · instalarea versiunii dcc5a62 (S37), cu copia dinaintea actualizării (oprire doar la comutare, sub trei secunde; văzută de un martor din afară)

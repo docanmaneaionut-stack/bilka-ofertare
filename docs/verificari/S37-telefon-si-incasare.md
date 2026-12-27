@@ -4,7 +4,7 @@ Raport de Claude Code · 27.12.2026 · după `docs/MODIFICARI-S37.md` v1.0. Capt
 
 ## Pe scurt
 
-Tot ce cere documentul e construit și comis: M23, M24, M25 și cele șase greșeli de afișare. **Nu s-a făcut push și pe server nu e nimic nou**: așteaptă verificarea lui Claude chat.
+Tot ce cere documentul e construit: M23, M24, M25 și cele șase greșeli de afișare. **Verificat și primit de Claude chat** (v1.1). **Versiunea `dcc5a62` merge pe server din 27.12.2026, 12:23**, după push-ul făcut de Code la cererea lui Ionuț, cu copia dinaintea actualizării (172 MB) făcută și verificată. Nicio migrare. Aplicația a stat oprită sub trei secunde; oprirea e trecută ca anunțată la C1.
 
 Neatinse: serverul, baza de date, documentele, regulile și drepturile încasărilor.
 
@@ -48,7 +48,7 @@ Se completează la 27.12.2026, după 16:21.
 4. **Tasta Enter nu notează o încasare**, nici pe calculator: se notează doar din butonul „Salvează: …”.
 5. **Fișa șoferului** nu e atinsă: „T8 T8 perete” poate apărea acolo mai departe, fiindcă textul vine de la server, ca și la PDF.
 
-## De încercat de Ionuț pe iPhone, după ce versiunea ajunge pe server
+## De încercat de Ionuț pe iPhone
 
 1. Cele trei liste: se citesc ușor?
 2. O comandă: atinge titlurile casetelor; „Doc. ▾” și „+ Încasare” de pe card duc unde trebuie?
