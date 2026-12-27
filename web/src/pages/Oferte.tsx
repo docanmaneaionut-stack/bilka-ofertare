@@ -20,6 +20,7 @@ import {
   type UtilizatorAdmin,
 } from "../api";
 import { MeniuActiuni } from "../components/MeniuActiuni";
+import { deschideDocument } from "../lib/documente";
 import { ButonCiorna, CiorneleMele } from "./oferta/Ciorna";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { perioadaRo } from "../lib/dataAzi";
@@ -347,7 +348,7 @@ function RandOfertaTr({ oferta: o, vedeAgent, adminGeneral, onDeschide, completa
               onClick: () =>
                 void apiDocumente
                   .genereaza(o.id, tip)
-                  .then((r) => window.open(apiDocumente.cale(o.id, r.document.id), "_blank", "noopener"))
+                  .then((r) => deschideDocument(apiDocumente.cale(o.id, r.document.id), r.document.nume))
                   .catch((e) => window.alert(textEroare(e))),
               dezactivat: tip === "TABEL_FACTURARE" && eu.rol === "COLABORATOR" ? "nu e disponibil colaboratorilor" : undefined,
             }))}

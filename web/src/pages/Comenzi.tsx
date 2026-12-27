@@ -19,6 +19,7 @@ import {
   type StatusLogistic,
 } from "../api";
 import { DialogLivrareBilka } from "../components/DialogLivrareBilka";
+import { LegaturaDocument } from "../components/LegaturaDocument";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { perioadaRo } from "../lib/dataAzi";
 import { euro, lei, textRo } from "../lib/numere";
@@ -767,11 +768,11 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
             <ul className="lista-documente">
               {c.documente.map((doc) => (
                 <li key={doc.id}>
-                  <a href={apiComenzi.caleDocument(c.id, doc.id)} target="_blank" rel="noreferrer">
+                  <LegaturaDocument cale={apiComenzi.caleDocument(c.id, doc.id)} nume={doc.eticheta}>
                     {doc.eticheta}
                     {doc.formularNr ? ` F${doc.formularNr}` : ""}
                     {doc.versiune > 1 ? ` · v${doc.versiune}` : ""}
-                  </a>
+                  </LegaturaDocument>
                   <span className="mic text-secundar">
                     {" "}
                     · {dataRo(doc.generatLa)}
@@ -923,16 +924,16 @@ function DetaliuComanda({ id, onSchimbat }: { id: string; onSchimbat: () => void
           {c.atasamente.length === 0 && c.atasamenteOferta.length === 0 && <span className="text-secundar">niciunul</span>}
           {c.atasamente.map((a) => (
             <span key={a.id}>
-              <a href={apiComenzi.caleAtasament(c.id, a.id)} target="_blank" rel="noreferrer">
+              <LegaturaDocument cale={apiComenzi.caleAtasament(c.id, a.id)} nume={a.nume}>
                 {a.nume}
-              </a>{" "}
+              </LegaturaDocument>{" "}
             </span>
           ))}
           {c.atasamenteOferta.map((a) => (
             <span key={a.id}>
-              <a href={apiComenzi.caleAtasamentOferta(c.id, a.id)} target="_blank" rel="noreferrer" title="atașament al ofertei">
+              <LegaturaDocument cale={apiComenzi.caleAtasamentOferta(c.id, a.id)} nume={a.nume} title="atașament al ofertei">
                 {a.nume}
-              </a>{" "}
+              </LegaturaDocument>{" "}
             </span>
           ))}
         </p>
@@ -1026,9 +1027,9 @@ function CasetaRetururi({ c, ocupat, ruleaza }: { c: ComandaDetaliu; ocupat: boo
                       <>
                         {" "}
                         ·{" "}
-                        <a href={apiComenzi.caleDocument(c.id, r.documentId)} target="_blank" rel="noreferrer">
+                        <LegaturaDocument cale={apiComenzi.caleDocument(c.id, r.documentId)} nume="Notă de retur">
                           Notă de retur
-                        </a>
+                        </LegaturaDocument>
                       </>
                     )}
                   </div>
@@ -1199,9 +1200,9 @@ export function CasetaAviz({ c, ocupat, ruleaza, deschisInitial = false }: { c: 
           {c.avize.map((a) => (
             <li key={a.id}>
               {a.documentId ? (
-                <a href={apiComenzi.caleDocument(c.id, a.documentId)} target="_blank" rel="noreferrer">
+                <LegaturaDocument cale={apiComenzi.caleDocument(c.id, a.documentId)} nume={`Aviz ${a.numar}`}>
                   Aviz {a.numar} · livrare din {dataRo(a.dataLivrarii)}
-                </a>
+                </LegaturaDocument>
               ) : (
                 <span>
                   Aviz {a.numar} · livrare din {dataRo(a.dataLivrarii)}

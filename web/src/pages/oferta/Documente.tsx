@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiDocumente, type DocumentOferta, type OfertaDetaliu, type TipDocument, type TipDocumentOrice } from "../../api";
+import { LegaturaDocument } from "../../components/LegaturaDocument";
 import { Mesaj, textEroare } from "../../components/ui";
+import { deschideDocument } from "../../lib/documente";
 import { cerereRegenerare } from "./formulareVechi";
 import { mentiuneOfertaVeche } from "./ofertaVeche";
 
@@ -46,7 +48,7 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, onTransmis
       const { document } = await apiDocumente.genereaza(oferta.id, tip);
       await incarca();
       onSchimbare?.();
-      window.open(apiDocumente.cale(oferta.id, document.id), "_blank", "noopener");
+      deschideDocument(apiDocumente.cale(oferta.id, document.id), document.nume);
     } catch (e) {
       setEroare(textEroare(e));
     } finally {
@@ -111,10 +113,10 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, onTransmis
               {documente.map((d) => (
                 <tr key={d.id}>
                   <td>
-                    <a href={apiDocumente.cale(oferta.id, d.id)} target="_blank" rel="noreferrer">
+                    <LegaturaDocument cale={apiDocumente.cale(oferta.id, d.id)} nume={d.nume}>
                       {d.eticheta}
                       {d.formularNr ? ` F${d.formularNr}` : ""}
-                    </a>
+                    </LegaturaDocument>
                     <div className="mic text-secundar">
                       {d.nume} · {marime(d.marime)}
                       {d.pagini ? ` · ${d.pagini} pag.` : ""}
@@ -155,9 +157,9 @@ export function Documente({ oferta, reincarca, mentiuni, onSchimbare, onTransmis
                     )}
                   </td>
                   <td>
-                    <a className="buton secundar mic" href={`${apiDocumente.cale(oferta.id, d.id)}?descarca=da`}>
+                    <LegaturaDocument className="buton secundar mic" cale={`${apiDocumente.cale(oferta.id, d.id)}?descarca=da`} nume={d.nume} peLoc>
                       Descarcă
-                    </a>
+                    </LegaturaDocument>
                   </td>
                 </tr>
               ))}

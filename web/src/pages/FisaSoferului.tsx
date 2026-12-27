@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiComenzi, dataRo, type FisaSoferului as DateFisa } from "../api";
 import { BtnSterge } from "../components/BtnSterge";
+import { LegaturaDocument } from "../components/LegaturaDocument";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
+import { deschideDocument, deschideFisier } from "../lib/documente";
 import { textRo } from "../lib/numere";
 import { CasetaAviz } from "./Comenzi";
 import { incasareFisa } from "./comenzi/plata";
@@ -57,16 +59,7 @@ export function FisaSoferului() {
     setOcupat(true);
     try {
       const blob = await apiComenzi.fisaSoferuluiPdf({ comenzi: ids, masina: masina.trim() || null, data }, descarca);
-      const url = URL.createObjectURL(blob);
-      if (descarca) {
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `fisa-soferului-${data}.pdf`;
-        a.click();
-      } else {
-        window.open(url, "_blank", "noopener");
-      }
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      deschideFisier(blob, `fisa-soferului-${data}.pdf`, descarca);
       setEroare(null);
     } catch (e) {
       setEroare(textEroare(e));
@@ -91,7 +84,7 @@ export function FisaSoferului() {
   const tabelFacturare = (comandaId: string) =>
     ruleaza(async () => {
       const r = await apiComenzi.genereazaDocument(comandaId, "TABEL_FACTURARE");
-      window.open(apiComenzi.caleDocument(comandaId, r.document.id), "_blank", "noopener");
+      deschideDocument(apiComenzi.caleDocument(comandaId, r.document.id), "Tabel de facturare");
     });
 
   return (
@@ -209,10 +202,10 @@ export function FisaSoferului() {
           <div className="actiuni" style={{ gap: 6, flexWrap: "wrap" }}>
             {b.avize.map((a) =>
               a.documentId ? (
-                <a key={a.id} className="buton secundar mic" href={apiComenzi.caleDocument(b.comandaId, a.documentId)} target="_blank" rel="noreferrer">
+                <LegaturaDocument key={a.id} className="buton secundar mic" cale={apiComenzi.caleDocument(b.comandaId, a.documentId)} nume="Aviz">
                   Aviz · livrare din {dataRo(a.dataLivrarii)}
                   {a.partial ? " (parțială)" : ""}
-                </a>
+                </LegaturaDocument>
               ) : null,
             )}
             {!b.manuala && (

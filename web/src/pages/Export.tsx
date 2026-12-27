@@ -1,6 +1,7 @@
 import { URL_EXPORT } from "../api";
-import { Ajutor } from "../components/ui";
+import { Ajutor, Mesaj } from "../components/ui";
 import { useUtilizator } from "../contextUtilizator";
+import { esteInstalata } from "../lib/documente";
 
 // Export "descarca tot" (fisa CONTURI §8.4): Admin general - tot; Administratorul
 // (S17a) - exportul de firma: doar datele firmei lui, fara parole
@@ -11,9 +12,16 @@ export function Export() {
     <>
       <h1>{deFirma ? "Export — datele firmei mele" : "Export „descarcă tot”"}</h1>
       <div className="actiuni" style={{ marginBottom: 24 }}>
-        <a className="buton" href={URL_EXPORT}>
-          {deFirma ? "Descarcă datele firmei (ZIP)" : "Descarcă tot (ZIP)"}
-        </a>
+        {/* punctul 62.1: un ZIP cu tot nu are ce căuta în aplicația de pe telefon (i-ar lua locul, fără întoarcere) */}
+        {esteInstalata() ? (
+          <Mesaj>
+            Exportul se face din browser, nu din aplicația instalată: deschide <strong>{window.location.host}</strong> în browser, intră în cont și vino la pagina aceasta.
+          </Mesaj>
+        ) : (
+          <a className="buton" href={URL_EXPORT}>
+            {deFirma ? "Descarcă datele firmei (ZIP)" : "Descarcă tot (ZIP)"}
+          </a>
+        )}
       </div>
       <Ajutor>
         <ul>

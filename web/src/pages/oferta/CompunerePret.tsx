@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Compunere, FataDeVarianta, RandCompunere } from "../../api";
+import { useInaltimeInEcran } from "../../lib/locInEcran";
 import { lei, nr } from "../../lib/numere";
 import { textFataDe, textFataDeScurt } from "./fataDeText";
 
@@ -97,6 +98,7 @@ export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire, fata
   const [deschisa, setDeschisa] = useState(false);
   const buton = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLDivElement>(null);
+  useInaltimeInEcran(deschisa, lista);
 
   useEffect(() => {
     if (!deschisa) return;
@@ -105,15 +107,15 @@ export function TotalOferta({ total, compunere, nesalvat, onRand, onOprire, fata
       setDeschisa(false);
       buton.current?.focus();
     };
-    const laClic = (e: MouseEvent) => {
+    const laClic = (e: PointerEvent) => {
       const unde = e.target as Node;
       if (!lista.current?.contains(unde) && !buton.current?.contains(unde)) setDeschisa(false);
     };
     window.addEventListener("keydown", laTasta);
-    document.addEventListener("mousedown", laClic);
+    document.addEventListener("pointerdown", laClic);
     return () => {
       window.removeEventListener("keydown", laTasta);
-      document.removeEventListener("mousedown", laClic);
+      document.removeEventListener("pointerdown", laClic);
     };
   }, [deschisa]);
 

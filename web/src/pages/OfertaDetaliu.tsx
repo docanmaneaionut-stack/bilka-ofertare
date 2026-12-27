@@ -4,6 +4,7 @@ import { apiDocumente, apiFormulareBilka, apiOferte, apiOptiuni, apiPreturi, api
 import { DialogLivrareBilka } from "../components/DialogLivrareBilka";
 import { clientGol, dinClient, FormularClient } from "../components/FormularClient";
 import { MeniuActiuni, type ActiuneMeniu } from "../components/MeniuActiuni";
+import { deschideDocument } from "../lib/documente";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { lei, nr } from "../lib/numere";
 import { DateGeneraleCiorna, DoarDupaTrecere, StergeCiorna } from "./oferta/Ciorna";
@@ -218,7 +219,7 @@ export function OfertaDetaliu() {
     setLucru(`pdf-${tip}`);
     try {
       const { document } = await apiDocumente.genereaza(oferta.id, tip);
-      window.open(apiDocumente.cale(oferta.id, document.id), "_blank", "noopener");
+      deschideDocument(apiDocumente.cale(oferta.id, document.id), document.nume);
       setReincarcaIstoric((n) => n + 1);
     } catch (err) {
       setEroare(textEroare(err));

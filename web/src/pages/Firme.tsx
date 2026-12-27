@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFirme, type Firma } from "../api";
+import { LegaturaDocument } from "../components/LegaturaDocument";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { useUtilizator } from "../contextUtilizator";
 
@@ -191,7 +192,9 @@ function SablonBilka({ firma, poateIncarca, onIncarcat }: { firma: Firma; poateI
       <span>Șablon formular Bilka</span>
       {firma.sablonBilka ? (
         <span className="mic">
-          <a href={apiFirme.urlSablonBilka(firma.id)}>{firma.sablonBilkaVersiune ?? "șablon încărcat"}</a>
+          <LegaturaDocument cale={apiFirme.urlSablonBilka(firma.id)} nume="sablon-formular-bilka.xlsm" peLoc>
+            {firma.sablonBilkaVersiune ?? "șablon încărcat"}
+          </LegaturaDocument>
           {firma.sablonBilkaIncarcatLa ? ` · încărcat ${new Date(firma.sablonBilkaIncarcatLa).toLocaleString("ro-RO")}` : ""}
           {firma.sablonBilkaIncarcatDe ? ` de ${firma.sablonBilkaIncarcatDe}` : ""}
         </span>

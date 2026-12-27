@@ -31,6 +31,7 @@ import { ClientFisa } from "./pages/ClientFisa";
 import { ContulMeu, ETICHETA_ROL, SchimbaParolaObligatoriu } from "./pages/ContulMeu";
 import { UtilizatorContext, useUtilizator } from "./contextUtilizator";
 import { VersiuneNoua } from "./components/VersiuneNoua";
+import { VizualizatorDocumente } from "./components/VizualizatorDocumente";
 
 // S30 (BUG-29a): navigarea porneste dintr-un router „cu date”, ca paginile sa poata folosi paza de navigare a
 // bibliotecii (useBlocker - prinde si „Înapoi”). Tabelul de pagini e acelasi, neschimbat: o singura ruta-umbrela
@@ -38,12 +39,14 @@ import { VersiuneNoua } from "./components/VersiuneNoua";
 const IesireContext = createContext<() => void>(() => {});
 const router = createBrowserRouter([{ path: "*", element: <Pagini /> }]);
 
-// banda „A apărut o versiune nouă” sta in afara paginilor: si la intrarea in cont, si oriunde in soft
+// banda „A apărut o versiune nouă” sta in afara paginilor: si la intrarea in cont, si oriunde in soft; la fel,
+// vizualizatorul de documente al aplicatiei instalate, care se deschide peste pagina (punctul 62.1)
 export default function App() {
   return (
     <>
       <Continut />
       <VersiuneNoua />
+      <VizualizatorDocumente />
     </>
   );
 }

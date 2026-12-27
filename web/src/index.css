@@ -3070,3 +3070,171 @@ button.fata-de-legatura {
 .banda-versiune-loc {
   height: calc(56px + env(safe-area-inset-bottom, 0px));
 }
+
+/* --- punctul 62.1 (FISA-SERVER v1.18): vizualizatorul de documente al aplicatiei instalate - peste pagina, cu bara de
+   sus mereu la vedere, sub bara de stare a telefonului. „--marire”: cat au marit degetele (1 = pe latimea ecranului). --- */
+.vizualizator {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: #d5d9df;
+}
+.viz-bara {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  background: var(--banda-zona);
+  border-bottom: 1px solid var(--contur);
+  touch-action: none;
+}
+.viz-bara .buton {
+  flex: none;
+  min-height: 38px;
+}
+.viz-nume {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  font-size: var(--text-sec);
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.viz-continut {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.viz-foi {
+  --marire: 1;
+  width: calc(100% * var(--marire));
+  min-height: calc(100% + 1px);
+}
+.viz-foaie {
+  position: relative;
+  width: calc(100% - 16px * var(--marire));
+  max-width: calc(1000px * var(--marire));
+  margin: 0 auto;
+  background: #fff;
+}
+.viz-foi > div {
+  display: grid;
+  gap: calc(8px * var(--marire));
+  padding: calc(8px * var(--marire)) 0;
+}
+.viz-desen canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.viz-legatura {
+  position: absolute;
+}
+.viz-imagine {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+}
+.viz-mesaj {
+  margin: 0;
+  padding: 16px 12px;
+  text-align: center;
+}
+.viz-fisier {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+  margin: 24px auto;
+  padding: 16px;
+  background: var(--card);
+  border-radius: 6px;
+}
+.viz-fisier-nume {
+  overflow-wrap: anywhere;
+}
+
+/* --- punctul 62.2 (FISA-SERVER v1.18): pe telefon, niciun text de pe un buton, o fila sau o pastila nu iese din el sau
+   din ecran si nu e taiat: textul lung trece pe randul al doilea, iar randurile de butoane se rup (si cele care pana
+   acum se trageau lateral: filtrele listelor, statusurile, bara de rubrici). Pe calculator nu se schimba nimic. --- */
+@media (max-width: 720px) {
+  .buton,
+  .pastila,
+  .eticheta,
+  .status-oferta,
+  .status-logistic,
+  .status-incasare,
+  .eticheta-manuala,
+  .eticheta-neidentificata,
+  .eticheta-propusa,
+  .eticheta-regularizat,
+  .eticheta-fara-telefon,
+  .eticheta-telefon-dublat,
+  .eticheta-palet,
+  .filtre-status button,
+  .salt-rubrica,
+  button.fata-de-buton {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .buton {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  /* randul de sus al paginii si al ofertei raman pe o linie (acolo textele sunt scurte) */
+  .bara-sus .buton,
+  .rand-oferta-dreapta > .buton,
+  .rand-oferta-dreapta .meniu-actiuni > .buton,
+  .rand-oferta-dreapta .eticheta {
+    white-space: nowrap;
+  }
+  .filtre-status,
+  .rand-statusuri .bara-statusuri,
+  .bara-rubrici {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .grila-totaluri > div,
+  .statistici-vanzari > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* lista „Din ce e compus prețul”: 8 px pana la margini; cat incape in jos o spune lib/locInEcran */
+  .compunere-plutitoare {
+    left: 8px;
+    right: 8px;
+    border-width: 1px;
+    border-radius: 0 0 8px 8px;
+  }
+}
+/* fila a treia se numeste scurt („Prețuri”) cat timp numele lung nu incape */
+@media (max-width: 620px) {
+  .fila-nume .nume-lung {
+    display: none;
+  }
+  .fila-nume .nume-scurt {
+    display: inline;
+  }
+}
+/* in aplicatia instalata, pe telefon: capul paginii nu mai sta lipit de bara de stare, unde iPhone-ul il incetoseaza */
+@media (pointer: coarse) {
+  .instalata .bara-sus {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .instalata .oferta-fix {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .instalata .viz-bara {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+}

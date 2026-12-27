@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiNotite, apiStatus, type Atasament, type IntrareIstoric, type Notita, type OfertaDetaliu } from "../../api";
+import { LegaturaDocument } from "../../components/LegaturaDocument";
 import { Mesaj, textEroare } from "../../components/ui";
 
 const ETICHETA_TIP: Record<string, string> = {
@@ -138,9 +139,9 @@ export function NotiteAtasamente({ oferta }: { oferta: OfertaDetaliu }) {
         <ul>
           {atasamente.map((a) => (
             <li key={a.id}>
-              <a href={apiNotite.caleDescarcare(oferta.id, a.id)} target="_blank" rel="noreferrer">
+              <LegaturaDocument cale={apiNotite.caleDescarcare(oferta.id, a.id)} nume={a.nume}>
                 {a.nume}
-              </a>{" "}
+              </LegaturaDocument>{" "}
               <span className="mic text-secundar">
                 {marime(a.marime)} · {a.incarcatDe ?? ""} · {new Date(a.moment).toLocaleString("ro-RO")}
               </span>
