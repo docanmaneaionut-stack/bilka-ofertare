@@ -50,13 +50,17 @@ Pe o instanță de probă, cu aplicația instalată simulată, refăcută după 
 - Verificarea de la punctul 60, rulată din nou: 60 din 60.
 - Pe calculator, 70 de imagini ale paginilor, comparate cu versiunea veche: la fel. Diferă cel mult trei puncte, cu o treaptă de nuanță, exact cât diferă și versiunea veche de ea însăși.
 
+## Pe server
+
+Versiunea `80700c3` merge pe server din 27.12.2026, 10:03, după push-ul făcut de Code la cererea lui Ionuț. Copia dinaintea actualizării (169 MB) e făcută și verificată. Nicio migrare. Aplicația a stat oprită sub trei secunde; oprirea e trecută ca anunțată la C1.
+
 ## De știut
 
 1. **Două texte tăiate, rămase cum erau** (nu sunt butoane și nu țin de punctul 63): la 360 px, numărul ofertei din capul paginii („DMG-00…”); la 390 px, rândul al doilea al titlului „Comandate — la sfârșitul listei, după data comenzii”.
 2. **Pachetul `pdfjs-dist` 6.5.438** aduce și o anexă opțională pentru desen pe calculator (`@napi-rs/canvas`). Interfața nu o folosește și nu ajunge la telefon.
 3. **Primul PDF deschis** aduce și programul care îl desenează (circa 1,8 MB, o singură dată).
 
-## De încercat de Ionuț pe iPhone, după ce versiunea ajunge pe server
+## De încercat de Ionuț pe iPhone
 
 Simularea nu ține loc de iPhone.
 

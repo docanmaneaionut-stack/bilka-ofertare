@@ -1895,4 +1895,6 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 
 **Verificări:** suita de server 988 din 988, etaloanele 14 din 14, interfața 388 din 388; în browser, pe 360, 390 și 430 px: 36 din 36 la rândurile trase, 7 din 7 la texte și meniuri, 35 din 35 la documente, 60 din 60 la punctul 60.
 
+**Pe server:** versiunea `80700c3`, din 10:03, cu copia dinaintea actualizării (169 MB) făcută și verificată; push-ul făcut de Code, la cererea lui Ionuț; aplicația a stat oprită sub trei secunde. Nicio migrare; datele reale, necitite.
+
 **Rămâne:** proba lui Ionuț pe iPhone; C1 și C2, după 16:21.
