@@ -1912,3 +1912,7 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 - Serverul, baza de date, documentele și regulile încasărilor, neatinse.
 
 **Schimbat în teste, cerut de M25:** testele casetei Încasări deschid întâi formularul și caută metoda de plată sub listă.
+
+**Verificări** (commit `a52051b`): suita de server 988 din 988, etaloanele 14 din 14, interfața 421 din 421; în browser, 29 din 29 la S37, 7 din 7 la texte și meniuri, 35 din 35 la documente, 36 din 36 la rândurile trase, 60 din 60 la punctul 60.
+
+**Rămâne:** C1 și C2, după 16:21; verificarea lui Claude chat; abia apoi push-ul, versiunea pe server și proba pe iPhone.
