@@ -1869,3 +1869,20 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Rămâne:** C1 și C2, după 16:13; încercările lui Ionuț pe telefon și în fereastra de parolă.
 
 **Următorul pas propus:** încheierea celor 48 de ore, apoi al treilea loc pentru copii.
+
+## 2026-12-27 — Documentele, textele și meniurile pe telefon (punctul 62)
+
+**Obiectivul:** FISA-SERVER v1.18, punctul 62. O singură oprire, la sfârșit, odată cu C1 și C2; nimic trimis pe server.
+
+**Rezultatul** (`docs/verificari/S36-iphone.md`, commit `b5ce0a5`):
+- În aplicația instalată, documentele și atașamentele se deschid peste pagină, cu „‹ Înapoi” și „Trimite / Salvează”; în browser, ca înainte. Un test păzește locul unic care le deschide.
+- Textele ieșite din butoane: 12 locuri înainte, niciunul acum. Meniuri văzute întregi: 52 din 155 înainte, toate acum.
+- Pachet nou în interfață: `pdfjs-dist` 6.5.438, versiune fixă. Serverul, neatins.
+
+**De știut:** pe telefon, capul paginii ofertei e mai înalt (199 px în loc de 119, în fila „Produse”), fiindcă statusurile și rubricile nu se mai trag lateral.
+
+**Verificări:** suita de server 988 din 988, etaloanele 14 din 14, interfața 381 din 381; în browser, 35 din 35 la documente, 5 din 5 la texte și meniuri, 60 din 60 la punctul 60.
+
+**Rămâne:** C1 și C2, după 16:21; push-ul lui Ionuț; verificarea lui Claude chat, apoi versiunea pe server și proba pe iPhone.
+
+**Următorul pas propus:** versiunea pe server, după verificare; apoi al treilea loc pentru copii.

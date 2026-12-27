@@ -1,0 +1,71 @@
+# Texte și meniuri — ÎNAINTE (versiunea de pe server, 2e0f970)
+Verificate: 15984 de texte pe 63 pagini × 3 lățimi × 2 feluri de litere.
+Texte ieșite sau tăiate: 12 (pe pagini), 3 diferite. Rânduri care se trag anume lateral: 69 pastile. Pagini care ies din ecran: 4.
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton — ofertă · date-generale (comandată) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton activa — ofertă · preturi (comandată) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton — ofertă · produse (comandată) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton — ofertă · produse (în lucru) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton — ofertă · date-generale (în lucru) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton — ofertă · date-generale (variantă) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton activa — ofertă · preturi (în lucru) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton activa — ofertă · preturi (variantă) (Admin general, Agent): 430, 430+15%
+  [iese din el + tăiat + iese din ecran] „3 Prețuri și documente” .fila-buton — ofertă · produse (variantă) (Admin general, Agent): 430, 430+15%
+  [iese din ecran] „+ Secțiune de sine stătătoare (altă cheie, fără învelitoare)” .buton secundar mic — ofertă · produse (variantă) (Agent): 360+15%
+  [iese din ecran] „+ Secțiune de sine stătătoare (altă cheie, fără învelitoare)” .buton secundar mic — ofertă · produse (în lucru) (Agent): 360+15%
+  [iese din ecran] „+ Secțiune de sine stătătoare (altă cheie, fără învelitoare)” .buton secundar mic — ofertă · produse (ciornă) (Agent): 360+15%
+  [pagina] contul meu (Admin general, Agent): 360+15%: 21 px, 360: 13 px, 360+15%: 61 px, 390+15%: 31 px
+  [pagina] ofertă · produse (variantă) (Agent): 360+15%: 31 px
+  [pagina] ofertă · produse (în lucru) (Agent): 360+15%: 31 px
+  [pagina] ofertă · produse (ciornă) (Agent): 360+15%: 31 px
+Meniuri: 52 din 155 întregi; atingeri în afară încercate: 144 (la 9 meniul umple ecranul și n-a rămas un loc fără butoane).
+
+# Texte și meniuri — DUPĂ (b5ce0a5)
+Ferestre și liste de sugestii: 8, pe cele trei lățimi, cu amândouă felurile de litere. Probleme: 0.
+
+Verificate: 15984 de texte pe 63 pagini × 3 lățimi × 2 feluri de litere.
+Texte ieșite sau tăiate: 0 (pe pagini), 0 diferite. Rânduri care se trag anume lateral: 0 pastile. Pagini care ies din ecran: 0.
+Meniuri: 155 din 155 întregi; atingeri în afară încercate: 137 (la 16 meniul umple ecranul și n-a rămas un loc fără butoane).
+OK   niciun text de pe un buton, o filă sau o pastilă nu iese din el, din ecran și nu e tăiat — 0
+OK   nicio pagină nu iese din ecran în lateral — 0
+OK   toate meniurile se văd întregi și se închid la atingerea din afară — 155 din 155
+OK   ferestrele și listele de sugestii se văd întregi, fără texte tăiate — 0
+OK   captura lui Ionuț: „⋯” din lista de oferte, pe 430 px, întreg — {"st":8,"dr":8,"su":480,"jo":169,"latime":414,"randuri":8,"taiate":[],"bun":true}
+5 / 5 verificări trecute
+
+# Documentele, în aplicația instalată (simulată)
+OK   în browser, antetul e ca înainte
+OK   fișa șoferului se vede, cu telefoanele ei de apelat — fisa-soferului-2026-12-27.pdf, 1 telefoane
+OK   înapoi din fișa șoferului: pagina ei
+OK   în browser, documentul se deschide în filă nouă, ca înainte
+OK   în browser, „Descarcă” descarcă direct, ca înainte — _blank|noreferrer|false  ||true
+OK   PDF-ul ofertei se deschide peste pagină — ["‹ Înapoi","Trimite / Salvează"]
+OK   „Descarcă pentru WhatsApp” duce la același vizualizator, cu „Trimite / Salvează”
+OK   sus: „‹ Înapoi”, numele adevărat, „Trimite / Salvează” — în ecran, fără să se calce — DMG-0007-oferta-detaliata-2026-12-27-09-20-47.pdf
+OK   toate paginile PDF-ului — 4 pagini
+OK   nicio cerere în afara serverului nostru
+OK   „Descarcă tot” nu se face din aplicația instalată: trimite la browser
+OK   în aplicația instalată, antetul are loc în plus deasupra
+OK   nicio eroare în pagină (Admin general)
+OK   ultima pagină se vede până jos, iar bara de sus rămâne la vedere — {"inEcran":true,"inchise":14136,"puncte":2.997584541062802,"bara":0}
+OK   citeț: trei puncte de desen la un punct de ecran (iPhone)
+OK   două degete măresc documentul de trei ori, în jurul locului dintre ele; aplicația nu se mărește — {"ori":3,"d2":{"puncte":2.140096618357488,"pagina":1,"bara":430}}
+OK   după mărire textul se desenează din nou, citeț — 2.14 puncte de desen la un punct de ecran
+OK   „Trimite / Salvează” dă telefonului PDF-ul, cu numele lui — {"nume":"DMG-0007-oferta-detaliata-2026-12-27-09-20-47.pdf","tip":"application/pdf","marime":236756,"inceput":"%PDF-"}
+OK   „‹ Înapoi” închide documentul; oferta e exact cum era
+OK   „înapoi” al telefonului închide documentul, nu pagina
+OK   formularul Bilka: numele, mărimea și butonul — DMG-0007-F6.xlsm · DMG-0007-F6.xlsm 2,4 MB Fișierul acesta nu se poate arăta aici. Apasă „Trimite /
+OK   formularul ajunge la foaia de partajare, întreg, cu numele lui — {"nume":"DMG-0007-F6.xlsm","tip":"application/vnd.ms-excel.sheet.macroenabled.12","marime":2488690}
+OK   înapoi din formular: oferta, cum era
+OK   butonul „Descarcă” deschide același vizualizator
+OK   atașamentul PDF se vede, cu numele lui cu diacritice — Schiță casă – Ștefan.pdf
+OK   atașamentul imagine se vede direct — poză acoperiș.png
+OK   înapoi din atașament: tot oferta
+OK   document lipsă: spune de ce și lasă „Înapoi” — Documentul nu s-a putut deschide. Atașamentul nu există
+OK   fără semnal: spune de ce și lasă „Înapoi” — Documentul nu s-a putut deschide. Serverul nu răspunde — verifică semnalul telefonului și încearcă din nou.
+OK   „PDF ▾” din „⋯”: documentul generat se deschide peste pagină
+OK   ce era scris în pagină a rămas — Focșani — scris și nesalvat
+OK   lista de oferte: PDF-ul se deschide peste listă; înapoi, lista
+OK   documentul comenzii se deschide; înapoi, comanda deschisă
+OK   unde partajarea nu există, fișierul se descarcă, cu numele lui — DMG-0007-oferta-detaliata-2026-12-27-09-20-47.pdf
+OK   nicio eroare în pagină (Agent)
+35 / 35 verificări trecute
