@@ -3165,8 +3165,8 @@ button.fata-de-legatura {
 }
 
 /* --- punctul 62.2 (FISA-SERVER v1.18): pe telefon, niciun text de pe un buton, o fila sau o pastila nu iese din el sau
-   din ecran si nu e taiat: textul lung trece pe randul al doilea, iar randurile de butoane se rup (si cele care pana
-   acum se trageau lateral: filtrele listelor, statusurile, bara de rubrici). Pe calculator nu se schimba nimic. --- */
+   din ecran si nu e taiat: textul lung trece pe randul al doilea, iar randurile de butoane se rup - in afara de cele
+   patru de la punctul 63, trase cu degetul (mai jos). Pe calculator nu se schimba nimic. --- */
 @media (max-width: 720px) {
   .buton,
   .pastila,
@@ -3198,11 +3198,27 @@ button.fata-de-legatura {
   .rand-oferta-dreapta .eticheta {
     white-space: nowrap;
   }
-  .filtre-status,
-  .rand-statusuri .bara-statusuri,
-  .bara-rubrici {
+  .filtre-status:not(.rand-tras) {
     flex-wrap: wrap;
     overflow-x: visible;
+  }
+  /* punctul 63 (v1.19): statusurile si rubricile ofertei, filtrele din Oferte si Comenzi - un singur rand, tras cu
+     degetul; textul pastilei, intreg, pe o linie; marginea unde randul continua, estompata (lib/randTras) */
+  .rand-tras > button {
+    max-width: none;
+    white-space: nowrap;
+  }
+  .rand-tras[data-continua] {
+    --st: 0px;
+    --dr: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--st), #000 calc(100% - var(--dr)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--st), #000 calc(100% - var(--dr)), transparent);
+  }
+  .rand-tras[data-continua~="stanga"] {
+    --st: 24px;
+  }
+  .rand-tras[data-continua~="dreapta"] {
+    --dr: 24px;
   }
   .grila-totaluri > div,
   .statistici-vanzari > div {

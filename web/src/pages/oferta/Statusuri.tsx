@@ -4,6 +4,7 @@ import { apiDocumente, apiOptiuni, apiStatus, dataRo, EroareCerere, ETICHETA_STA
 import { DialogLivrareBilka, textAlegereLivrare } from "../../components/DialogLivrareBilka";
 import { Camp, eroareCamp, Mesaj, textEroare } from "../../components/ui";
 import { lei } from "../../lib/numere";
+import { useRandTras } from "../../lib/randTras";
 import { AlegeMetoda } from "../comenzi/AlegeMetoda";
 import { culoriInComanda } from "./culori";
 import { formularePeNecesarulVechi } from "./formulareVechi";
@@ -144,13 +145,14 @@ export function Statusuri({ oferta, onOferta, inainteDeActiune, mentiuni, onEroa
     if (urmeaza === "COMANDAT") await schimba("COMANDAT", undefined, { aleasa: true });
   }
 
+  const rand = useRandTras<HTMLDivElement>(oferta.status);
   const subRand = (!poate && !comandata) || avansPentru !== null || eroare !== null || motive.length > 0;
 
   return (
     <>
       <div className="rand-statusuri" role="group" aria-label="Statusul ofertei">
         <span className="eticheta-rand">Status</span>
-        <div className="bara-statusuri">
+        <div ref={rand} className="bara-statusuri rand-tras">
           {STATUSURI_OFERTA.map((s) => (
             <button
               key={s}

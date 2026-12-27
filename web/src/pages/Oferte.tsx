@@ -25,6 +25,7 @@ import { ButonCiorna, CiorneleMele } from "./oferta/Ciorna";
 import { Ajutor, Camp, Mesaj, textEroare } from "../components/ui";
 import { perioadaRo } from "../lib/dataAzi";
 import { euro, lei, textRo } from "../lib/numere";
+import { useRandTras } from "../lib/randTras";
 import { useUtilizator } from "../contextUtilizator";
 
 // Lista de oferte (FISA-OFERTARE cap. 15, macheta docs/design/ecran-lista-oferte):
@@ -50,6 +51,7 @@ export function Oferte() {
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusOferta | "">("");
+  const randFiltre = useRandTras<HTMLDivElement>(status);
   const [perioada, setPerioada] = useState<Perioada>("90");
   const [deLa, setDeLa] = useState("");
   const [panaLa, setPanaLa] = useState("");
@@ -129,7 +131,7 @@ export function Oferte() {
 
       {faceOferte && <CiorneleMele />}
 
-      <div className="filtre-status" role="group" aria-label="Status">
+      <div ref={randFiltre} className="filtre-status rand-tras" role="group" aria-label="Status">
         <button className={status === "" ? "activ" : undefined} onClick={() => setStatus("")}>
           Toate
         </button>

@@ -23,6 +23,7 @@ import { LegaturaDocument } from "../components/LegaturaDocument";
 import { Ajutor, Camp, eroareCamp, Mesaj, textEroare } from "../components/ui";
 import { perioadaRo } from "../lib/dataAzi";
 import { euro, lei, textRo } from "../lib/numere";
+import { useRandTras } from "../lib/randTras";
 import { useUtilizator } from "../contextUtilizator";
 import { ETICHETA_ROL } from "./ContulMeu";
 import { CorectieComanda } from "./comenzi/CorectieComanda";
@@ -67,6 +68,7 @@ export function Comenzi() {
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusLogistic | "">("");
+  const randFiltre = useRandTras<HTMLDivElement>(status);
   const [incasareFiltru, setIncasareFiltru] = useState<"" | "neincasat" | "partial" | "incasat">("");
   const [perioada, setPerioada] = useState<Perioada>("90");
   const [deLa, setDeLa] = useState("");
@@ -157,7 +159,7 @@ export function Comenzi() {
         </div>
       </div>
 
-      <div className="filtre-status" role="group" aria-label="Status logistic">
+      <div ref={randFiltre} className="filtre-status rand-tras" role="group" aria-label="Status logistic">
         <button className={status === "" ? "activ" : undefined} onClick={() => setStatus("")}>
           Toate
         </button>

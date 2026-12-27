@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { StructuraOferta } from "../../api";
 import { Mesaj } from "../../components/ui";
+import { useRandTras } from "../../lib/randTras";
 import { idRubricaPeEcran, RUBRICI_BARA, type IdRubrica } from "./rubrici";
 
 // S29 (MODIFICAREA M12): rubricile filei "Produse" se pot strange pe un rand cu un clic pe banda lor si se
@@ -31,8 +32,9 @@ export function BandaRubrica({ id, stransa, onComuta, rezumat, children }: { id:
 // Bara de rubrici, fixa sub cele trei randuri: numele rubricii si cate produse au cantitate; rubricile fara
 // nimic completat apar sterse (doar in bara); un clic sare la rubrica si o deschide daca era stransa.
 export function BaraRubrici({ numere, activa, onSalt }: { numere: Record<IdRubrica, number>; activa: IdRubrica | null; onSalt: (id: IdRubrica) => void }) {
+  const rand = useRandTras<HTMLElement>(activa);
   return (
-    <nav className="bara-rubrici" aria-label="Rubricile ofertei">
+    <nav ref={rand} className="bara-rubrici rand-tras" aria-label="Rubricile ofertei">
       {RUBRICI_BARA.map((r) => (
         <button key={r.id} type="button" tabIndex={-1} className={`salt-rubrica${numere[r.id] === 0 ? " goala" : ""}${activa === r.id ? " activa" : ""}`} onClick={() => onSalt(r.id)} title={numere[r.id] === 0 ? `${r.scurt}: nimic completat` : `${r.scurt}: ${numere[r.id]} cu cantitate`}>
           {r.scurt}

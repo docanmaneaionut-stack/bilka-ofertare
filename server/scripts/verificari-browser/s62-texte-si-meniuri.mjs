@@ -5,7 +5,10 @@
 //     intra aici; randurile care se trag anume lateral se numara separat);
 //   - meniurile „⋯” / „PDF ▾” si lista totalului care nu se vad intregi (8 px pana la margini), cu butonul in stanga, in
 //     dreapta si pe ultimul rand; daca se inchid la atingerea unui loc din afara;
-//   - paginile care ies din ecran in lateral.
+//   - paginile care ies din ecran in lateral;
+//   - punctul 63 (v1.19): cele patru randuri trase cu degetul (statusurile, rubricile, filtrele din Oferte si Comenzi) -
+//     pastilele lor nu se numara ca taiate, dar fiecare trebuie sa poata fi adusa intreaga pe ecran, iar cea activa sa se
+//     vada; cum se poarta la deget si la schimbari spune s63-randuri-trase.mjs.
 // Folosire, din server/: node scripts/verificari-browser/s62-texte-si-meniuri.mjs <folderul interfetei construite> <folder-capturi> [doar-numara]
 import { writeFileSync } from "node:fs";
 import path from "node:path";
@@ -60,7 +63,7 @@ const texte = () => {
         if (!lateral && !pesteSus) continue;
         const seTrage = (c.overflowX === "auto" || c.overflowX === "scroll") && p.scrollWidth > p.clientWidth;
         if (seTrage) {
-          if (!p.querySelector("table")) fel.add("rând care se trage lateral");
+          if (!p.querySelector("table") && !p.matches(".rand-tras")) fel.add("rând care se trage lateral");
           scutit = true;
         } else fel.add("tăiat");
         break;
@@ -70,6 +73,42 @@ const texte = () => {
     if (fel.size) probleme.push({ text: text.slice(0, 90), clasa: String(e.className).slice(0, 60), fel: [...fel].join(" + ") });
   }
   return { cate, probleme, pagina: document.documentElement.scrollWidth - latime };
+};
+
+// in pagina: randurile trase cu degetul (punctul 63)
+const randurile = () => {
+  const rele = [];
+  let cate = 0;
+  for (const r of document.querySelectorAll(".rand-tras")) {
+    if (!r.checkVisibility() || r.clientWidth === 0) continue;
+    cate++;
+    const nume = r.getAttribute("aria-label") ?? "Statusul ofertei";
+    const q = r.getBoundingClientRect();
+    const pastile = [...r.children];
+    if (new Set(pastile.map((b) => Math.round(b.getBoundingClientRect().top))).size !== 1) rele.push(`${nume}: nu e pe un singur rând`);
+    const capat = r.scrollWidth - r.clientWidth;
+    const [st, dr] = [r.scrollLeft > 1, r.scrollLeft < capat - 1];
+    if ((r.dataset.continua ?? "") !== [st && "stanga", dr && "dreapta"].filter(Boolean).join(" ")) rele.push(`${nume}: marginea nu spune că rândul continuă`);
+    if ((st || dr) && getComputedStyle(r).maskImage === "none") rele.push(`${nume}: marginea nu e estompată`);
+    const activa = r.querySelector(".activ, .activa, .status-curent");
+    if (activa) {
+      const a = activa.getBoundingClientRect();
+      if (a.left < q.left + (st ? 24 : -1) || a.right > q.right - (dr ? 24 : -1)) rele.push(`${nume}: „${activa.innerText.trim()}”, activă, nu se vede întreagă`);
+    } else if (!r.matches(".bara-rubrici")) rele.push(`${nume}: nicio pastilă activă`);
+    // fiecare, adusa pe ecran: intreaga, cu textul in ea, pe o linie
+    const loc = r.scrollLeft;
+    for (const b of pastile) {
+      r.scrollLeft = b.offsetLeft - pastile[0].offsetLeft - (r.clientWidth - b.offsetWidth) / 2;
+      const c = b.getBoundingClientRect();
+      const t = document.createRange();
+      t.selectNodeContents(b);
+      const l = [...t.getClientRects()];
+      const cap = [r.scrollLeft > 1 ? 24 : -1, r.scrollLeft < capat - 1 ? 24 : -1];
+      if (c.left < q.left + cap[0] || c.right > q.right - cap[1] || Math.min(...l.map((x) => x.left)) < c.left - 1 || Math.max(...l.map((x) => x.right)) > c.right + 1 || b.offsetHeight > 34) rele.push(`${nume}: „${b.innerText.trim()}” nu se poate aduce întreagă`);
+    }
+    r.scrollLeft = loc;
+  }
+  return { cate, rele };
 };
 
 // in pagina: tot ce e strans se deschide (rubricile ofertei, „details”, filtrele)
@@ -101,6 +140,7 @@ await cuDatele("telefon62a", webDist, async ({ adresa, cont, parola, contAdmin, 
   const gasite = new Map();
   const total = { texte: 0, iesite: 0 };
   const meniuri = { cate: 0, bune: 0, rele: [] };
+  const trase = { cate: 0, rele: [] };
   const noteaza = (cine, unde, latime, litere, r) => {
     total.texte += r.cate;
     for (const p of r.probleme) {
@@ -239,6 +279,9 @@ await cuDatele("telefon62a", webDist, async ({ adresa, cont, parola, contAdmin, 
             await page.evaluate(() => document.fonts.ready.then(() => undefined));
             await pauza(60);
             noteaza(cine, unde, latime, litere, await page.evaluate(texte));
+            const t = await page.evaluate(randurile);
+            trase.cate += t.cate;
+            trase.rele.push(...t.rele.map((x) => `${cine} · ${unde}, ${latime} px, ${litere}: ${x}`));
           }
           await meniurile(page, `${cine} · ${unde}`, latime);
         }
@@ -326,8 +369,12 @@ await cuDatele("telefon62a", webDist, async ({ adresa, cont, parola, contAdmin, 
     for (const g of pagini) console.log(`  [pagina] ${g.unde} (${g.cine.join(", ")}): ${g.pe.join(", ")}`);
     console.log(`Meniuri: ${meniuri.bune} din ${meniuri.cate} întregi; atingeri în afară încercate: ${meniuri.inchideri} (la ${meniuri.faraLoc ?? 0} meniul umple ecranul și n-a rămas un loc fără butoane).`);
     for (const m of meniuri.rele.slice(0, 40)) console.log(`  ${m}`);
+    console.log(`Rânduri trase cu degetul (punctul 63): ${trase.cate} verificate, ${trase.rele.length} probleme.`);
+    for (const t of trase.rele.slice(0, 40)) console.log(`  ${t}`);
     if (!doarNumara) {
       v.verifica("niciun text de pe un buton, o filă sau o pastilă nu iese din el, din ecran și nu e tăiat", rele.length === 0, `${rele.length}`);
+      v.verifica("statusurile, rubricile și filtrele: un singur rând, cu pastila activă la vedere și cu fiecare pastilă de adus întreagă", trase.cate > 0 && trase.rele.length === 0, `${trase.cate} rânduri`);
+      v.verifica("niciun alt rând nu se trage lateral", seTrag.length === 0, `${seTrag.length}`);
       v.verifica("nicio pagină nu iese din ecran în lateral", pagini.length === 0, `${pagini.length}`);
       v.verifica("toate meniurile se văd întregi și se închid la atingerea din afară", meniuri.rele.length === 0, `${meniuri.bune} din ${meniuri.cate}`);
       v.verifica("ferestrele și listele de sugestii se văd întregi, fără texte tăiate", ferestre.length === 0, String(ferestre.length));
