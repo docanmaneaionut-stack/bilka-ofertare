@@ -9,7 +9,7 @@
 - **Repornirea intenționată (C3)**: aplicația a revenit singură în **18 secunde** (pragul: 2 minute) — trece.
 - **Revenirea singură a instalării**, cu o versiune stricată cu bună știință: instalarea a revenit singură la versiunea bună; din cea stricată nu a rămas nimic. **Regula „merge și fără legătură”** e dovedită pe server: legătura a fost închisă în timpul construirii, iar instalarea a mers până la capăt, cu jurnalul întreg. **Regula „o singură operație odată”**: a doua operație a fost refuzată și a spus care e în lucru.
 - **Măsurătoarea B**: măsurat pe server, toate patru trec, două dintre ele la limită (deschiderea și salvarea: de 1,46 și de 1,48 ori mai încet decât la birou, față de pragul de 1,5). Măsurat de la birou, prin internet: salvarea cade între praguri, iar formularul Bilka iese peste pragul de sus. **A doua rulare, la 23:28, a ieșit la fel pe server**; de la birou, formularul Bilka a coborât între praguri, iar deschiderea a urcat puțin peste al ei (mai jos).
-- **Cele 48 de ore (C1) merg din 25.12.2026, 16:13** și se împlinesc pe **27.12.2026, la 16:13**. Citirea procesorului (C2) merge din 12:07.
+- **Cele 48 de ore s-au împlinit pe 27.12.2026, la 16:13. C1**: nicio oprire neanunțată în timpul urmărit; aplicația nu a fost însă urmărită 9 ore și 37 de minute, cât a fost închis tab-ul de la birou. **C2**: trece — niciun minut peste 5 %, trei minute puțin peste 1 % din 3.133.
 - **Două lucruri de spus cinstit**: dovada cu legătura închisă mi-a ieșit abia la a treia trimitere a versiunii stricate (primele două ori n-am oprit procesul potrivit) — aplicația a fost deci oprită de trei ori câte un minut și jumătate, nu o dată; iar restaurarea de probă a pornit abia la a treia comandă (primele două au căzut în același minut cu copia dinainte).
 
 ## Pașii
@@ -41,8 +41,8 @@
 | B3 | PDF-ul ofertei — pe server | 1.105,6 ms · de 1,30 ori | până la 1,27 s | **trece** |
 | B4 | Formularul Bilka (6 formulare) — pe server | 679,4 ms · de 1,29 ori | până la 0,79 s | **trece** |
 | B5 | 5 PDF-uri cerute deodată | toate gata, fără eroare, în 2.760 ms; memoria aplicației: vârf 1.339 MB din 3.072 (43,6 %); `memory.peak`: 1.433 MB (46,7 %); memoria serverului: 26,3 % | fără eroare, memoria sub 75 % | **trece** |
-| C1 | Aplicația, întrebată din minut în minut, 48 de ore | **în curs, se împlinesc la 27.12.2026, 16:13** | nicio oprire neanunțată | — |
-| C2 | Procesorul luat de vecini | **în curs** (din 25.12, 12:07); până la 16:13: 246 de minute, media 0,27 %, maximul 0,77 %, niciun minut peste 1 % | de regulă sub 1 %; peste 5 % în cel mult 5 % din timp | — |
+| C1 | Aplicația, întrebată din minut în minut, 48 de ore (25.12, 16:13 – 27.12, 16:13) | 2.293 de întrebări: 1.962 cu răspuns bun, 331 fără — toate în opririle anunțate. **Neurmărit: 9 ore și 37 de minute** | nicio oprire neanunțată | **nicio oprire neanunțată în timpul urmărit**; fereastra nu e întreagă |
+| C2 | Procesorul luat de vecini, din minut în minut (25.12, 12:07 – 27.12, 16:21) | 3.133 de minute: media 0,24 %, maximul 1,08 %; 3 minute peste 1 % (0,10 % din timp), niciunul peste 5 % | de regulă sub 1 %; peste 5 % în cel mult 5 % din timp | **trece** |
 | C3 | Repornirea intenționată | 18 secunde | revine singură în 2 minute | **trece** |
 | C4 | O copie făcută și restaurată de probă | 48 de tabele, 19 fișiere, identic | identic | **trece** |
 
@@ -126,11 +126,20 @@ Uneltele de pe server au fost aduse la loc cu `trimite-versiunea.sh 1ca6328 --do
 
 ## Cele 48 de ore (pasul 10)
 
+- **Rezultatul, 27.12.2026, 16:21.** Fereastra de 48 de ore, împărțită:
+
+  | | Cât |
+  |---|---|
+  | Urmărită, în afara opririlor anunțate — toate cele 1.962 de întrebări au primit răspuns bun | cam 32 de ore și 45 de minute |
+  | Oprită, anunțat: repetiția mutării și ziua mutării — toate cele 331 de întrebări fără răspuns bun | cam 5 ore și 37 de minute |
+  | Neurmărită: 26.12, 00:14 – 09:50 | 9 ore și 37 de minute |
+
+  Răspunsul a venit de regulă în 0,07 s; cel mai lent, în 0,33 s. Opririle de câteva secunde de la instalarea versiunilor nu se văd în urmărirea din minut în minut; sunt trecute la opriri anunțate. Pentru gol: măsurarea procesorului, care merge chiar pe server, are 3.133 de minute din cele aproximativ 3.134 posibile, deci **serverul a fost pornit și în gol**; că răspundea și aplicația, nu a verificat nimeni din afară. Măsurarea procesorului e oprită și scoasă din programare; valorile au rămas pe server. Fereastra nu se prelungește (FISA-SERVER, 58).
 - **C1**: tab-ul „C1 - urmarirea de 48 de ore” din panoul Terminal al aplicației Claude, pe calculatorul din birou; scrie în `docs/verificari/S35-proba/c1-urmarire.log` (neurmărit de git până la sfârșit), câte un rând pe minut. Primul rând al ferestrei: `2026-12-25T16:13:09`. Se oprește singură pe 27.12.2026, la 16:13. Ține cât e deschisă aplicația și cât calculatorul e treaz; golurile se raportează ca „calculatorul din birou oprit”.
 - **C2**: pornită la 12:07 pentru 96 de ore; a trecut peste repornirea serverului și și-a continuat numărătoarea (238 de minute la 16:05, 246 la 16:13). De știut: suita de teste a încărcat procesorul între 15:21 și 15:42, înaintea ferestrei.
 - **Opriri anunțate în fereastră**: cele de la S36, în `docs/verificari/S35-proba/c1-opriri-anuntate.txt`. Cea mai lungă: 5 ore și 23 de minute (25.12, 17:47–23:10), la repetiția mutării — lucrul lui Code s-a întrerupt cu datele puse deoparte. Dacă fereastra se lungește cu acest timp e de hotărât (`S36-repetitia.md`).
 - **Gol în urmărire**: 26.12.2026, 00:14 – 09:50. Aplicația Claude de pe calculatorul din birou s-a repornit la 00:15 și a închis și tab-ul urmăririi. Repornită dimineața, în același fișier, până după sfârșitul ferestrei. În gol nimeni nu a întrebat aplicația din afară; de pe server se știe doar că ea merge fără oprire din 25.12, 23:16. Golul nu se pune pe seama serverului, dar nici nu se numără ca timp urmărit.
-- **Când se împlinesc**: `pe-server.sh proba-c rezumat`, apoi `pe-server.sh proba-c opreste`, și rândurile C1 și C2 din tabel se completează. Hotărârea asupra furnizorului: Claude chat și Ionuț, înaintea plății a doua (23.01.2027).
+- **Împlinite**: rezumatul luat și măsurarea oprită la 27.12.2026, 16:21. Hotărârea asupra furnizorului: Claude chat și Ionuț, înaintea plății a doua (23.01.2027).
 
 ## Ce a rămas
 
@@ -140,5 +149,5 @@ Uneltele de pe server au fost aduse la loc cu `trimite-versiunea.sh 1ca6328 --do
 ## Ce rămâne
 
 - Ionuț a intrat la 26.12.2026, cu parola lui, și a trimis cele două capturi. **D — cele zece minute de pe telefon: „Merge ca la birou”** (răspunsul lui, 26.12.2026).
-- C1 și C2: se completează pe 27.12.2026, după 16:13.
+- C1 și C2: completate la 27.12.2026, 16:21 (mai sus).
 - Cifrele lui B: primite de Claude chat la 26.12.2026 (FISA-SERVER v1.13, punctul 58.2).

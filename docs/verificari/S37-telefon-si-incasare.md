@@ -38,7 +38,14 @@ Cazurile din document sunt toate în datele de probă: nume lung, sumă de șase
 
 ## C1 și C2
 
-Se completează la 27.12.2026, după 16:21.
+Fereastra de 48 de ore: 25.12.2026, 16:13 – 27.12.2026, 16:13. Amănuntele sunt în `S35-proba.md`.
+
+| | Rezultat | Pragul | |
+|---|---|---|---|
+| C1 — aplicația, întrebată din minut în minut | 1.962 de răspunsuri bune din 2.293; celelalte 331 cad toate în opririle anunțate (repetiția și ziua mutării, cam 5 ore și 37 de minute) | nicio oprire neanunțată | **niciuna în timpul urmărit** |
+| C2 — procesorul luat de vecini | media 0,24 %, maximul 1,08 %; 3 minute din 3.133 peste 1 %, niciunul peste 5 % | de regulă sub 1 %; peste 5 % în cel mult 5 % din timp | **trece** |
+
+**De spus cinstit:** 9 ore și 37 de minute (26.12, 00:14 – 09:50) aplicația nu a fost urmărită, fiindcă s-a închis tab-ul de la birou. Serverul a fost pornit și atunci — măsurarea de pe el nu s-a întrerupt —, dar că răspundea și aplicația nu a verificat nimeni. În afara golului și a opririlor anunțate rămân cam 32 de ore și 45 de minute urmărite, fără nicio cădere. Hotărârea asupra furnizorului e a lui Claude chat și a lui Ionuț, până la 23.01.2027.
 
 ## Hotărâri luate la construcție
 

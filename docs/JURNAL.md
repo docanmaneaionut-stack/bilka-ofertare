@@ -1917,4 +1917,8 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 
 **Pe server:** S37, verificată și primită de Claude chat (MODIFICARI-S37 v1.1). Versiunea `dcc5a62`, din 12:23, cu copia dinaintea actualizării (172 MB) făcută și verificată; push-ul făcut de Code, la cererea lui Ionuț; aplicația a stat oprită sub două secunde. Nicio migrare; datele reale, necitite.
 
-**Rămâne:** proba lui Ionuț pe iPhone; C1 și C2, după 16:21; „T8 T8 perete” din documente, BUG-43 și BUG-45, la următoarea lucrare pe server.
+**C1 și C2, completate la 16:21** (`docs/verificari/S35-proba.md`): C1 — 1.962 de răspunsuri bune din 2.293, celelalte 331 toate în opririle anunțate; nicio oprire neanunțată în timpul urmărit, cu un gol de 9 ore și 37 de minute în urmărire (26.12, 00:14 – 09:50). C2 — media 0,24 %, maximul 1,08 %, niciun minut peste 5 %: trece. Măsurarea de pe server e oprită. Nimic instalat pe server după 12:23.
+
+**Rămâne:** proba lui Ionuț pe iPhone; hotărârea asupra furnizorului, până la 23.01.2027; al treilea loc pentru copii; „T8 T8 perete” din documente, BUG-43 și BUG-45, la următoarea lucrare pe server.
+
+**Următorul pas propus:** al treilea loc pentru copii (FISA-SERVER, 8.6).
