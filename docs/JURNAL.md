@@ -1886,3 +1886,13 @@ Aplicată înaintea codului, cu acordul lui Ionuț (serverul de lucru preia sing
 **Rămâne:** C1 și C2, după 16:21; push-ul lui Ionuț; verificarea lui Claude chat, apoi versiunea pe server și proba pe iPhone.
 
 **Următorul pas propus:** versiunea pe server, după verificare; apoi al treilea loc pentru copii.
+
+## 2026-12-27 — Punctul 63: rândurile trase cu degetul, apoi versiunea pe server
+
+**Obiectivul:** FISA-SERVER v1.19, punctul 63, după ce punctul 62 a fost verificat și primit de Claude chat.
+
+**Rezultatul** (`docs/verificari/S36-iphone.md`, commit `5c83cbc`): pe telefon, statusurile și rubricile ofertei și filtrele din Oferte și Comenzi stau din nou pe un singur rând, tras cu degetul. Pastila activă se vede mereu întreagă, iar marginea unde rândul continuă e estompată. Capul ofertei a revenit la 119 px. Pe calculator nu s-a schimbat nimic.
+
+**Verificări:** suita de server 988 din 988, etaloanele 14 din 14, interfața 388 din 388; în browser, pe 360, 390 și 430 px: 36 din 36 la rândurile trase, 7 din 7 la texte și meniuri, 35 din 35 la documente, 60 din 60 la punctul 60.
+
+**Rămâne:** proba lui Ionuț pe iPhone; C1 și C2, după 16:21.

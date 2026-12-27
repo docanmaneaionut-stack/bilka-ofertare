@@ -1,13 +1,14 @@
 # Documentele, textele și meniurile pe telefon — raport
 
-27 decembrie 2026 · `FISA-SERVER.md` v1.18, punctul 62 · commit `b5ce0a5` · nimic trimis pe server, datele reale necitite
+27 decembrie 2026 · `FISA-SERVER.md` v1.19, punctele 62 și 63 · commiturile `b5ce0a5` și `5c83cbc` · datele reale necitite
 
 ## Ce s-a schimbat
 
 - **Documentele, în aplicația instalată.** Orice document sau atașament se deschide peste pagină, cu „‹ Înapoi”, numele lui și „Trimite / Salvează”. Butonul sau gestul „înapoi” al telefonului închide documentul, nu pagina. PDF-ul se vede cu toate paginile și se mărește cu două degete. Formularul Bilka arată numele, mărimea și butonul.
 - **În browser**, pe calculator și pe telefon, documentele se deschid ca înainte.
 - **Exportul „Descarcă tot”** nu se face din aplicația instalată: pagina trimite la browser.
-- **Textele lungi** trec pe rândul al doilea, iar rândurile de butoane se rup.
+- **Textele lungi** trec pe rândul al doilea, iar rândurile de butoane se rup, în afară de cele patru de mai jos.
+- **Statusurile și rubricile ofertei, filtrele din Oferte și din Comenzi** stau pe un singur rând, tras cu degetul (punctul 63). Pastila activă se vede mereu întreagă, iar marginea unde rândul continuă e estompată.
 - **Meniurile** se văd întregi și se închid la atingerea oricărui loc din afară.
 - **Antetul** are puțin loc în plus deasupra, doar în aplicația instalată.
 
@@ -21,7 +22,7 @@ Aceeași unealtă, pe versiunea de pe server și pe cea nouă: 63 de pagini, cu 
 |---|---|---|
 | Locuri cu text ieșit din buton sau din ecran | 12 | 0 |
 | Pagini care ies din ecran în lateral | 4 | 0 |
-| Pastile și butoane ascunse, în rânduri care se trăgeau lateral | 69 | 0 |
+| Pastila activă ascunsă, în rândurile trase cu degetul | la „Comandat”, de pildă | niciodată, pe 174 de rânduri |
 | Meniuri văzute întregi | 52 din 155 | 155 din 155 |
 
 - Cele 12 locuri înseamnă două texte: fila „3 Prețuri și documente” la 430 px și butonul „+ Secțiune de sine stătătoare…” la 360 px.
@@ -31,17 +32,27 @@ Aceeași unealtă, pe versiunea de pe server și pe cea nouă: 63 de pagini, cu 
 
 ## Verificarea documentelor
 
-Pe o instanță de probă, cu aplicația instalată simulată: **35 din 35** (`S36-iphone/verificarea.txt`). Drumul cerut: ofertă, PDF, înapoi, formular Bilka, înapoi, atașamente, fișa șoferului. Pagina din spate rămâne exact cum era, cu ce era scris în ea. Un document lipsă sau lipsa semnalului spun de ce și lasă „Înapoi”.
+Pe o instanță de probă, cu aplicația instalată simulată, refăcută după punctul 63: **35 din 35** (`S36-iphone/verificarea.txt`). Drumul cerut: ofertă, PDF, înapoi, formular Bilka, înapoi, atașamente, fișa șoferului. Pagina din spate rămâne exact cum era, cu ce era scris în ea. Un document lipsă sau lipsa semnalului spun de ce și lasă „Înapoi”.
+
+## Punctul 63 — rândurile trase cu degetul
+
+**36 din 36**, pe 360, 390 și 430 px:
+
+- Capul ofertei a revenit la 119 px în fila „Produse” (127 în aplicația instalată, cu locul de sub bara de stare).
+- La oferta „Comandat”, statusul ei se vede de la deschidere.
+- Rândul tras cu degetul rămâne unde l-a lăsat omul, până la următoarea schimbare a statusului, a rubricii sau a filtrului. Pagina nu se mișcă.
+- Separat, pe toate paginile: fiecare pastilă poate fi adusă întreagă pe ecran.
+- Verificarea a găsit o greșeală, îndreptată înainte de comit: după întoarcerea telefonului, pastila activă putea rămâne parțial ascunsă.
 
 ## Testele
 
-- Suita de server: **988 din 988**. Etaloanele: **14 din 14**. Interfața: **381 din 381**, dintre care 22 noi.
+- Suita de server: **988 din 988**. Etaloanele: **14 din 14**. Interfața: **388 din 388**, dintre care 29 noi.
 - Verificarea de la punctul 60, rulată din nou: 60 din 60.
 - Pe calculator, 70 de imagini ale paginilor, comparate cu versiunea veche: la fel. Diferă cel mult trei puncte, cu o treaptă de nuanță, exact cât diferă și versiunea veche de ea însăși.
 
 ## De știut
 
-1. **Capul paginii ofertei e mai înalt pe telefon**: 199 px în loc de 119, în fila „Produse”. E urmarea regulii „rândurile de butoane se rup”: statusurile și rubricile, care se trăgeau lateral (S18, M12), se văd acum toate. Dacă la lucru ocupă prea mult, se poate reveni doar la ele.
+1. **Două texte tăiate, rămase cum erau** (nu sunt butoane și nu țin de punctul 63): la 360 px, numărul ofertei din capul paginii („DMG-00…”); la 390 px, rândul al doilea al titlului „Comandate — la sfârșitul listei, după data comenzii”.
 2. **Pachetul `pdfjs-dist` 6.5.438** aduce și o anexă opțională pentru desen pe calculator (`@napi-rs/canvas`). Interfața nu o folosește și nu ajunge la telefon.
 3. **Primul PDF deschis** aduce și programul care îl desenează (circa 1,8 MB, o singură dată).
 
@@ -55,3 +66,4 @@ Simularea nu ține loc de iPhone.
 4. La fel, cu un formular Bilka.
 5. Meniul „⋯” din lista de oferte, și pe ultima ofertă din listă.
 6. „Ofertare”, sus: se citește bine sub bara de stare?
+7. Statusurile și rubricile din ofertă, filtrele din Oferte și Comenzi: se trag bine cu degetul? Pastila activă se vede?

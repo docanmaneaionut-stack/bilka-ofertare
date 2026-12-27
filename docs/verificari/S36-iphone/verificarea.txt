@@ -19,53 +19,95 @@ Texte ieșite sau tăiate: 12 (pe pagini), 3 diferite. Rânduri care se trag anu
   [pagina] ofertă · produse (ciornă) (Agent): 360+15%: 31 px
 Meniuri: 52 din 155 întregi; atingeri în afară încercate: 144 (la 9 meniul umple ecranul și n-a rămas un loc fără butoane).
 
-# Texte și meniuri — DUPĂ (b5ce0a5)
+# Texte și meniuri — DUPĂ (5c83cbc, cu punctul 63)
 Ferestre și liste de sugestii: 8, pe cele trei lățimi, cu amândouă felurile de litere. Probleme: 0.
 
-Verificate: 15984 de texte pe 63 pagini × 3 lățimi × 2 feluri de litere.
+Verificate: 16032 de texte pe 63 pagini × 3 lățimi × 2 feluri de litere.
 Texte ieșite sau tăiate: 0 (pe pagini), 0 diferite. Rânduri care se trag anume lateral: 0 pastile. Pagini care ies din ecran: 0.
 Meniuri: 155 din 155 întregi; atingeri în afară încercate: 137 (la 16 meniul umple ecranul și n-a rămas un loc fără butoane).
+Rânduri trase cu degetul (punctul 63): 174 verificate, 0 probleme.
 OK   niciun text de pe un buton, o filă sau o pastilă nu iese din el, din ecran și nu e tăiat — 0
+OK   statusurile, rubricile și filtrele: un singur rând, cu pastila activă la vedere și cu fiecare pastilă de adus întreagă — 174 rânduri
+OK   niciun alt rând nu se trage lateral — 0
 OK   nicio pagină nu iese din ecran în lateral — 0
 OK   toate meniurile se văd întregi și se închid la atingerea din afară — 155 din 155
 OK   ferestrele și listele de sugestii se văd întregi, fără texte tăiate — 0
 OK   captura lui Ionuț: „⋯” din lista de oferte, pe 430 px, întreg — {"st":8,"dr":8,"su":480,"jo":169,"latime":414,"randuri":8,"taiate":[],"bun":true}
-5 / 5 verificări trecute
+7 / 7 verificări trecute
+
+# Rândurile trase cu degetul (punctul 63)
+OK   430 px · oferta „Comandat”: la deschidere, statusul ei se vede întreg — {"x":232,"y":0,"mijloc":127,"activa":"Comandat","vazuta":true,"continua":"stanga"}
+OK   430 px · capul ofertei, în fila „Produse”: circa 119 px — 127 px (aplicația instalată: 8 px în plus deasupra)
+OK   390 px · oferta „Comandat”: la deschidere, statusul ei se vede întreg — {"x":272,"y":0,"mijloc":111,"activa":"Comandat","vazuta":true,"continua":"stanga"}
+OK   360 px · oferta „Comandat”: la deschidere, statusul ei se vede întreg — {"x":302,"y":0,"mijloc":141.1875,"activa":"Comandat","vazuta":true,"continua":"stanga"}
+OK   390 px · capul ofertei, în fila „Produse”: circa 119 px — 119 px
+OK   360 px · capul ofertei, în fila „Produse”: circa 119 px — 119 px
+OK   430 px · statusurile, trase cu degetul: se mișcă și rămân unde le-a lăsat omul — 232 → 97
+OK   390 px · statusurile, trase cu degetul: se mișcă și rămân unde le-a lăsat omul — 272 → 137
+OK   360 px · statusurile, trase cu degetul: se mișcă și rămân unde le-a lăsat omul — 302 → 167
+OK   430 px · derulând pagina, rubrica activă se vede mereu întreagă — 5 rubrici; nevăzute: niciuna
+OK   390 px · derulând pagina, rubrica activă se vede mereu întreagă — 5 rubrici; nevăzute: niciuna
+OK   360 px · derulând pagina, rubrica activă se vede mereu întreagă — 5 rubrici; nevăzute: niciuna
+OK   430 px · rubricile, trase cu degetul: se mișcă, pagina nu — 177 → 330
+OK   390 px · rubricile, trase cu degetul: se mișcă, pagina nu — 217 → 362
+OK   360 px · rubricile, trase cu degetul: se mișcă, pagina nu — 247 → 392
+OK   430 px · atingerea unei rubrici duce la ea, iar pastila ei se vede întreagă — Sistem pluvial 11
+OK   390 px · atingerea unei rubrici duce la ea, iar pastila ei se vede întreagă — Sistem pluvial 11
+OK   360 px · atingerea unei rubrici duce la ea, iar pastila ei se vede întreagă — Sistem pluvial 11
+OK   430 px · înapoi în fila „Produse”: rubrica activă se vede — Sistem pluvial 11
+OK   390 px · înapoi în fila „Produse”: rubrica activă se vede — Sistem pluvial 11
+OK   360 px · înapoi în fila „Produse”: rubrica activă se vede — Sistem pluvial 11
+OK   430 px · ciorna, fără statusuri: pagina merge
+OK   430 px · filtrele din /oferte: „Toate” la vedere; trase cu degetul, rămân unde le-a lăsat omul — 0 → 155 din 319
+OK   430 px · filtrele din /oferte: la schimbare, cel ales se vede întreg, pagina nu se mișcă — [{"x":319,"y":0,"mijloc":222.59375,"activa":"Comandat","vazuta":true,"continua":"stanga"},{"x":0,"y":0,"mijloc":222.59375,"activa":"Toate","vazuta":true,"continua":"dreapta"}]
+OK   360 px · statusul schimbat: cel nou se vede întreg, pagina nu se mișcă — {"tras":196,"dupa":{"x":35,"y":471,"mijloc":47,"activa":"Transmisă","vazuta":true,"continua":"stanga dreapta"}}
+OK   390 px · statusul schimbat: cel nou se vede întreg, pagina nu se mișcă — {"tras":185,"dupa":{"x":35,"y":471,"mijloc":54.375,"activa":"Transmisă","vazuta":true,"continua":"stanga dreapta"}}
+OK   430 px · filtrele din /comenzi: „Toate” la vedere; trase cu degetul, rămân unde le-a lăsat omul — 0 → 0 din 0
+OK   390 px · filtrele din /oferte: „Toate” la vedere; trase cu degetul, rămân unde le-a lăsat omul — 0 → 155 din 359
+OK   360 px · filtrele din /oferte: „Toate” la vedere; trase cu degetul, rămân unde le-a lăsat omul — 0 → 155 din 389
+OK   430 px · filtrele din /comenzi: la schimbare, cel ales se vede întreg, pagina nu se mișcă — [{"x":0,"y":0,"mijloc":264.375,"activa":"Livrat","vazuta":true,"continua":""},{"x":0,"y":0,"mijloc":264.375,"activa":"Toate","vazuta":true,"continua":""}]
+OK   390 px · filtrele din /oferte: la schimbare, cel ales se vede întreg, pagina nu se mișcă — [{"x":359,"y":0,"mijloc":214.59375,"activa":"Comandat","vazuta":true,"continua":"stanga"},{"x":0,"y":0,"mijloc":214.59375,"activa":"Toate","vazuta":true,"continua":"dreapta"}]
+OK   360 px · filtrele din /oferte: la schimbare, cel ales se vede întreg, pagina nu se mișcă — [{"x":389,"y":0,"mijloc":244.78125,"activa":"Comandat","vazuta":true,"continua":"stanga"},{"x":0,"y":0,"mijloc":244.78125,"activa":"Toate","vazuta":true,"continua":"dreapta"}]
+OK   360 px · filtrele din /comenzi: „Toate” la vedere; trase cu degetul, rămân unde le-a lăsat omul — 0 → 66 din 66
+OK   390 px · filtrele din /comenzi: „Toate” la vedere; trase cu degetul, rămân unde le-a lăsat omul — 0 → 36 din 36
+OK   360 px · filtrele din /comenzi: la schimbare, cel ales se vede întreg, pagina nu se mișcă — [{"x":66,"y":0,"mijloc":311.96875,"activa":"Livrat","vazuta":true,"continua":"stanga"},{"x":0,"y":0,"mijloc":311.96875,"activa":"Toate","vazuta":true,"continua":"dreapta"}]
+OK   390 px · filtrele din /comenzi: la schimbare, cel ales se vede întreg, pagina nu se mișcă — [{"x":36,"y":0,"mijloc":311.96875,"activa":"Livrat","vazuta":true,"continua":"stanga"},{"x":0,"y":0,"mijloc":311.96875,"activa":"Toate","vazuta":true,"continua":"dreapta"}]
+36 / 36 verificări trecute
 
 # Documentele, în aplicația instalată (simulată)
 OK   în browser, antetul e ca înainte
-OK   fișa șoferului se vede, cu telefoanele ei de apelat — fisa-soferului-2026-12-27.pdf, 1 telefoane
-OK   înapoi din fișa șoferului: pagina ei
 OK   în browser, documentul se deschide în filă nouă, ca înainte
 OK   în browser, „Descarcă” descarcă direct, ca înainte — _blank|noreferrer|false  ||true
+OK   fișa șoferului se vede, cu telefoanele ei de apelat — fisa-soferului-2026-12-27.pdf, 1 telefoane
+OK   înapoi din fișa șoferului: pagina ei
 OK   PDF-ul ofertei se deschide peste pagină — ["‹ Înapoi","Trimite / Salvează"]
-OK   „Descarcă pentru WhatsApp” duce la același vizualizator, cu „Trimite / Salvează”
-OK   sus: „‹ Înapoi”, numele adevărat, „Trimite / Salvează” — în ecran, fără să se calce — DMG-0007-oferta-detaliata-2026-12-27-09-20-47.pdf
+OK   sus: „‹ Înapoi”, numele adevărat, „Trimite / Salvează” — în ecran, fără să se calce — DMG-0007-oferta-detaliata-2026-12-27-09-44-41.pdf
 OK   toate paginile PDF-ului — 4 pagini
 OK   nicio cerere în afara serverului nostru
-OK   „Descarcă tot” nu se face din aplicația instalată: trimite la browser
-OK   în aplicația instalată, antetul are loc în plus deasupra
-OK   nicio eroare în pagină (Admin general)
 OK   ultima pagină se vede până jos, iar bara de sus rămâne la vedere — {"inEcran":true,"inchise":14136,"puncte":2.997584541062802,"bara":0}
 OK   citeț: trei puncte de desen la un punct de ecran (iPhone)
 OK   două degete măresc documentul de trei ori, în jurul locului dintre ele; aplicația nu se mărește — {"ori":3,"d2":{"puncte":2.140096618357488,"pagina":1,"bara":430}}
 OK   după mărire textul se desenează din nou, citeț — 2.14 puncte de desen la un punct de ecran
-OK   „Trimite / Salvează” dă telefonului PDF-ul, cu numele lui — {"nume":"DMG-0007-oferta-detaliata-2026-12-27-09-20-47.pdf","tip":"application/pdf","marime":236756,"inceput":"%PDF-"}
+OK   „Trimite / Salvează” dă telefonului PDF-ul, cu numele lui — {"nume":"DMG-0007-oferta-detaliata-2026-12-27-09-44-41.pdf","tip":"application/pdf","marime":236756,"inceput":"%PDF-"}
 OK   „‹ Înapoi” închide documentul; oferta e exact cum era
 OK   „înapoi” al telefonului închide documentul, nu pagina
+OK   „Descarcă pentru WhatsApp” duce la același vizualizator, cu „Trimite / Salvează”
 OK   formularul Bilka: numele, mărimea și butonul — DMG-0007-F6.xlsm · DMG-0007-F6.xlsm 2,4 MB Fișierul acesta nu se poate arăta aici. Apasă „Trimite /
 OK   formularul ajunge la foaia de partajare, întreg, cu numele lui — {"nume":"DMG-0007-F6.xlsm","tip":"application/vnd.ms-excel.sheet.macroenabled.12","marime":2488690}
 OK   înapoi din formular: oferta, cum era
 OK   butonul „Descarcă” deschide același vizualizator
+OK   „Descarcă tot” nu se face din aplicația instalată: trimite la browser
+OK   în aplicația instalată, antetul are loc în plus deasupra
+OK   nicio eroare în pagină (Admin general)
 OK   atașamentul PDF se vede, cu numele lui cu diacritice — Schiță casă – Ștefan.pdf
 OK   atașamentul imagine se vede direct — poză acoperiș.png
 OK   înapoi din atașament: tot oferta
 OK   document lipsă: spune de ce și lasă „Înapoi” — Documentul nu s-a putut deschide. Atașamentul nu există
 OK   fără semnal: spune de ce și lasă „Înapoi” — Documentul nu s-a putut deschide. Serverul nu răspunde — verifică semnalul telefonului și încearcă din nou.
 OK   „PDF ▾” din „⋯”: documentul generat se deschide peste pagină
-OK   ce era scris în pagină a rămas — Focșani — scris și nesalvat
+OK   ce era scris în pagină a rămas — Focșani — scris și nesalvat — scris și nesalvat
 OK   lista de oferte: PDF-ul se deschide peste listă; înapoi, lista
 OK   documentul comenzii se deschide; înapoi, comanda deschisă
-OK   unde partajarea nu există, fișierul se descarcă, cu numele lui — DMG-0007-oferta-detaliata-2026-12-27-09-20-47.pdf
+OK   unde partajarea nu există, fișierul se descarcă, cu numele lui — DMG-0007-oferta-detaliata-2026-12-27-09-44-41.pdf
 OK   nicio eroare în pagină (Agent)
 35 / 35 verificări trecute
