@@ -1,6 +1,6 @@
 # MODIFICĂRI S37 — listele și comanda deschisă, pe telefon; încasarea, mai vizibilă
 
-Versiunea 1.0 · 27 decembrie 2026 · Scris de Claude (chat), pentru Claude Code, după capturile lui Ionuț de pe iPhone 14 Pro Max (430 px; 27.12, 11:29–11:38). Capturile au date de clienți: nu intră în depozit și nu se cer.
+Versiunea 1.1 · 27 decembrie 2026 · Scris de Claude (chat), pentru Claude Code, după capturile lui Ionuț de pe iPhone 14 Pro Max (430 px; 27.12, 11:29–11:38). Capturile au date de clienți: nu intră în depozit și nu se cer.
 
 Cererea, în cuvintele lui: „Ce aș vrea să corectăm e afișarea în tabelul de comenzi, sunt trecute informațiile aiurea pe telefon. Ceva mai bine în tabelul cu oferte și în cel de vânzări, dar tot nu prea le înțelegi ușor.” · „Dacă are seria comenzii trecută pe card, nu mai este necesar numele.” · „Aș vrea butonul de notare a încasării să fie mai vizibil și evident. Acum e discret și riști să apeși pe el din greșeală.”
 
@@ -68,6 +68,14 @@ Cererea, în cuvintele lui: „Ce aș vrea să corectăm e afișarea în tabelul
 5. Capturi cu date de probă: cele trei liste la 360 și 430 px, comanda deschisă și încasarea, pe telefon și pe calculator. Suita de server, etaloanele și interfața, toate verzi.
 6. **O singură oprire, la sfârșit.** Pe server pleacă după verificarea lui Claude chat, apoi încearcă Ionuț pe iPhone.
 
+## Primirea
+
+1. **S37 e verificată de Claude chat pe disc și primită** (main 9eab364): codul, testele scrise, raportul și capturile. Cifrele testelor sunt ale lui Code.
+2. Hotărârile 1–4 din raport rămân cum sunt construite: prețul de vânzare în dreapta clientului, la Vânzări; „+ Încasare” la Administratorul firmei comenzii; rezumatul întreg și adresa sus, în comanda deschisă; tasta Enter nu notează.
+3. „T8 T8 perete” din fișa șoferului și din documente vine de la server: rămâne pentru următoarea lucrare pe server, odată cu BUG-43 și BUG-45. Nu ține nimic în loc.
+4. Versiunea pleacă pe server imediat, la cererea lui Ionuț, fără să aștepte C1 și C2. Oprirea se trece ca anunțată la C1.
+
 ## Istoric
 
 - v1.0 — 27.12.2026: M23, M24, M25 și greșelile de afișare. M23 e aprobat de Ionuț pe simulare (27.12, 11:39), cu numele agentului scos.
+- v1.1 — 27.12.2026: S37 primită; versiunea pe server; „T8 T8 perete” din documente, la următoarea lucrare pe server.
